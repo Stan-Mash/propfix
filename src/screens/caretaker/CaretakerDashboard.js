@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
-import { CONTRACTORS } from '../../data/seed';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useTickets } from '../../context/TicketsContext';
-import ScreenHeader from '../../components/ScreenHeader';
+import V3TopBar from '../../components/V3TopBar';
+import V3SideDrawer from '../../components/V3SideDrawer';
 import BottomSheet from '../../components/BottomSheet';
 import PhotoPicker from '../../components/PhotoPicker';
 import { logAudit } from '../../utils/auditLog';
@@ -18,6 +18,7 @@ const shortName = (name = '') => name.replace(/\s+(Kenya|Ltd|Limited)\.?$/i, '')
 const ticketPlace = (t) => (t.unit ? `Unit ${t.unit}` : t.areaLabel || 'Common Area');
 
 export default function CaretakerDashboard({ navigation }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const { userProfile, logout } = useAuth();
   const { tickets, addQuotation, updateTicketStatus } = useTickets();
   const { properties, units, getVariance } = usePortfolio();
@@ -101,19 +102,12 @@ export default function CaretakerDashboard({ navigation }) {
 
   return (
     <View style={s.root}>
-      <ScreenHeader
+      <V3TopBar
         title="My Site"
         subtitle={`${site.name} · ${userProfile?.name || 'Caretaker'}`}
-        rightAction={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <TouchableOpacity onPress={() => navigation.navigate('Settings')} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-              <MaterialIcons name="settings" size={20} color="#94A3B8" />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={logout} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-              <MaterialIcons name="logout" size={20} color="#94A3B8" />
-            </TouchableOpacity>
-          </View>
-        }
+        onMenuPress={() => setDrawerOpen(true)}
+        onSettingsPress={() => navigation.navigate('SettingsHub')}
+        onProfilePress={() => navigation.navigate('PersonalProfile')}
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: spacing.md, paddingBottom: 48 }}>
@@ -271,6 +265,7 @@ export default function CaretakerDashboard({ navigation }) {
           </View>
         )}
       </BottomSheet>
+      <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
     </View>
   );
 }

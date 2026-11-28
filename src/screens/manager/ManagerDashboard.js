@@ -5,7 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { STATUS_COLORS, PRIORITY_COLORS } from '../../data/seed';
 import { useTickets } from '../../context/TicketsContext';
 import { usePortfolio } from '../../context/PortfolioContext';
-import ScreenHeader from '../../components/ScreenHeader';
+import V3TopBar from '../../components/V3TopBar';
+import V3SideDrawer from '../../components/V3SideDrawer';
 import { colors, radius, spacing, card, accent } from '../../theme';
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -17,6 +18,7 @@ const YEAR = _now.getFullYear();
 const fmt = (n) => 'KES ' + Number(n || 0).toLocaleString();
 
 export default function ManagerDashboard({ navigation }) {
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const { userProfile } = useAuth();
   const { tickets: allTickets } = useTickets();
   const { properties, units: allUnits, paidTotal, computeUnitTotal } = usePortfolio();
@@ -46,14 +48,12 @@ export default function ManagerDashboard({ navigation }) {
 
   return (
     <View style={s.root}>
-      <ScreenHeader
+      <V3TopBar
         title="Dashboard"
         subtitle={userProfile?.name || 'Property Manager'}
-        rightAction={
-          <TouchableOpacity style={s.hdrBtn} onPress={() => navigation.navigate('Settings')}>
-            <MaterialIcons name="settings" size={18} color="#94A3B8" />
-          </TouchableOpacity>
-        }
+        onMenuPress={() => setDrawerOpen(true)}
+        onSettingsPress={() => navigation.navigate('SettingsHub')}
+        onProfilePress={() => navigation.navigate('PersonalProfile')}
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
@@ -127,6 +127,7 @@ export default function ManagerDashboard({ navigation }) {
         })}
 
       </ScrollView>
+      <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
     </View>
   );
 }

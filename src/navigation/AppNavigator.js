@@ -29,6 +29,15 @@ import SettingsScreen from '../screens/shared/SettingsScreen';
 import QuotationScreen from '../screens/shared/QuotationScreen';
 import QuotationCreateScreen from '../screens/shared/QuotationCreateScreen';
 import QuotationDetailScreen from '../screens/shared/QuotationDetailScreen';
+import V3RepairsScreen from '../screens/shared/V3RepairsScreen';
+import V3QuotesScreen from '../screens/shared/V3QuotesScreen';
+import V3BillingScreen from '../screens/shared/V3BillingScreen';
+import V3TenantOverviewScreen from '../screens/shared/V3TenantOverviewScreen';
+import WorkersScreen from '../screens/shared/WorkersScreen';
+import VendorDirectoryScreen from '../screens/shared/VendorDirectoryScreen';
+import PreventiveScreen from '../screens/shared/PreventiveScreen';
+import PersonalProfileScreen from '../screens/shared/PersonalProfileScreen';
+import SettingsHubScreen from '../screens/shared/SettingsHubScreen';
 import StaffManagementScreen from '../screens/landlord/StaffManagementScreen';
 import AddPropertyWizard from '../screens/landlord/AddPropertyWizard';
 import LandlordAllComplaints from '../screens/landlord/LandlordAllComplaints';
@@ -72,9 +81,9 @@ function LandlordTabs() {
   return (
     <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: V3_TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: V3_LABEL_STYLE }}>
       <Tab.Screen name="Dashboard" component={LandlordDashboardV2} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
-      <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
-      <Tab.Screen name="Quotations" component={QuotationScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
-      <Tab.Screen name="Bills" component={StatementScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
+      <Tab.Screen name="Maintenance" component={V3RepairsScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
+      <Tab.Screen name="Quotations" component={V3QuotesScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
+      <Tab.Screen name="Bills" component={V3BillingScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
       <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Properties', tabBarIcon: ({ focused }) => tabIcon('apartment', focused, c) }} />
     </Tab.Navigator>
   );
@@ -85,9 +94,9 @@ function ManagerTabs() {
   return (
     <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: V3_TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: V3_LABEL_STYLE }}>
       <Tab.Screen name="Dashboard" component={ManagerDashboard} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
-      <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
-      <Tab.Screen name="Quotations" component={QuotationScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
-      <Tab.Screen name="Bills" component={StatementScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
+      <Tab.Screen name="Maintenance" component={V3RepairsScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
+      <Tab.Screen name="Quotations" component={V3QuotesScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
+      <Tab.Screen name="Bills" component={V3BillingScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
       <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Properties', tabBarIcon: ({ focused }) => tabIcon('apartment', focused, c) }} />
     </Tab.Navigator>
   );
@@ -98,9 +107,9 @@ function CaretakerTabs() {
   return (
     <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: V3_TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: V3_LABEL_STYLE }}>
       <Tab.Screen name="Dashboard" component={CaretakerDashboard} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
-      <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
-      <Tab.Screen name="Quotations" component={QuotationScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
-      <Tab.Screen name="Bills" component={BillGeneratorScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
+      <Tab.Screen name="Maintenance" component={V3RepairsScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
+      <Tab.Screen name="Quotations" component={V3QuotesScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
+      <Tab.Screen name="Bills" component={V3BillingScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
       <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Houses', tabBarIcon: ({ focused }) => tabIcon('home-work', focused, c) }} />
     </Tab.Navigator>
   );
@@ -169,6 +178,12 @@ export default function AppNavigator() {
             <Stack.Screen name="FileComplaint" component={FileComplaintScreen} />
             <Stack.Screen name="MyComplaints" component={MyComplaintsScreen} />
             <Stack.Screen name="EditComplaint" component={EditComplaintScreen} />
+            <Stack.Screen name="PersonalProfile" component={PersonalProfileScreen} />
+            <Stack.Screen name="SettingsHub" component={SettingsHubScreen} />
+            <Stack.Screen name="TenantOverview" component={V3TenantOverviewScreen} />
+            <Stack.Screen name="Workers" component={WorkersScreen} />
+            <Stack.Screen name="Vendors" component={VendorDirectoryScreen} />
+            <Stack.Screen name="Preventive" component={PreventiveScreen} />
           </>
         )}
       </Stack.Navigator>

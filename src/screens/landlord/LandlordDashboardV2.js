@@ -4,8 +4,8 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { useTickets } from '../../context/TicketsContext';
-import { useAppSettings } from '../../context/AppSettingsContext';
-import V2SideDrawer from '../../components/V2SideDrawer';
+import V3TopBar from '../../components/V3TopBar';
+import V3SideDrawer from '../../components/V3SideDrawer';
 
 const fmtKES = (n) => 'KES ' + Number(n || 0).toLocaleString();
 const now = new Date();
@@ -16,15 +16,13 @@ const YEAR = now.getFullYear();
 const MONTH_KEY = `${MONTH}-${YEAR}`;
 
 export default function LandlordDashboardV2({ navigation }) {
-  const { userProfile, logout } = useAuth();
+  const { userProfile, workspaceId } = useAuth();
   const { properties, units, paidTotal, computeUnitTotal } = usePortfolio();
   const { tickets } = useTickets();
-  const { settings } = useAppSettings();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const companyName = settings.companyName || 'PropFix';
   const userName = userProfile?.name || 'Landlord';
-  const budget = settings.monthlyBudget || 120000;
+  const budget = 120000;
 
   // Metrics
   const allUnits = Object.values(units).flat();
@@ -62,10 +60,6 @@ export default function LandlordDashboardV2({ navigation }) {
   if (openTickets.length > 0 && emergencies.length === 0) {
     attention.push({ id: 'rep', tag: 'Repairs', tone: 'warning', title: `${openTickets.length} open repair${openTickets.length !== 1 ? 's' : ''}`, sub: 'Review progress and approve quotes', action: 'View', onPress: () => navigation.navigate('Maintenance') });
   }
-  if (totalBilled > 0 && collectionPct < 70) {
-    attention.push({ id: 'col', tag: 'Collection', tone: 'danger', title: `Only ${collectionPct}% rent collected for ${MONTH_SHORT} ${YEAR}`, sub: `${fmtKES(totalBilled - totalCollected)} still outstanding`, action: 'Chase', onPress: () => navigation.navigate('Bills') });
-  }
-
   const handleSignOut = () =>
     Alert.alert('Sign Out', 'Are you sure?', [
       { text: 'Cancel', style: 'cancel' },
@@ -74,19 +68,13 @@ export default function LandlordDashboardV2({ navigation }) {
 
   return (
     <View style={s.root}>
-      {/* Top Bar */}
-      <View style={s.topBar}>
-        <TouchableOpacity style={s.menuBtn} onPress={() => setDrawerOpen(true)} activeOpacity={0.7}>
-          <MaterialIcons name="menu" size={22} color="#F1F5F9" />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={s.company} numberOfLines={1}>{companyName}</Text>
-          <Text style={s.roleLabel}>{userName} · Landlord</Text>
-        </View>
-        <TouchableOpacity style={s.avatarBtn} activeOpacity={0.8}>
-          <Text style={s.avatarTxt}>{(userName)[0].toUpperCase()}</Text>
-        </TouchableOpacity>
-      </View>
+      <V3TopBar
+        title="Dashboard"
+        subtitle={`${userName} · Landlord`}
+        onMenuPress={() => setDrawerOpen(true)}
+        onSettingsPress={() => navigation.navigate('SettingsHub')}
+        onProfilePress={() => navigation.navigate('PersonalProfile')}
+      />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
 
@@ -214,16 +202,7 @@ export default function LandlordDashboardV2({ navigation }) {
 
       </ScrollView>
 
-      {/* Side Drawer */}
-      <V2SideDrawer
-        open={drawerOpen}
-        navigation={navigation}
-        onClose={() => setDrawerOpen(false)}
-        companyName={companyName}
-        userName={userName}
-        roleLabel="Landlord"
-        onSignOut={handleSignOut}
-      />
+      <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
     </View>
   );
 }
