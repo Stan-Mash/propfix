@@ -14,9 +14,7 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import CompleteProfileScreen from '../screens/auth/CompleteProfileScreen';
 import PendingApprovalScreen from '../screens/auth/PendingApprovalScreen';
-import LandlordDashboard from '../screens/landlord/LandlordDashboard';
 import LandlordDashboardV2 from '../screens/landlord/LandlordDashboardV2';
-import { useAppSettings } from '../context/AppSettingsContext';
 import ManagerDashboard from '../screens/manager/ManagerDashboard';
 import CaretakerDashboard from '../screens/caretaker/CaretakerDashboard';
 import MaintenanceScreen from '../screens/shared/MaintenanceScreen';
@@ -24,7 +22,6 @@ import TicketDetailScreen from '../screens/shared/TicketDetailScreen';
 import LogIssueScreen from '../screens/shared/LogIssueScreen';
 import BillGeneratorScreen from '../screens/landlord/BillGeneratorScreen';
 import StatementScreen from '../screens/landlord/StatementScreen';
-import ContractorDashboard from '../screens/contractor/ContractorDashboard';
 import PortfolioScreen from '../screens/shared/PortfolioScreen';
 import UnitRosterScreen from '../screens/shared/UnitRosterScreen';
 import MoveOutInspectionScreen from '../screens/shared/MoveOutInspectionScreen';
@@ -38,7 +35,6 @@ import LandlordAllComplaints from '../screens/landlord/LandlordAllComplaints';
 import LandlordComplaintDetail from '../screens/landlord/LandlordComplaintDetail';
 import ManagerAllComplaints from '../screens/manager/ManagerAllComplaints';
 import ManagerComplaintDetail from '../screens/manager/ManagerComplaintDetail';
-import ContractorComplaintDetail from '../screens/contractor/ContractorComplaintDetail';
 import ComplaintDetail from '../screens/shared/ComplaintDetail';
 import FileComplaintScreen from '../screens/caretaker/FileComplaintScreen';
 import MyComplaintsScreen from '../screens/caretaker/MyComplaintsScreen';
@@ -63,51 +59,49 @@ function tabIcon(name, focused, activeColor) {
   return <MaterialIcons name={name} size={22} color={focused ? activeColor : colors.textMuted} />;
 }
 
+const V3_TAB_STYLE = {
+  ...TAB_STYLE,
+  height: 64,
+  paddingBottom: 10,
+  paddingTop: 8,
+};
+const V3_LABEL_STYLE = { fontSize: 10, fontWeight: '700' };
+
 function LandlordTabs() {
-  const c = colors.primaryMid;
-  const { settings } = useAppSettings();
-  const DashComp = settings.designVersion === 'v2' ? LandlordDashboardV2 : LandlordDashboard;
+  const c = '#22C55E'; // V3 green accent
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: LABEL_STYLE }}>
-      <Tab.Screen name="Dashboard" component={DashComp} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
+    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: V3_TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: V3_LABEL_STYLE }}>
+      <Tab.Screen name="Dashboard" component={LandlordDashboardV2} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
       <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
-      <Tab.Screen name="Bills" component={StatementScreen} options={{ tabBarLabel: 'Statements', tabBarIcon: ({ focused }) => tabIcon('description', focused, c) }} />
+      <Tab.Screen name="Quotations" component={QuotationScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
+      <Tab.Screen name="Bills" component={StatementScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
       <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Properties', tabBarIcon: ({ focused }) => tabIcon('apartment', focused, c) }} />
     </Tab.Navigator>
   );
 }
 
 function ManagerTabs() {
-  const c = colors.primaryMid;
+  const c = '#22C55E';
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: LABEL_STYLE }}>
+    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: V3_TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: V3_LABEL_STYLE }}>
       <Tab.Screen name="Dashboard" component={ManagerDashboard} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
       <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
-      <Tab.Screen name="Bills" component={StatementScreen} options={{ tabBarLabel: 'Statements', tabBarIcon: ({ focused }) => tabIcon('description', focused, c) }} />
+      <Tab.Screen name="Quotations" component={QuotationScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
+      <Tab.Screen name="Bills" component={StatementScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
       <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Properties', tabBarIcon: ({ focused }) => tabIcon('apartment', focused, c) }} />
-    </Tab.Navigator>
-  );
-}
-
-function ContractorTabs() {
-  const c = colors.primaryMid;
-  return (
-    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: LABEL_STYLE }}>
-      <Tab.Screen name="Dashboard" component={ContractorDashboard} options={{ tabBarLabel: 'Jobs', tabBarIcon: ({ focused }) => tabIcon('build', focused, c) }} />
-      <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'All Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
     </Tab.Navigator>
   );
 }
 
 function CaretakerTabs() {
-  const c = colors.primaryMid;
+  const c = '#22C55E';
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: LABEL_STYLE }}>
+    <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: V3_TAB_STYLE, tabBarActiveTintColor: c, tabBarInactiveTintColor: colors.textMuted, tabBarLabelStyle: V3_LABEL_STYLE }}>
       <Tab.Screen name="Dashboard" component={CaretakerDashboard} options={{ tabBarLabel: 'Home', tabBarIcon: ({ focused }) => tabIcon('home', focused, c) }} />
       <Tab.Screen name="Maintenance" component={MaintenanceScreen} options={{ tabBarLabel: 'Repairs', tabBarIcon: ({ focused }) => tabIcon('handyman', focused, c) }} />
-      <Tab.Screen name="Complaints" component={MyComplaintsScreen} options={{ tabBarLabel: 'Complaints', tabBarIcon: ({ focused }) => tabIcon('report-problem', focused, c) }} />
-      <Tab.Screen name="Bills" component={BillGeneratorScreen} options={{ tabBarLabel: 'Meters', tabBarIcon: ({ focused }) => tabIcon('water-drop', focused, c) }} />
-      <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Properties', tabBarIcon: ({ focused }) => tabIcon('apartment', focused, c) }} />
+      <Tab.Screen name="Quotations" component={QuotationScreen} options={{ tabBarLabel: 'Quotes', tabBarIcon: ({ focused }) => tabIcon('request-quote', focused, c) }} />
+      <Tab.Screen name="Bills" component={BillGeneratorScreen} options={{ tabBarLabel: 'Bills', tabBarIcon: ({ focused }) => tabIcon('receipt-long', focused, c) }} />
+      <Tab.Screen name="Portfolio" component={PortfolioScreen} options={{ tabBarLabel: 'Houses', tabBarIcon: ({ focused }) => tabIcon('home-work', focused, c) }} />
     </Tab.Navigator>
   );
 }
@@ -115,7 +109,7 @@ function CaretakerTabs() {
 function RoleRouter({ navigation }) {
   const { userProfile } = useAuth();
   React.useEffect(() => {
-    const dest = { landlord: 'LandlordTabs', manager: 'ManagerTabs', caretaker: 'CaretakerTabs', contractor: 'ContractorTabs' }[userProfile?.role] || 'LandlordTabs';
+    const dest = { landlord: 'LandlordTabs', manager: 'ManagerTabs', caretaker: 'CaretakerTabs' }[userProfile?.role] || 'LandlordTabs';
     navigation.replace(dest);
   }, []);
   return <View style={{ flex: 1, backgroundColor: colors.background }} />;
@@ -157,7 +151,6 @@ export default function AppNavigator() {
             <Stack.Screen name="LandlordTabs" component={LandlordTabs} />
             <Stack.Screen name="ManagerTabs" component={ManagerTabs} />
             <Stack.Screen name="CaretakerTabs" component={CaretakerTabs} />
-            <Stack.Screen name="ContractorTabs" component={ContractorTabs} />
             <Stack.Screen name="TicketDetail" component={TicketDetailScreen} />
             <Stack.Screen name="LogIssue" component={LogIssueScreen} />
             <Stack.Screen name="UnitRoster" component={UnitRosterScreen} />
@@ -172,7 +165,6 @@ export default function AppNavigator() {
             <Stack.Screen name="LandlordComplaintDetail" component={LandlordComplaintDetail} />
             <Stack.Screen name="ManagerAllComplaints" component={ManagerAllComplaints} />
             <Stack.Screen name="ManagerComplaintDetail" component={ManagerComplaintDetail} />
-            <Stack.Screen name="ContractorComplaintDetail" component={ContractorComplaintDetail} />
             <Stack.Screen name="ComplaintDetail" component={ComplaintDetail} />
             <Stack.Screen name="FileComplaint" component={FileComplaintScreen} />
             <Stack.Screen name="MyComplaints" component={MyComplaintsScreen} />

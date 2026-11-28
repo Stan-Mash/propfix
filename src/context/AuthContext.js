@@ -112,8 +112,11 @@ export const AuthProvider = ({ children }) => {
     return signOut(auth);
   };
 
+  // workspaceId: landlord's uid is the workspace root; managers/caretakers point to their landlord's uid
+  const workspaceId = userProfile?.workspaceId || user?.uid || null;
+
   return (
-    <AuthContext.Provider value={{ user, userProfile, setUserProfile, loading, login, register, googleSignIn, logout, resetPassword }}>
+    <AuthContext.Provider value={{ user, userProfile, setUserProfile, workspaceId, loading, login, register, googleSignIn, logout, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );
