@@ -1,160 +1,162 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, FlatList, TouchableOpacity, StyleSheet,
-  Modal, TextInput, ScrollView, Alert,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, Linking,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import {
-  collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp,
+  collection, query, where, onSnapshot, addDoc, serverTimestamp,
 } from 'firebase/firestore';
-import { MaterialIcons } from '@expo/vector-icons';
 import { db } from '../../firebase';
+import { V3TopBar } from '../../components/V3Chrome';
 import { useAuth } from '../../context/AuthContext';
-import { colors } from '../../theme';
-import V3TopBar from '../../components/V3TopBar';
 
-const GREEN = '#22C55E';
-const ROLES = ['manager', 'caretaker'];
+const ROLES = ['Caretaker', 'Field Officer', 'Manager', 'Security', 'Cleaner'];
 
-export default function WorkersScreen({ navigation }) {
-  const { userProfile, workspaceId } = useAuth();
+export default function WorkersScreen({ role, profile, onBack, onNotify }) {
+  const { workspaceId } = useAuth();
+  const wsId = workspaceId || profile?.workspaceId;
+
   const [workers, setWorkers] = useState([]);
-  const [showNew, setShowNew] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'caretaker', propertyAssigned: '' });
-  const role = userProfile?.role || 'caretaker';
-  const canManage = role === 'landlord';
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name: '', phone: '', role: 'Caretaker', property: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!workspaceId) return;
-    const unsub = onSnapshot(collection(db, 'workspaces', workspaceId, 'workers'), snap =>
-      setWorkers(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
-    return unsub;
-  }, [workspaceId]);
-
-  const resetForm = () => setForm({ name: '', phone: '', email: '', role: 'caretaker', propertyAssigned: '' });
+    if (!wsId) return;
+    return onSnapshot(
+      query(collection(db, 'workers'), where('workspaceId', '==', wsId)),
+      s => setWorkers(s.docs.map(d => ({ id: d.id, ...d.data() })))
+    );
+  }, [wsId]);
 
   const save = async () => {
-    if (!form.name.trim()) { Alert.alert('Name required'); return; }
+    if (!form.name.trim()) { Alert.alert('Required', 'Worker name is required'); return; }
+    setSaving(true);
     try {
-      if (editing) {
-        await updateDoc(doc(db, 'workspaces', workspaceId, 'workers', editing.id), { ...form });
-        setEditing(null);
-      } else {
-        await addDoc(collection(db, 'workspaces', workspaceId, 'workers'), { ...form, createdAt: serverTimestamp() });
-        setShowNew(false);
-      }
-      resetForm();
+      await addDoc(collection(db, 'workers'), {
+        ...form,
+        workspaceId: wsId,
+        createdAt: serverTimestamp(),
+      });
+      onNotify?.('Worker added.');
+      setForm({ name: '', phone: '', role: 'Caretaker', property: '' });
+      setShowForm(false);
     } catch (e) {
       Alert.alert('Error', e.message);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const remove = (id) => {
-    Alert.alert('Remove Worker', 'Remove this team member?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => deleteDoc(doc(db, 'workspaces', workspaceId, 'workers', id)) },
-    ]);
-  };
-
-  const openEdit = (w) => {
-    setForm({ name: w.name || '', phone: w.phone || '', email: w.email || '', role: w.role || 'caretaker', propertyAssigned: w.propertyAssigned || '' });
-    setEditing(w);
-  };
-
-  const FormModal = ({ visible, onClose }) => (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={s.modalRoot}>
-        <View style={s.modalHeader}>
-          <Text style={s.modalTitle}>{editing ? 'Edit Worker' : 'Add Worker'}</Text>
-          <TouchableOpacity onPress={onClose}><MaterialIcons name="close" size={24} color={colors.text} /></TouchableOpacity>
-        </View>
-        <ScrollView contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled">
-          <FL>Full Name</FL>
-          <TextInput style={s.input} value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="Name" placeholderTextColor={colors.textMuted} />
-          <FL>Phone</FL>
-          <TextInput style={s.input} value={form.phone} onChangeText={v => setForm(f => ({ ...f, phone: v }))} placeholder="+254..." placeholderTextColor={colors.textMuted} keyboardType="phone-pad" />
-          <FL>Email</FL>
-          <TextInput style={s.input} value={form.email} onChangeText={v => setForm(f => ({ ...f, email: v }))} placeholder="email@example.com" placeholderTextColor={colors.textMuted} keyboardType="email-address" autoCapitalize="none" />
-          <FL>Role</FL>
-          <View style={s.roleRow}>
-            {ROLES.map(r => (
-              <TouchableOpacity key={r} style={[s.rolePill, form.role === r && s.rolePillActive]} onPress={() => setForm(f => ({ ...f, role: r }))}>
-                <Text style={[s.rolePillTxt, form.role === r && s.rolePillActiveTxt]}>{r.charAt(0).toUpperCase() + r.slice(1)}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          <FL>Property Assigned</FL>
-          <TextInput style={s.input} value={form.propertyAssigned} onChangeText={v => setForm(f => ({ ...f, propertyAssigned: v }))} placeholder="Property name or ID" placeholderTextColor={colors.textMuted} />
-          <TouchableOpacity style={s.saveBtn} onPress={save}>
-            <Text style={s.saveTxt}>{editing ? 'Update' : 'Add Worker'}</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </View>
-    </Modal>
-  );
+  const roleIcon = { Caretaker: 'home', 'Field Officer': 'briefcase', Manager: 'shield', Security: 'shield', Cleaner: 'wind' };
 
   return (
     <View style={s.root}>
-      <V3TopBar title="Field Team" showBack onBackPress={() => navigation.goBack()}
-        onSettingsPress={() => navigation.navigate('SettingsHub')} onProfilePress={() => navigation.navigate('PersonalProfile')} />
-      <FlatList
-        data={workers}
-        keyExtractor={w => w.id}
-        contentContainerStyle={{ padding: 12, gap: 10 }}
-        ListEmptyComponent={<Text style={s.empty}>No team members added.</Text>}
-        renderItem={({ item: w }) => (
-          <View style={s.card}>
-            <View style={s.avatar}><Text style={s.avatarTxt}>{(w.name || 'U').charAt(0).toUpperCase()}</Text></View>
-            <View style={s.cardBody}>
-              <Text style={s.name}>{w.name}</Text>
-              <Text style={s.meta}>{w.role} {w.propertyAssigned ? `· ${w.propertyAssigned}` : ''}</Text>
-              {w.phone && <Text style={s.phone}>{w.phone}</Text>}
+      <V3TopBar
+        title="Workers & Roles"
+        subtitle="Caretakers & managers (internal only)"
+        onBack={onBack}
+        right={
+          <TouchableOpacity style={s.addBtn} onPress={() => setShowForm(v => !v)} activeOpacity={0.8}>
+            <Feather name={showForm ? 'x' : 'plus'} size={14} color="#fff" />
+            <Text style={s.addBtnText}>{showForm ? 'Cancel' : 'Add'}</Text>
+          </TouchableOpacity>
+        }
+      />
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+
+        {showForm && (
+          <View style={s.formCard}>
+            <Text style={s.formTitle}>Add Worker</Text>
+            <Field label="Full Name" value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="e.g. Moses Kipchoge" />
+            <Field label="Phone" value={form.phone} onChangeText={v => setForm(f => ({ ...f, phone: v }))} placeholder="+254..." keyboardType="phone-pad" />
+            <Text style={s.fieldLabel}>Role</Text>
+            <View style={s.roleRow}>
+              {ROLES.map(r => (
+                <TouchableOpacity
+                  key={r}
+                  style={[s.roleChip, form.role === r && s.roleChipActive]}
+                  onPress={() => setForm(f => ({ ...f, role: r }))}
+                >
+                  <Text style={[s.roleChipText, form.role === r && s.roleChipTextActive]}>{r}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
-            {canManage && (
-              <View style={s.cardActions}>
-                <TouchableOpacity style={s.iconBtn} onPress={() => openEdit(w)}><MaterialIcons name="edit" size={18} color={colors.textMuted} /></TouchableOpacity>
-                <TouchableOpacity style={s.iconBtn} onPress={() => remove(w.id)}><MaterialIcons name="delete-outline" size={18} color="#EF4444" /></TouchableOpacity>
-              </View>
-            )}
+            <Field label="Assigned Property" value={form.property} onChangeText={v => setForm(f => ({ ...f, property: v }))} placeholder="e.g. Kilimani Crest Residences" />
+            <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving} activeOpacity={0.8}>
+              <Text style={s.saveBtnText}>{saving ? 'Saving...' : 'Add Worker'}</Text>
+            </TouchableOpacity>
           </View>
         )}
-      />
-      {canManage && (
-        <TouchableOpacity style={s.fab} onPress={() => { resetForm(); setShowNew(true); }}>
-          <MaterialIcons name="person-add" size={26} color="#fff" />
-        </TouchableOpacity>
-      )}
-      <FormModal visible={showNew} onClose={() => setShowNew(false)} />
-      <FormModal visible={!!editing} onClose={() => { setEditing(null); resetForm(); }} />
+
+        {workers.length === 0 && !showForm && (
+          <View style={s.empty}>
+            <Feather name="users" size={28} color="#CBD5E1" />
+            <Text style={s.emptyTitle}>No workers yet</Text>
+            <Text style={s.emptyDesc}>Add caretakers and field workers to your portfolio</Text>
+          </View>
+        )}
+
+        {workers.map(w => (
+          <View key={w.id} style={s.workerCard}>
+            <View style={s.workerAvatar}>
+              <Feather name={roleIcon[w.role] || 'user'} size={16} color="#059669" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.workerName} numberOfLines={1}>{w.name}</Text>
+              <Text style={s.workerRole}>{w.role} {w.property ? `· ${w.property}` : ''}</Text>
+            </View>
+            {w.phone ? (
+              <TouchableOpacity style={s.callBtn} onPress={() => Linking.openURL(`tel:${w.phone}`)}>
+                <Feather name="phone" size={13} color="#059669" />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ))}
+
+      </ScrollView>
     </View>
   );
 }
 
-function FL({ children }) { return <Text style={{ fontSize: 11, fontWeight: '700', color: '#6B7280', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, marginTop: 14 }}>{children}</Text>; }
+function Field({ label, value, onChangeText, placeholder, keyboardType }) {
+  return (
+    <View style={{ gap: 4, marginBottom: 10 }}>
+      <Text style={s.fieldLabel}>{label}</Text>
+      <TextInput
+        style={s.input}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#94A3B8"
+        keyboardType={keyboardType}
+      />
+    </View>
+  );
+}
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  card: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 10, padding: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  avatarTxt: { fontSize: 18, fontWeight: '700', color: '#fff' },
-  cardBody: { flex: 1 },
-  name: { fontSize: 15, fontWeight: '700', color: colors.text },
-  meta: { fontSize: 12, color: colors.textMuted, marginTop: 1, textTransform: 'capitalize' },
-  phone: { fontSize: 12, color: colors.textMuted },
-  cardActions: { flexDirection: 'row', gap: 4 },
-  iconBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  empty: { textAlign: 'center', color: colors.textMuted, padding: 40 },
-  fab: { position: 'absolute', bottom: 24, right: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', elevation: 6 },
-  modalRoot: { flex: 1, backgroundColor: colors.background },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  modalBody: { padding: 16, paddingBottom: 40 },
-  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: colors.text, marginBottom: 4 },
-  roleRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
-  rolePill: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8, borderWidth: 1, borderColor: colors.border },
-  rolePillActive: { borderColor: GREEN, backgroundColor: GREEN + '18' },
-  rolePillTxt: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  rolePillActiveTxt: { color: GREEN },
-  saveBtn: { backgroundColor: GREEN, borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  saveTxt: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  root: { flex: 1, backgroundColor: '#F3F5F9' },
+  scroll: { padding: 14, gap: 10, paddingBottom: 40 },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#059669', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
+  addBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  formCard: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 16 },
+  formTitle: { fontSize: 14, fontWeight: '800', color: '#0F172A', marginBottom: 14 },
+  fieldLabel: { fontSize: 11.5, fontWeight: '700', color: '#334155', marginBottom: 2 },
+  input: { height: 44, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#F8FAFC', paddingHorizontal: 12, fontSize: 13.5, color: '#0F172A' },
+  roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  roleChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
+  roleChipActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  roleChipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  roleChipTextActive: { color: '#fff' },
+  saveBtn: { height: 46, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  saveBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
+  emptyTitle: { fontSize: 14, fontWeight: '700', color: '#475569' },
+  emptyDesc: { fontSize: 12.5, color: '#94A3B8', textAlign: 'center', maxWidth: 240 },
+  workerCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 14 },
+  workerAvatar: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0', alignItems: 'center', justifyContent: 'center' },
+  workerName: { fontSize: 13.5, fontWeight: '700', color: '#0F172A' },
+  workerRole: { fontSize: 11.5, color: '#64748B', marginTop: 1 },
+  callBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0', alignItems: 'center', justifyContent: 'center' },
 });

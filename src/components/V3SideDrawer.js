@@ -1,164 +1,188 @@
-import React, { useRef, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, Animated, TouchableOpacity,
-  TouchableWithoutFeedback, ScrollView,
-} from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-
-const DRAWER_WIDTH = 285;
+import { useV3Workspace } from '../context/V3WorkspaceContext';
 
 export default function V3SideDrawer({ visible, onClose, navigation }) {
+  const insets = useSafeAreaInsets();
   const { userProfile, logout } = useAuth();
-  const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
-  const overlayAnim = useRef(new Animated.Value(0)).current;
+  const ws = useV3Workspace();
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(slideAnim, {
-        toValue: visible ? 0 : -DRAWER_WIDTH,
-        duration: visible ? 240 : 180,
-        useNativeDriver: true,
-      }),
-      Animated.timing(overlayAnim, {
-        toValue: visible ? 1 : 0,
-        duration: visible ? 240 : 180,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [visible]);
+  if (!visible) return null;
 
-  const role = userProfile?.role || 'landlord';
-  const name = userProfile?.name || 'User';
-  const initial = name.charAt(0).toUpperCase();
+  const role = userProfile?.role || ws?.role || 'landlord';
+  const name = userProfile?.name || ws?.actorName || 'Stanely Mwangi';
+  const email = userProfile?.email || 'stankimoney67@gmail.com';
+  const portfolio = ws?.contacts?.companyName || 'Mwangi Holdings Portfolio';
 
-  const go = (screen) => { onClose(); navigation.navigate(screen); };
-  const handleSignOut = () => {
+  // Badge counts
+  const workersBadge = 1; // pending worker/role items
+  const preventiveBadge = (ws?.repairs || []).filter(
+    (r) => r.category === 'preventive' && r.status !== 'resolved'
+  ).length || 1;
+
+  const go = (screen) => {
     onClose();
-    logout();
+    navigation.navigate(screen);
   };
 
+  const roleLabel = role === 'landlord'
+    ? 'Landlord'
+    : role === 'caretaker'
+    ? 'Caretaker'
+    : role.charAt(0).toUpperCase() + role.slice(1);
+
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'}>
-      <Animated.View style={[s.overlay, { opacity: overlayAnim }]}>
-        <TouchableWithoutFeedback onPress={onClose}>
-          <View style={StyleSheet.absoluteFill} />
-        </TouchableWithoutFeedback>
-      </Animated.View>
-      <Animated.View style={[s.drawer, { transform: [{ translateX: slideAnim }] }]}>
-        {/* Profile card */}
-        <View style={s.profileCard}>
-          <View style={s.avatar}>
-            <Text style={s.avatarTxt}>{initial}</Text>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={s.backdrop}>
+        <View style={[s.sheet, { paddingTop: Math.max(insets.top + 8, 24) }]}>
+
+          {/* Header */}
+          <View style={s.header}>
+            <View style={s.brandRow}>
+              <View style={s.brandIcon}>
+                <MaterialIcons name="home-work" size={16} color="#FFFFFF" />
+              </View>
+              <View>
+                <Text style={s.brand}>PropFix</Text>
+                <Text style={s.company} numberOfLines={1}>{portfolio}</Text>
+              </View>
+            </View>
+            <TouchableOpacity style={s.closeBtn} onPress={onClose}>
+              <MaterialIcons name="close" size={18} color="#475569" />
+            </TouchableOpacity>
           </View>
-          <Text style={s.profileName}>{name}</Text>
-          <View style={s.roleBadge}>
-            <Text style={s.roleBadgeTxt}>{role.charAt(0).toUpperCase() + role.slice(1)}</Text>
+
+          {/* Profile card */}
+          <TouchableOpacity style={s.profileCard} onPress={() => go('PersonalProfile')} activeOpacity={0.85}>
+            <View style={s.avatar}>
+              <Text style={s.avatarTxt}>{name.charAt(0).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.pName} numberOfLines={1}>{name}</Text>
+              <Text style={s.pEmail} numberOfLines={1}>{email}</Text>
+              <Text style={s.pRole}>{roleLabel} · Portfolio Owner · Edit Profile</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={18} color="#94A3B8" />
+          </TouchableOpacity>
+
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 20 }}>
+
+            <Text style={s.secTitle}>FIELD TEAM & ASSETS</Text>
+
+            {role !== 'caretaker' && (
+              <Row
+                icon="people"
+                label="Workers & Roles"
+                sub="Caretakers & managers (internal only)"
+                badge={workersBadge}
+                onPress={() => go('Workers')}
+              />
+            )}
+            <Row
+              icon="verified-user"
+              label="Vendor & Fundi Directory"
+              sub="KRA PIN, eTIMS & warranty records"
+              onPress={() => go('Vendors')}
+            />
+            <Row
+              icon="schedule"
+              label="Preventive Schedule"
+              sub="Pumps, generators & tank servicing"
+              badge={preventiveBadge}
+              onPress={() => go('Preventive')}
+            />
+
+            <Text style={[s.secTitle, { marginTop: 14 }]}>EXTERNAL PARTNERS & ACCOUNT</Text>
+
+            {role !== 'caretaker' && (
+              <Row
+                icon="business-center"
+                label="Accountant & Mgmt Co."
+                sub="Accountant email & Field Officer setup"
+                onPress={() => go('ExternalContacts')}
+              />
+            )}
+            <Row
+              icon="person"
+              label="Personal Profile"
+              sub="Update name, phone, email & password"
+              onPress={() => go('PersonalProfile')}
+            />
+            <Row
+              icon="settings"
+              label="Workspace Defaults"
+              sub="Maintenance budget, petty cash & rates"
+              onPress={() => go('SettingsHub')}
+            />
+          </ScrollView>
+
+          {/* Footer */}
+          <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+            <TouchableOpacity
+              style={s.signOutBtn}
+              onPress={() => { onClose(); logout(); }}
+            >
+              <MaterialIcons name="logout" size={18} color="#B91C1C" />
+              <Text style={s.signOutTxt}>Sign Out</Text>
+            </TouchableOpacity>
           </View>
+
         </View>
-
-        <ScrollView style={s.menu} showsVerticalScrollIndicator={false}>
-          <Text style={s.sectionLabel}>Field Team & Assets</Text>
-          {(role === 'landlord' || role === 'manager') && (
-            <DrawerItem icon="people" label="Workers" onPress={() => go('Workers')} />
-          )}
-          <DrawerItem icon="engineering" label="Vendors" onPress={() => go('Vendors')} />
-          <DrawerItem icon="build-circle" label="Preventive Maintenance" onPress={() => go('Preventive')} />
-
-          <Text style={[s.sectionLabel, { marginTop: 20 }]}>External Partners & Account</Text>
-          {role !== 'caretaker' && (
-            <DrawerItem icon="contacts" label="Contacts" onPress={() => go('SettingsHub')} />
-          )}
-          <DrawerItem icon="person-outline" label="My Profile" onPress={() => go('PersonalProfile')} />
-          <DrawerItem icon="settings" label="Settings" onPress={() => go('SettingsHub')} />
-        </ScrollView>
-
-        <TouchableOpacity style={s.signOut} onPress={handleSignOut} activeOpacity={0.8}>
-          <MaterialIcons name="logout" size={20} color="#EF4444" />
-          <Text style={s.signOutTxt}>Sign Out</Text>
-        </TouchableOpacity>
-      </Animated.View>
-    </View>
+        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
+      </View>
+    </Modal>
   );
 }
 
-function DrawerItem({ icon, label, onPress }) {
+function Row({ icon, label, sub, badge, onPress }) {
   return (
-    <TouchableOpacity style={s.item} onPress={onPress} activeOpacity={0.7}>
-      <MaterialIcons name={icon} size={22} color="rgba(255,255,255,0.5)" />
-      <Text style={s.itemLabel}>{label}</Text>
-      <MaterialIcons name="chevron-right" size={20} color="rgba(255,255,255,0.3)" style={{ marginLeft: 'auto' }} />
+    <TouchableOpacity style={s.row} onPress={onPress} activeOpacity={0.8}>
+      <View style={s.rowIcon}>
+        <MaterialIcons name={icon} size={18} color="#0F172A" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowLabel}>{label}</Text>
+        <Text style={s.rowSub} numberOfLines={1}>{sub}</Text>
+      </View>
+      {badge > 0 && (
+        <View style={s.badge}>
+          <Text style={s.badgeTxt}>{badge}</Text>
+        </View>
+      )}
     </TouchableOpacity>
   );
 }
 
 const s = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-  },
-  drawer: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: DRAWER_WIDTH,
-    backgroundColor: '#0B1320',
-    elevation: 16,
-  },
-  profileCard: {
-    paddingTop: 52,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.07)',
-  },
-  avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: '#22C55E',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  avatarTxt: { fontSize: 22, fontWeight: '800', color: '#fff' },
-  profileName: { fontSize: 15, fontWeight: '700', color: '#fff', marginBottom: 6 },
-  roleBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(34,197,94,0.15)',
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  roleBadgeTxt: { fontSize: 10, fontWeight: '700', color: '#22C55E', textTransform: 'uppercase', letterSpacing: 0.8 },
-  menu: { flex: 1, paddingTop: 14 },
-  sectionLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.3)',
-    letterSpacing: 1.3,
-    textTransform: 'uppercase',
-    paddingHorizontal: 20,
-    marginBottom: 2,
-    marginTop: 4,
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-  },
-  itemLabel: { fontSize: 14, fontWeight: '500', color: 'rgba(255,255,255,0.82)', flex: 1 },
-  signOut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.07)',
-  },
-  signOutTxt: { fontSize: 14, fontWeight: '600', color: '#EF4444' },
+  backdrop: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(10,17,30,0.55)' },
+  sheet: { width: '84%', maxWidth: 320, backgroundColor: '#F8FAFC', borderRightWidth: 1, borderRightColor: '#E2E8F0' },
+
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  brandIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#0B1526', alignItems: 'center', justifyContent: 'center' },
+  brand: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  company: { fontSize: 11, color: '#64748B', marginTop: 1 },
+  closeBtn: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+
+  profileCard: { margin: 14, padding: 14, borderRadius: 18, backgroundColor: '#0B1526', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  avatarTxt: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  pName: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  pEmail: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
+  pRole: { fontSize: 10.5, fontWeight: '700', color: '#34D399', marginTop: 4 },
+
+  secTitle: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.9, marginBottom: 7, paddingHorizontal: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 7 },
+  rowIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { fontSize: 13, fontWeight: '800', color: '#0F172A' },
+  rowSub: { fontSize: 10.5, color: '#64748B', marginTop: 2 },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#EA580C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  badgeTxt: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
+
+  footer: { padding: 14, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0' },
+  signOutBtn: { height: 46, borderRadius: 12, backgroundColor: '#FFF5F5', borderWidth: 1.5, borderColor: '#FCA5A5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  signOutTxt: { fontSize: 13, fontWeight: '800', color: '#B91C1C' },
 });

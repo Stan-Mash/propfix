@@ -1,147 +1,80 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  StyleSheet, Alert, ActivityIndicator,
-} from 'react-native';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
-import { useAuth } from '../../context/AuthContext';
-import { colors } from '../../theme';
-import V3TopBar from '../../components/V3TopBar';
+import React from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { V3TopBar } from '../../components/V3Chrome';
 
-const EMPTY = {
-  accountantName: '', accountantPhone: '', accountantEmail: '',
-  agentName: '', agentPhone: '', agentEmail: '',
-  officerName: '', officerPhone: '', officerEmail: '',
-};
+const MENU_ITEMS = [
+  { key: 'profile',    icon: 'user',       label: 'My Profile & Password',      subtitle: 'Update name, phone, email & password',         color: '#059669' },
+  { key: 'accountant', icon: 'briefcase',  label: 'Field Officer & Accountant',  subtitle: 'Accountant email & field officer setup',       color: '#3B82F6' },
+  { key: 'workers',    icon: 'users',      label: 'Team & Workers',              subtitle: 'Caretakers & managers (internal only)',         color: '#8B5CF6' },
+  { key: 'vendors',    icon: 'tool',       label: 'Saved Fundis & Vendors',      subtitle: 'KRA PIN, eTIMS & warranty records',            color: '#F59E0B' },
+  { key: 'preventive', icon: 'calendar',   label: 'Scheduled Servicing',         subtitle: 'Pumps, generators & tank service intervals',   color: '#06B6D4' },
+  { key: 'defaults',   icon: 'sliders',    label: 'Company & Water Rates',       subtitle: 'Maintenance budget, petty cash & rates',       color: '#64748B' },
+];
 
-export default function SettingsHubScreen({ navigation }) {
-  const { workspaceId, userProfile } = useAuth();
-  const [contacts, setContacts] = useState(EMPTY);
-  const [waterRate, setWaterRate] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const readOnly = userProfile?.role === 'caretaker';
-
-  useEffect(() => {
-    if (!workspaceId) { setLoading(false); return; }
-    getDoc(doc(db, 'workspaces', workspaceId, 'settings', 'hub')).then(snap => {
-      if (snap.exists()) {
-        const d = snap.data();
-        setContacts(c => ({ ...c, ...(d.contacts || {}) }));
-        setWaterRate(String(d.waterRate || ''));
-      }
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, [workspaceId]);
-
-  const save = async () => {
-    if (readOnly) return;
-    setSaving(true);
-    try {
-      await setDoc(
-        doc(db, 'workspaces', workspaceId, 'settings', 'hub'),
-        { contacts, waterRate: parseFloat(waterRate) || 0 },
-        { merge: true }
-      );
-      Alert.alert('Saved', 'Settings updated.');
-    } catch (e) {
-      Alert.alert('Error', e.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <View style={s.root}>
-        <V3TopBar title="Settings Hub" showBack onBackPress={() => navigation.goBack()} />
-        <ActivityIndicator style={{ flex: 1 }} color="#22C55E" />
-      </View>
-    );
-  }
-
-  const set = (key) => (val) => setContacts(c => ({ ...c, [key]: val }));
-
+export default function SettingsHubScreen({ role, profile, onBack, onNavigate, onSignOut }) {
   return (
     <View style={s.root}>
-      <V3TopBar title="Settings Hub" showBack onBackPress={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <V3TopBar title="Settings" subtitle="Configure your workspace" onBack={onBack} />
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
-        <View style={s.section}>
-          <Text style={s.sectionTitle}>Water Rate</Text>
-          <TextInput
-            style={s.input}
-            value={waterRate}
-            onChangeText={setWaterRate}
-            placeholder="KES per unit"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="numeric"
-            editable={!readOnly}
-          />
+        {/* User card */}
+        <View style={s.userCard}>
+          <View style={s.userAvatar}>
+            <Text style={s.userAvatarText}>{(profile?.name || 'U')[0].toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={s.userName} numberOfLines={1}>{profile?.name || 'Your Name'}</Text>
+            <Text style={s.userRole}>
+              {role === 'landlord' ? 'Landlord' : role === 'manager' ? 'Property Manager' : 'Caretaker'}
+            </Text>
+          </View>
+          <TouchableOpacity style={s.editBtn} onPress={() => onNavigate?.('profile')}>
+            <Feather name="edit-3" size={14} color="#34D399" />
+          </TouchableOpacity>
         </View>
 
-        <ContactSection
-          title="Accountant"
-          name={contacts.accountantName}
-          phone={contacts.accountantPhone}
-          email={contacts.accountantEmail}
-          onName={set('accountantName')}
-          onPhone={set('accountantPhone')}
-          onEmail={set('accountantEmail')}
-          readOnly={readOnly}
-        />
-        <ContactSection
-          title="Managing Agent"
-          name={contacts.agentName}
-          phone={contacts.agentPhone}
-          email={contacts.agentEmail}
-          onName={set('agentName')}
-          onPhone={set('agentPhone')}
-          onEmail={set('agentEmail')}
-          readOnly={readOnly}
-        />
-        <ContactSection
-          title="Field Officer"
-          name={contacts.officerName}
-          phone={contacts.officerPhone}
-          email={contacts.officerEmail}
-          onName={set('officerName')}
-          onPhone={set('officerPhone')}
-          onEmail={set('officerEmail')}
-          readOnly={readOnly}
-        />
-
-        {!readOnly && (
-          <TouchableOpacity style={[s.saveBtn, saving && s.disabled]} onPress={save} disabled={saving}>
-            <Text style={s.saveTxt}>{saving ? 'Saving...' : 'Save Settings'}</Text>
+        {/* Menu items */}
+        {MENU_ITEMS.map(item => (
+          <TouchableOpacity key={item.key} style={s.menuRow} onPress={() => onNavigate?.(item.key)} activeOpacity={0.7}>
+            <View style={[s.menuIcon, { backgroundColor: `${item.color}18` }]}>
+              <Feather name={item.icon} size={18} color={item.color} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.menuLabel}>{item.label}</Text>
+              <Text style={s.menuSub}>{item.subtitle}</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color="#CBD5E1" />
           </TouchableOpacity>
-        )}
+        ))}
+
+        {/* Sign Out */}
+        <TouchableOpacity style={s.signOutBtn} onPress={() => Alert.alert('Sign Out', 'Are you sure?', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign Out', style: 'destructive', onPress: onSignOut },
+        ])} activeOpacity={0.8}>
+          <Feather name="log-out" size={15} color="#B91C1C" />
+          <Text style={s.signOutText}>Sign Out</Text>
+        </TouchableOpacity>
+
       </ScrollView>
     </View>
   );
 }
 
-function ContactSection({ title, name, phone, email, onName, onPhone, onEmail, readOnly }) {
-  return (
-    <View style={s.section}>
-      <Text style={s.sectionTitle}>{title}</Text>
-      <TextInput style={s.input} placeholder="Name" placeholderTextColor={colors.textMuted}
-        value={name} onChangeText={onName} editable={!readOnly} />
-      <TextInput style={s.input} placeholder="Phone" placeholderTextColor={colors.textMuted}
-        value={phone} onChangeText={onPhone} keyboardType="phone-pad" editable={!readOnly} />
-      <TextInput style={s.input} placeholder="Email" placeholderTextColor={colors.textMuted}
-        value={email} onChangeText={onEmail} keyboardType="email-address" autoCapitalize="none" editable={!readOnly} />
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  body: { padding: 16, paddingBottom: 40 },
-  section: { marginBottom: 20 },
-  sectionTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
-  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: colors.text, marginBottom: 7 },
-  saveBtn: { backgroundColor: '#22C55E', borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 12 },
-  disabled: { opacity: 0.55 },
-  saveTxt: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  root: { flex: 1, backgroundColor: '#F3F5F9' },
+  scroll: { padding: 14, gap: 10, paddingBottom: 40 },
+  userCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#0B1526', borderRadius: 16, padding: 16, marginBottom: 4 },
+  userAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
+  userAvatarText: { fontSize: 18, fontWeight: '900', color: '#fff' },
+  userName: { fontSize: 15, fontWeight: '800', color: '#fff', letterSpacing: -0.2 },
+  userRole: { fontSize: 11.5, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
+  editBtn: { width: 34, height: 34, borderRadius: 9, backgroundColor: 'rgba(52,211,153,0.15)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(52,211,153,0.3)' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 14 },
+  menuIcon: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  menuLabel: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  menuSub: { fontSize: 11.5, color: '#64748B', marginTop: 1 },
+  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 14, backgroundColor: 'rgba(254,242,242,0.75)', borderWidth: 1, borderColor: '#FECACA', marginTop: 4 },
+  signOutText: { fontSize: 14, fontWeight: '700', color: '#B91C1C' },
 });

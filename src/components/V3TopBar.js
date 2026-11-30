@@ -1,66 +1,119 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, StatusBar } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, StatusBar, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 
-export default function V3TopBar({ title, subtitle, onMenuPress, onBackPress, onSettingsPress, onProfilePress, showBack }) {
+export default function V3TopBar({
+  title,
+  subtitle,
+  onMenuPress,
+  onBackPress,
+  onSettingsPress,
+  onProfilePress,
+  showBack,
+  rightAction,
+  menuBadge,
+}) {
+  const insets = useSafeAreaInsets();
   const { userProfile } = useAuth();
-  const initial = (userProfile?.name || 'U').charAt(0).toUpperCase();
+  const initial = (userProfile?.name || 'S').charAt(0).toUpperCase();
 
   return (
-    <View style={s.bar}>
-      <StatusBar barStyle="light-content" backgroundColor="#0B1320" />
-      <TouchableOpacity
-        style={s.iconBtn}
-        onPress={showBack ? onBackPress : onMenuPress}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        activeOpacity={0.7}
-      >
-        <MaterialIcons name={showBack ? 'arrow-back' : 'menu'} size={24} color="#fff" />
-      </TouchableOpacity>
-      <View style={s.center}>
-        <Text style={s.title} numberOfLines={1}>{title}</Text>
-        {!!subtitle && <Text style={s.subtitle} numberOfLines={1}>{subtitle}</Text>}
-      </View>
-      <View style={s.right}>
-        <TouchableOpacity
-          style={s.iconBtn}
-          onPress={onSettingsPress}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          activeOpacity={0.7}
-        >
-          <MaterialIcons name="settings" size={22} color="rgba(255,255,255,0.65)" />
-        </TouchableOpacity>
-        <TouchableOpacity style={s.avatar} onPress={onProfilePress} activeOpacity={0.8}>
-          <Text style={s.avatarTxt}>{initial}</Text>
-        </TouchableOpacity>
+    <View style={[s.wrap, { paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 8 : 0) }]}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <View style={s.bar}>
+        <View style={{ position: 'relative' }}>
+          <TouchableOpacity
+            style={s.iconBtn}
+            onPress={showBack ? onBackPress : onMenuPress}
+            activeOpacity={0.75}
+          >
+            <MaterialIcons name={showBack ? 'chevron-left' : 'menu'} size={24} color="#0F172A" />
+          </TouchableOpacity>
+          {!showBack && menuBadge > 0 && (
+            <View style={s.badge}>
+              <Text style={s.badgeTxt}>{menuBadge > 9 ? '9+' : menuBadge}</Text>
+            </View>
+          )}
+        </View>
+
+        <View style={s.center}>
+          <Text style={s.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {!!subtitle && (
+            <Text style={s.subtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          )}
+        </View>
+
+        <View style={s.right}>
+          {rightAction}
+          {onProfilePress && (
+            <TouchableOpacity style={s.avatar} onPress={onProfilePress} activeOpacity={0.8}>
+              <Text style={s.avatarTxt}>{initial}</Text>
+            </TouchableOpacity>
+          )}
+          {onSettingsPress && (
+            <TouchableOpacity style={s.iconBtn} onPress={onSettingsPress} activeOpacity={0.75}>
+              <MaterialIcons name="settings" size={20} color="#0F172A" />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
+  wrap: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0B1320',
-    height: 56,
-    paddingHorizontal: 4,
+    minHeight: 56,
+    paddingHorizontal: 12,
+    gap: 8,
   },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  center: { flex: 1, paddingHorizontal: 6 },
-  title: { fontSize: 16, fontWeight: '700', color: '#fff', letterSpacing: 0.1 },
-  subtitle: { fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 1 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#22C55E',
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 6,
-    marginLeft: 2,
   },
-  avatarTxt: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  center: { flex: 1 },
+  title: { fontSize: 16.5, fontWeight: '800', color: '#0F172A' },
+  subtitle: { fontSize: 11.5, fontWeight: '500', color: '#64748B', marginTop: 1 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarTxt: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  badge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 99,
+    backgroundColor: '#EF4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  badgeTxt: { fontSize: 9, fontWeight: '800', color: '#FFFFFF' },
 });

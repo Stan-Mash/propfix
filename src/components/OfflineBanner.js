@@ -35,7 +35,7 @@ export default function OfflineBanner() {
   return (
     <Animated.View style={[styles.banner, showReconnected && styles.bannerOnline, { opacity }]}>
       <MaterialIcons
-        name={showReconnected ? 'checkmark-circle' : 'cloud-offline-outline'}
+        name={showReconnected ? 'check-circle' : 'cloud-off'}
         size={15}
         color="#fff"
       />

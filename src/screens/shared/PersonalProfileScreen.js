@@ -1,40 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  StyleSheet, Alert,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { doc, updateDoc } from 'firebase/firestore';
-import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
-import { db, auth } from '../../firebase';
+import { db } from '../../firebase';
+import { V3TopBar } from '../../components/V3Chrome';
 import { useAuth } from '../../context/AuthContext';
-import { colors } from '../../theme';
-import V3TopBar from '../../components/V3TopBar';
 
-export default function PersonalProfileScreen({ navigation }) {
-  const { user, userProfile, setUserProfile } = useAuth();
-  const [name, setName] = useState(userProfile?.name || '');
-  const [phone, setPhone] = useState(userProfile?.phone || '');
-  const [currentPwd, setCurrentPwd] = useState('');
-  const [newPwd, setNewPwd] = useState('');
-  const [saving, setSaving] = useState(false);
+export default function PersonalProfileScreen({ role, profile, onBack, onSignOut, onNotify }) {
+  const { user, workspaceId, resetPassword } = useAuth();
+  const wsId = workspaceId || profile?.workspaceId;
+
+  const [name,    setName]    = useState(profile?.name || '');
+  const [phone,   setPhone]   = useState(profile?.phone || '');
+  const [saving,  setSaving]  = useState(false);
+
+  useEffect(() => {
+    setName(profile?.name || '');
+    setPhone(profile?.phone || '');
+  }, [profile]);
 
   const save = async () => {
-    if (!name.trim()) { Alert.alert('Name is required'); return; }
+    if (!name.trim()) { Alert.alert('Required', 'Name is required'); return; }
     setSaving(true);
     try {
-      const updates = { name: name.trim(), phone: phone.trim() };
-      await updateDoc(doc(db, 'users', user.uid), updates);
-      setUserProfile(p => ({ ...p, ...updates }));
-
-      if (newPwd) {
-        if (newPwd.length < 6) { Alert.alert('Password too short', 'Must be at least 6 characters.'); setSaving(false); return; }
-        if (!currentPwd) { Alert.alert('Enter current password', 'Required to change password.'); setSaving(false); return; }
-        const cred = EmailAuthProvider.credential(user.email, currentPwd);
-        await reauthenticateWithCredential(auth.currentUser, cred);
-        await updatePassword(auth.currentUser, newPwd);
-      }
-      Alert.alert('Saved', 'Profile updated.');
-      navigation.goBack();
+      await updateDoc(doc(db, 'users', user.uid), {
+        name: name.trim(),
+        phone: phone.trim(),
+      });
+      onNotify?.('Profile updated.');
     } catch (e) {
       Alert.alert('Error', e.message);
     } finally {
@@ -42,63 +37,114 @@ export default function PersonalProfileScreen({ navigation }) {
     }
   };
 
+  const sendResetEmail = async () => {
+    try {
+      await resetPassword(user.email);
+      Alert.alert('Password Reset', `Reset link sent to ${user.email}`);
+    } catch (e) {
+      Alert.alert('Error', e.message);
+    }
+  };
+
+  const roleLabel = role === 'landlord' ? 'Landlord · Portfolio Owner' : role === 'manager' ? 'Property Manager' : 'Caretaker';
+  const initial = name ? name[0].toUpperCase() : (user?.email?.[0]?.toUpperCase() || 'U');
+
   return (
     <View style={s.root}>
       <V3TopBar
-        title="My Profile"
-        showBack
-        onBackPress={() => navigation.goBack()}
-        onSettingsPress={() => navigation.navigate('SettingsHub')}
-        onProfilePress={() => {}}
+        title="Personal Profile"
+        subtitle="Update name, phone, email & password"
+        onBack={onBack}
       />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        <Field label="Full Name" value={name} onChangeText={setName} placeholder="Your name" />
-        <Field label="Phone" value={phone} onChangeText={setPhone} placeholder="+254..." keyboardType="phone-pad" />
-        <Field label="Email" value={userProfile?.email || ''} editable={false} />
-        <Field label="Role" value={(userProfile?.role || '').charAt(0).toUpperCase() + (userProfile?.role || '').slice(1)} editable={false} />
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
 
-        <View style={s.divider} />
-        <Text style={s.sectionHead}>Change Password</Text>
-        <Field label="Current Password" value={currentPwd} onChangeText={setCurrentPwd} secureTextEntry placeholder="Leave blank to keep current" />
-        <Field label="New Password" value={newPwd} onChangeText={setNewPwd} secureTextEntry placeholder="6+ characters" />
+        {/* Avatar card */}
+        <View style={s.avatarCard}>
+          <View style={s.avatarCircle}>
+            <Text style={s.avatarText}>{initial}</Text>
+          </View>
+          <View>
+            <Text style={s.avatarName}>{name || user?.email}</Text>
+            <Text style={s.avatarEmail}>{user?.email}</Text>
+            <Text style={s.avatarRole}>{roleLabel}</Text>
+          </View>
+        </View>
 
-        <TouchableOpacity style={[s.saveBtn, saving && s.disabled]} onPress={save} disabled={saving}>
-          <Text style={s.saveTxt}>{saving ? 'Saving...' : 'Save Changes'}</Text>
+        {/* Profile form */}
+        <View style={s.section}>
+          <Text style={s.sectionLabel}>PROFILE</Text>
+          <View style={s.fieldRow}>
+            <Text style={s.fieldLabel}>Full Name</Text>
+            <TextInput
+              style={s.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="Your name"
+              placeholderTextColor="#94A3B8"
+            />
+          </View>
+          <View style={s.fieldRow}>
+            <Text style={s.fieldLabel}>Phone Number</Text>
+            <TextInput
+              style={s.input}
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="+254..."
+              placeholderTextColor="#94A3B8"
+              keyboardType="phone-pad"
+            />
+          </View>
+          <View style={s.fieldRow}>
+            <Text style={s.fieldLabel}>Email (read only)</Text>
+            <View style={[s.input, s.inputDisabled]}>
+              <Text style={{ fontSize: 13.5, color: '#94A3B8' }}>{user?.email}</Text>
+            </View>
+          </View>
+        </View>
+
+        <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving} activeOpacity={0.8}>
+          <Feather name="check" size={15} color="#fff" />
+          <Text style={s.saveBtnText}>{saving ? 'Saving...' : 'Save Profile'}</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity style={s.resetBtn} onPress={sendResetEmail} activeOpacity={0.8}>
+          <Feather name="lock" size={14} color="#475569" />
+          <Text style={s.resetBtnText}>Send Password Reset Email</Text>
+        </TouchableOpacity>
+
+        {/* Sign Out */}
+        <TouchableOpacity style={s.signOutBtn} onPress={() => Alert.alert('Sign Out', 'Are you sure?', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign Out', style: 'destructive', onPress: onSignOut },
+        ])} activeOpacity={0.8}>
+          <Feather name="log-out" size={15} color="#B91C1C" />
+          <Text style={s.signOutText}>Sign Out</Text>
+        </TouchableOpacity>
+
       </ScrollView>
     </View>
   );
 }
 
-function Field({ label, value, onChangeText, placeholder, keyboardType, editable = true, secureTextEntry }) {
-  return (
-    <View style={s.field}>
-      <Text style={s.label}>{label}</Text>
-      <TextInput
-        style={[s.input, !editable && s.inputDim]}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        keyboardType={keyboardType}
-        editable={editable}
-        secureTextEntry={secureTextEntry}
-        autoCapitalize="none"
-      />
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  body: { padding: 16, paddingBottom: 40 },
-  field: { marginBottom: 14 },
-  label: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginBottom: 5, textTransform: 'uppercase', letterSpacing: 0.5 },
-  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, color: colors.text },
-  inputDim: { opacity: 0.45 },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 20 },
-  sectionHead: { fontSize: 13, fontWeight: '700', color: colors.text, marginBottom: 14 },
-  saveBtn: { backgroundColor: '#22C55E', borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 10 },
-  disabled: { opacity: 0.55 },
-  saveTxt: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  root: { flex: 1, backgroundColor: '#F3F5F9' },
+  scroll: { padding: 14, gap: 14, paddingBottom: 48 },
+  avatarCard: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#0B1526', borderRadius: 16, padding: 16 },
+  avatarCircle: { width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 22, fontWeight: '900', color: '#fff' },
+  avatarName: { fontSize: 15, fontWeight: '800', color: '#fff' },
+  avatarEmail: { fontSize: 11.5, color: 'rgba(255,255,255,0.5)', marginTop: 2 },
+  avatarRole: { fontSize: 11.5, color: 'rgba(255,255,255,0.4)', marginTop: 1 },
+  section: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 16, gap: 10 },
+  sectionLabel: { fontSize: 10.5, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.6 },
+  fieldRow: { gap: 4 },
+  fieldLabel: { fontSize: 11.5, fontWeight: '700', color: '#334155' },
+  input: { height: 44, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#F8FAFC', paddingHorizontal: 12, fontSize: 13.5, color: '#0F172A' },
+  inputDisabled: { justifyContent: 'center' },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 14, backgroundColor: '#059669' },
+  saveBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  resetBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2E8F0' },
+  resetBtnText: { fontSize: 13.5, fontWeight: '600', color: '#475569' },
+  signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 14, backgroundColor: 'rgba(254,242,242,0.75)', borderWidth: 1, borderColor: '#FECACA' },
+  signOutText: { fontSize: 13.5, fontWeight: '700', color: '#B91C1C' },
 });

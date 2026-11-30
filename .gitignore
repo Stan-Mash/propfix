@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Figma reference files (source of truth, never commit)
+_figma_v3_ref/
