@@ -50,6 +50,7 @@ export default function V3QuotesScreen({ route, navigation }) {
   const [qPayout, setQPayout] = useState('M-Pesa Till ');
   const [qAmt, setQAmt] = useState('');
   const [qEtims, setQEtims] = useState(true);
+  const [qBearer, setQBearer] = useState('landlord_opex');
   const [linkedWorkOrderNo, setLinkedWorkOrderNo] = useState('');
 
   // ── Toast helper ──────────────────────────────────────────────────────────
@@ -390,6 +391,7 @@ export default function V3QuotesScreen({ route, navigation }) {
               setQPayout('M-Pesa Till ');
               setQAmt('');
               setQEtims(true);
+              setQBearer('landlord_opex');
               setLinkedWorkOrderNo('');
               setNewOpen(true);
             }}
@@ -642,6 +644,24 @@ export default function V3QuotesScreen({ route, navigation }) {
                 </View>
               </View>
 
+              {/* Who Bears Cost */}
+              <Text style={s.fieldLabel}>Who Bears This Cost?</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                {[
+                  { k: 'landlord_opex', l: 'Landlord OpEx' },
+                  { k: 'tenant_recharge', l: 'Charge Tenant' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.k}
+                    onPress={() => setQBearer(opt.k)}
+                    style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: qBearer === opt.k ? '#0F172A' : '#FFFFFF', borderColor: qBearer === opt.k ? '#0F172A' : '#CBD5E1' }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: qBearer === opt.k ? '#FFFFFF' : '#334155' }}>{opt.l}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
               {/* eTIMS toggle */}
               <TouchableOpacity
                 style={s.etimsToggle}
@@ -667,7 +687,7 @@ export default function V3QuotesScreen({ route, navigation }) {
                     propertyName: prop?.name || 'Portfolio',
                     unitOrArea: qUnit.trim() || 'Site',
                     title: qTitle.trim(),
-                    costBearer: 'landlord_opex',
+                    costBearer: qBearer,
                     vendorName: qVendor.trim() || 'Site Fundi',
                     vendorPhone: '+254722100450',
                     vendorKraPin: qKra.trim(),
