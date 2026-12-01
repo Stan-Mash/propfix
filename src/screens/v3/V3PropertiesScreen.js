@@ -128,14 +128,6 @@ export default function V3PropertiesScreen({ navigation }) {
   const [uCode, setUCode] = useState('');
   const [uTier, setUTier] = useState('');
 
-  // Detail: tenant edit
-  const [tenantUnitId, setTenantUnitId] = useState(null);
-  const [tName, setTName] = useState('');
-  const [tPhone, setTPhone] = useState('');
-  const [tEmail, setTEmail] = useState('');
-  const [tMoveIn, setTMoveIn] = useState('');
-  const [tOcc, setTOcc] = useState('occupied');
-
   // Detail: billables editor
   const [billablesUnitId, setBillablesUnitId] = useState(null);
 
@@ -156,7 +148,6 @@ export default function V3PropertiesScreen({ navigation }) {
     preventive.filter((t) => t.status === 'due_soon' || t.status === 'overdue').length;
 
   const selectedProp = selectedPropId ? properties.find((p) => p.id === selectedPropId) : null;
-  const tenantUnit = tenantUnitId ? units.find((u) => u.id === tenantUnitId) : null;
   const billablesUnit = billablesUnitId ? units.find((u) => u.id === billablesUnitId) : null;
 
   const openEditProp = (prop) => {
@@ -208,17 +199,6 @@ export default function V3PropertiesScreen({ navigation }) {
     const totalSupply = masterDelta + (selectedProp.tankerUnits || 0);
     const subSum = allPropUnits.reduce((s, u) => s + Math.max(0, (u.waterCurr || 0) - (u.waterPrev || 0)), 0);
 
-    const openTenantUnit = (unitId) => {
-      const u = units.find((x) => x.id === unitId);
-      if (!u) return;
-      setTName(u.tenantName || '');
-      setTPhone(u.tenantPhone || '');
-      setTEmail(u.tenantEmail || '');
-      setTMoveIn(u.moveInDate || '');
-      setTOcc(u.occupancy === 'on_notice' ? 'on_notice' : 'occupied');
-      setTenantUnitId(unitId);
-    };
-
     return (
       <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
         <V3TopBar
@@ -226,7 +206,7 @@ export default function V3PropertiesScreen({ navigation }) {
           subtitle={`Officer: ${selectedProp.fieldOfficerName || '—'} · Paybill ${selectedProp.collectionPaybill || '—'}`}
           showBack
           onBackPress={() => { setSelectedPropId(null); setPropSubTab('houses'); setHouseSearch(''); }}
-          onSettingsPress={() => navigation.navigate('WorkspaceDefaults')}
+          onSettingsPress={() => navigation.navigate('SettingsHub')}
           rightAction={
             canManage ? (
               <TouchableOpacity
@@ -342,7 +322,7 @@ export default function V3PropertiesScreen({ navigation }) {
                 return (
                   <View key={ev.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden' }}>
                     <TouchableOpacity
-                      onPress={() => openTenantUnit(ev.unitId)}
+                      onPress={() => navigation.navigate('TenantOverview', { unitId: ev.unitId })}
                       style={{ padding: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
                       activeOpacity={0.8}
                     >
@@ -490,7 +470,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     <View key={u.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
                       {/* Unit row */}
                       <TouchableOpacity
-                        onPress={() => openTenantUnit(u.id)}
+                        onPress={() => navigation.navigate('TenantOverview', { unitId: u.id })}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
                         activeOpacity={0.8}
                       >
@@ -550,7 +530,7 @@ export default function V3PropertiesScreen({ navigation }) {
                             <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>Bill PDF</Text>
                           </TouchableOpacity>
                           <TouchableOpacity
-                            onPress={() => openTenantUnit(u.id)}
+                            onPress={() => navigation.navigate('TenantOverview', { unitId: u.id })}
                             style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' }}
                             activeOpacity={0.8}
                           >
@@ -560,7 +540,7 @@ export default function V3PropertiesScreen({ navigation }) {
                       ) : (
                         <View style={{ flexDirection: 'row', gap: 8 }}>
                           <TouchableOpacity
-                            onPress={() => openTenantUnit(u.id)}
+                            onPress={() => navigation.navigate('TenantOverview', { unitId: u.id })}
                             style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}
                             activeOpacity={0.8}
                           >
@@ -584,88 +564,6 @@ export default function V3PropertiesScreen({ navigation }) {
             </>
           )}
         </ScrollView>
-
-        {/* ── Tenant Edit Sheet ── */}
-        {tenantUnit && (
-          <Modal visible transparent animationType="slide" onRequestClose={() => setTenantUnitId(null)}>
-            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setTenantUnitId(null)}>
-              <View style={{ flex: 1 }} />
-              <TouchableOpacity
-                activeOpacity={1}
-                style={{ maxHeight: '86%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
-              >
-                <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View>
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                      House {tenantUnit.unitCode} · {tenantUnit.tierName}
-                    </Text>
-                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>
-                      {tenantUnit.tenantName ? 'Edit Tenant Details' : 'Add New Tenant'}
-                    </Text>
-                  </View>
-                  <TouchableOpacity onPress={() => setTenantUnitId(null)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
-                    <MaterialIcons name="close" size={16} color="#475569" />
-                  </TouchableOpacity>
-                </View>
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 20 }}>
-                  <View>
-                    <Text style={s.fieldLbl}>Full Name</Text>
-                    <TextInput value={tName} onChangeText={setTName} placeholder="e.g. Mary Wanjiku" placeholderTextColor="#94A3B8" style={s.input} />
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.fieldLbl}>Phone / WhatsApp</Text>
-                      <TextInput value={tPhone} onChangeText={setTPhone} keyboardType="phone-pad" placeholderTextColor="#94A3B8" style={s.input} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.fieldLbl}>Move-In Date</Text>
-                      <TextInput value={tMoveIn} onChangeText={setTMoveIn} placeholder="e.g. 2024-01-01" placeholderTextColor="#94A3B8" style={s.input} />
-                    </View>
-                  </View>
-                  <View>
-                    <Text style={s.fieldLbl}>Email (optional)</Text>
-                    <TextInput value={tEmail} onChangeText={setTEmail} keyboardType="email-address" autoCapitalize="none" placeholderTextColor="#94A3B8" style={s.input} />
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {['occupied', 'on_notice'].map((st) => (
-                      <TouchableOpacity
-                        key={st}
-                        onPress={() => setTOcc(st)}
-                        style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: tOcc === st ? '#0F172A' : '#FFFFFF', borderColor: tOcc === st ? '#0F172A' : '#CBD5E1' }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: tOcc === st ? '#FFFFFF' : '#334155' }}>
-                          {st === 'occupied' ? 'Occupied' : 'Moving Out Soon'}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => {
-                      ws.updateUnit(tenantUnit.id, { tenantName: tName.trim(), tenantPhone: tPhone.trim(), tenantEmail: tEmail.trim(), moveInDate: tMoveIn.trim(), occupancy: tOcc });
-                      setTenantUnitId(null);
-                      notify(`Saved tenant for House ${tenantUnit.unitCode}.`);
-                    }}
-                    disabled={!tName.trim()}
-                    style={{ height: 44, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', opacity: !tName.trim() ? 0.45 : 1 }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Save Tenant</Text>
-                  </TouchableOpacity>
-                  {tenantUnit.tenantName && canManage && (
-                    <TouchableOpacity
-                      onPress={() => { const target = tenantUnit; setTenantUnitId(null); setVacateTarget(target); }}
-                      style={{ height: 40, borderRadius: 12, borderWidth: 1, borderColor: '#FECACA', backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#B91C1C' }}>Mark House Vacant</Text>
-                    </TouchableOpacity>
-                  )}
-                </ScrollView>
-              </TouchableOpacity>
-            </TouchableOpacity>
-          </Modal>
-        )}
 
         {/* ── Per-House Charges Editor ── */}
         {billablesUnit && (
@@ -965,7 +863,7 @@ export default function V3PropertiesScreen({ navigation }) {
         subtitle={`${scopedProperties.length} building${scopedProperties.length !== 1 ? 's' : ''}`}
         onMenuPress={() => setDrawerOpen(true)}
         menuBadge={menuBadge}
-        onSettingsPress={() => navigation.navigate('WorkspaceDefaults')}
+        onSettingsPress={() => navigation.navigate('SettingsHub')}
         rightAction={
           canManage ? (
             <TouchableOpacity
