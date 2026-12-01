@@ -298,7 +298,11 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
                   <MaterialIcons name="videocam" size={18} color="#1D4ED8" />
                   <Text style={rr.mediaBtnTxt}>+ Video</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={rr.mediaBtnDemo} onPress={() => pickMedia('camera')}>
+                <TouchableOpacity style={rr.mediaBtnDemo} onPress={() => setMedia(prev => [...prev, {
+                  uri: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=700&q=80',
+                  type: 'video',
+                  duration: '0:14',
+                }])}>
                   <MaterialIcons name="play-circle-outline" size={18} color="#1D4ED8" />
                   <Text style={rr.mediaBtnDemoTxt}>Demo Video</Text>
                 </TouchableOpacity>
@@ -324,7 +328,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
             <View style={rr.tradeGrid}>
               {TRADES.map(t => (
                 <TouchableOpacity key={t.key} style={[rr.tradeTile, trade === t.key && rr.tradeTileActive]} onPress={() => setTrade(t.key)}>
-                  <MaterialIcons name={t.icon} size={22} color={trade === t.key ? '#FFFFFF' : '#475569'} />
+                  <MaterialIcons name={t.icon} size={16} color={trade === t.key ? '#FFFFFF' : '#475569'} />
                   <Text style={[rr.tradeTileLabel, trade === t.key && { color: '#FFFFFF' }]}>{t.label}</Text>
                 </TouchableOpacity>
               ))}
@@ -411,9 +415,9 @@ const rr = StyleSheet.create({
   propPillActive:  { backgroundColor: '#0F172A', borderColor: '#0F172A' },
   propPillTxt:     { fontSize: 13, fontWeight: '600', color: '#475569' },
   propPillTxtActive: { color: '#fff' },
-  // Trade grid
-  tradeGrid:       { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
-  tradeTile:       { width: (SW - 32 - 20) / 3, alignItems: 'center', paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 4 },
+  // Trade grid — compact h-9 buttons (3-col, 36px height) matching Figma
+  tradeGrid:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  tradeTile:       { width: (SW - 32 - 16) / 3, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 5 },
   tradeTileActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
   tradeTileLabel:  { fontSize: 11, fontWeight: '700', color: '#475569' },
   // Pills
@@ -781,15 +785,15 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                   onPress={() => persistAfterMedia([...afterMedia, {
                     id:    `demo_after_${Date.now()}`,
                     kind:  'photo',
-                    url:   'https://picsum.photos/seed/repair/400/300',
-                    label: 'Completed repair (Demo)',
+                    url:   'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=700&q=80',
+                    label: 'Completed repair — after (Demo)',
                   }])}
                 >
                   <MaterialIcons name="check-circle" size={16} color="#065F46" />
                   <Text style={wd.snapDemoBtnTxt}>Snap Demo</Text>
                 </TouchableOpacity>
               </View>
-              {!isCaretaker && (
+              {!isCaretaker && repair.status !== 'resolved' && (
                 <TouchableOpacity
                   style={[wd.approveBtn, afterMedia.length === 0 && wd.approveBtnDisabled]}
                   onPress={handleApprove}
@@ -1019,22 +1023,16 @@ export default function V3RepairsScreen({ navigation, route }) {
     return (
       <TouchableOpacity style={li.card} onPress={() => setSelectedId(item.id)} activeOpacity={0.8}>
         <View style={li.cardRow}>
-          <View style={li.thumb}>
-            {thumbUri ? (
-              <>
-                <Image source={{ uri: thumbUri }} style={li.thumbImg} resizeMode="cover" />
-                {videoCount > 0 && (
-                  <View style={li.videoBadge}>
-                    <MaterialIcons name="play-arrow" size={10} color="#FFFFFF" />
-                  </View>
-                )}
-              </>
-            ) : (
-              <View style={li.thumbEmpty}>
-                <MaterialIcons name="build" size={22} color="#CBD5E1" />
-              </View>
-            )}
-          </View>
+          {thumbUri ? (
+            <View style={li.thumb}>
+              <Image source={{ uri: thumbUri }} style={li.thumbImg} resizeMode="cover" />
+              {videoCount > 0 && (
+                <View style={li.videoBadge}>
+                  <MaterialIcons name="play-arrow" size={10} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+          ) : null}
           <View style={{ flex: 1 }}>
             <View style={li.topRow}>
               <Text style={li.woNo} numberOfLines={1}>
@@ -1046,7 +1044,7 @@ export default function V3RepairsScreen({ navigation, route }) {
             </View>
             <Text style={li.title} numberOfLines={2}>{item.title}</Text>
             <Text style={li.meta} numberOfLines={1}>
-              {item.propertyName || '—'}{mediaParts.length > 0 ? ' · ' + mediaParts.join(', ') : ''}
+              {item.propertyName || '—'} · {photoCount} photo{photoCount !== 1 ? 's' : ''}{videoCount > 0 ? `, ${videoCount} video` : ''}
             </Text>
           </View>
         </View>
