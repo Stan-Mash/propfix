@@ -236,11 +236,16 @@ export function V3WorkspaceProvider({ children }) {
   const createRepair = (data) => {
     const nextNum = 210 + repairs.length;
     const created = {
+      beforeMedia:  [],
+      beforePhoto:  false,
+      afterMedia:   [],
+      afterPhoto:   false,
+      notes:        [],
       ...data,
-      id: `rep_${Date.now()}`,
-      workOrderNo: `WO-26${nextNum}`,
-      createdAt: 'Just now',
-      status: 'reported',
+      id:           `rep_${Date.now()}`,
+      workOrderNo:  `WO-26${nextNum}`,
+      createdAt:    'Just now',
+      status:       'reported',
     };
     const nextRepairs = [created, ...repairs];
     setRepairs(nextRepairs);

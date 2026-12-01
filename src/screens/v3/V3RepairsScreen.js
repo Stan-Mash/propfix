@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
   Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions,
@@ -64,8 +64,8 @@ function MediaGrid({ items, onRemove, onPreview }) {
     <View style={mg.grid}>
       {items.map((item, i) => (
         <TouchableOpacity key={i} style={mg.tile} onPress={() => onPreview && onPreview(item)} activeOpacity={0.8}>
-          <Image source={{ uri: item.uri }} style={mg.img} resizeMode="cover" />
-          {item.type === 'video' && (
+          <Image source={{ uri: item.url || item.uri }} style={mg.img} resizeMode="cover" />
+          {(item.kind === 'video' || item.type === 'video') && (
             <View style={mg.playOverlay}>
               <MaterialIcons name="play-circle-filled" size={28} color="#FFFFFF" />
               {!!item.duration && (
@@ -110,9 +110,9 @@ function Lightbox({ item, onClose }) {
         <TouchableOpacity style={lb.close} onPress={onClose}>
           <MaterialIcons name="close" size={24} color="#fff" />
         </TouchableOpacity>
-        {item.type === 'video' ? (
+        {(item.kind === 'video' || item.type === 'video') ? (
           <View style={lb.videoCard}>
-            <Image source={{ uri: item.uri }} style={lb.poster} resizeMode="cover" />
+            <Image source={{ uri: item.url || item.uri }} style={lb.poster} resizeMode="cover" />
             <View style={lb.videoOverlay}>
               <MaterialIcons name="play-circle-filled" size={56} color="#FFFFFF" />
               {!!item.duration && (
@@ -122,7 +122,7 @@ function Lightbox({ item, onClose }) {
             </View>
           </View>
         ) : (
-          <Image source={{ uri: item.uri }} style={lb.fullImg} resizeMode="contain" />
+          <Image source={{ uri: item.url || item.uri }} style={lb.fullImg} resizeMode="contain" />
         )}
       </View>
     </Modal>
@@ -140,11 +140,34 @@ const lb = StyleSheet.create({
   videoNote:    { position: 'absolute', bottom: 14, left: 14, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
 });
 
+// ─── Media Normaliser ─────────────────────────────────────────────────────────
+function normalizeMedia(richArr, uriArr) {
+  if (Array.isArray(richArr) && richArr.length > 0) {
+    return richArr.map(m => ({
+      id:       m.id   || m.url || m.uri,
+      kind:     m.kind || (m.type === 'video' ? 'video' : 'photo'),
+      url:      m.url  || m.uri,
+      posterUrl: m.posterUrl,
+      label:    m.label || '',
+      duration: m.duration,
+    }));
+  }
+  if (Array.isArray(uriArr) && uriArr.length > 0) {
+    return uriArr.map(uri => ({
+      id:   uri,
+      kind: uri.match(/\.(mp4|mov|avi)$/i) ? 'video' : 'photo',
+      url:  uri,
+      label: '',
+    }));
+  }
+  return [];
+}
+
 // ─── Report Repair Sheet ──────────────────────────────────────────────────────
 function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId, prefillUnitCode }) {
   const [propId,       setPropId]       = useState(prefillPropertyId || '');
   const [unitCode,     setUnitCode]     = useState(prefillUnitCode || '');
-  const [trade,        setTrade]        = useState('plumbing');
+  const [trade,        setTrade]        = useState('Plumbing');
   const [title,        setTitle]        = useState('');
   const [description,  setDescription]  = useState('');
   const [priority,     setPriority]     = useState('Routine');
@@ -158,7 +181,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
     if (visible) {
       setPropId(prefillPropertyId || '');
       setUnitCode(prefillUnitCode || '');
-      setTrade('plumbing');
+      setTrade('Plumbing');
       setTitle('');
       setDescription('');
       setPriority('Routine');
@@ -198,6 +221,13 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
     setSubmitting(true);
     try {
       const prop = ws.properties?.find(p => p.id === propId);
+      const richMedia = media.map((m, i) => ({
+        id:       `bm_${Date.now()}_${i}`,
+        kind:     m.type === 'video' ? 'video' : 'photo',
+        url:      m.uri,
+        label:    m.type === 'video' ? 'Problem video clip' : 'Site before photo',
+        duration: m.duration,
+      }));
       await ws.createRepair({
         title:                   title.trim(),
         description:             description.trim(),
@@ -209,6 +239,11 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
         unitCode:                unitCode.trim(),
         estimatedOrApprovedCost: parseFloat(estCost) || 0,
         mediaUrls:               media.map(m => m.uri),
+        beforeMedia:             richMedia,
+        beforePhoto:             richMedia.length > 0,
+        afterMedia:              [],
+        afterPhoto:              false,
+        notes:                   [],
         status:                  'reported',
         reportedBy:              ws.actorName || 'Manager',
         reportedAt:              new Date(),
@@ -401,20 +436,34 @@ const rr = StyleSheet.create({
 
 // ─── Work Order Detail ────────────────────────────────────────────────────────
 function WorkOrderDetail({ repair, onClose, navigation, ws }) {
-  const [afterMedia,   setAfterMedia]   = useState([]);
+  const [afterMedia,   setAfterMedia]   = useState(() => normalizeMedia(repair.afterMedia, repair.afterMediaUrls));
   const [lightboxItem, setLightboxItem] = useState(null);
   const [approving,    setApproving]    = useState(false);
   const [noteText,     setNoteText]     = useState('');
 
   const isCaretaker = ws.role === 'caretaker';
   const trade       = TRADES.find(t => t.key === repair.trade) || TRADES[0];
-  const linkedQuotation = ws.quotations?.find(q => q.workOrderNo === repair.workOrderNo || q.repairId === repair.id);
-  const beforeMedia = (repair.mediaUrls || []).map(uri => ({ uri, type: uri.match(/\.(mp4|mov|avi)$/i) ? 'video' : 'image' }));
+  const beforeMedia = useMemo(() => normalizeMedia(repair.beforeMedia, repair.mediaUrls), [repair.beforeMedia, repair.mediaUrls]);
+  const linkedQuotation = ws.quotations?.find(q =>
+    (repair.linkedQuoteId && q.id === repair.linkedQuoteId) ||
+    q.workOrderNo === repair.workOrderNo ||
+    q.repairId === repair.id
+  );
 
-  // Vendor (prefer fields saved directly on repair, fall back to vendors directory)
-  const vendor     = ws.vendors?.find(v => v.id === repair.vendorId);
-  const vendorName = repair.vendorName || vendor?.name;
-  const vendorPhone = repair.vendorPhone || vendor?.phone;
+  // Vendor — prefer fields saved directly on repair, fall back to vendors directory
+  const vendor      = ws.vendors?.find(v => v.id === repair.vendorId);
+  const vendorName  = repair.assignedVendor  || repair.vendorName  || vendor?.name;
+  const vendorPhone = repair.assignedVendorPhone || repair.vendorPhone || vendor?.phone;
+
+  // persist afterMedia immediately so photos/videos survive a close-reopen
+  const persistAfterMedia = useCallback((items) => {
+    setAfterMedia(items);
+    ws.updateRepair(repair.id, {
+      afterMedia:     items,
+      afterMediaUrls: items.map(m => m.url),
+      afterPhoto:     items.length > 0,
+    });
+  }, [repair.id, ws]);
 
   // 4-stage pipeline index
   const stageIdx =
@@ -432,10 +481,21 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, allowsMultipleSelection: true });
     }
     if (!result.canceled && result.assets) {
-      const newUris = result.assets.map(a => a.uri);
-      ws.updateRepair(repair.id, { mediaUrls: [...(repair.mediaUrls || []), ...newUris] });
+      const newItems = result.assets.map((a, i) => ({
+        id:       `bm_${Date.now()}_${i}`,
+        kind:     a.type === 'video' ? 'video' : 'photo',
+        url:      a.uri,
+        label:    a.type === 'video' ? 'Problem video clip' : 'Site before photo',
+        duration: a.duration ? `${Math.round(a.duration)}s` : undefined,
+      }));
+      const updated = [...beforeMedia, ...newItems];
+      ws.updateRepair(repair.id, {
+        beforeMedia: updated,
+        beforePhoto: true,
+        mediaUrls:   updated.map(m => m.url),
+      });
     }
-  }, [repair, ws]);
+  }, [repair, beforeMedia, ws]);
 
   const pickAfterMedia = useCallback(async (mode) => {
     const perms = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -451,9 +511,16 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, allowsMultipleSelection: true });
     }
     if (!result.canceled && result.assets) {
-      setAfterMedia(prev => [...prev, ...result.assets.map(a => ({ uri: a.uri, type: a.type === 'video' ? 'video' : 'image' }))]);
+      const newItems = result.assets.map((a, i) => ({
+        id:       `am_${Date.now()}_${i}`,
+        kind:     a.type === 'video' ? 'video' : 'photo',
+        url:      a.uri,
+        label:    a.type === 'video' ? 'Completed repair video' : 'Completed repair photo',
+        duration: a.duration ? `${Math.round(a.duration)}s` : undefined,
+      }));
+      persistAfterMedia([...afterMedia, ...newItems]);
     }
-  }, []);
+  }, [afterMedia, persistAfterMedia]);
 
   const handleApprove = useCallback(async () => {
     if (afterMedia.length === 0) {
@@ -466,7 +533,9 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
       await ws.updateRepair(repair.id, {
         status:         'resolved',
         closedAt:       new Date(),
-        afterMediaUrls: afterMedia.map(m => m.uri),
+        afterMedia:     afterMedia,
+        afterMediaUrls: afterMedia.map(m => m.url),
+        afterPhoto:     true,
       });
       Alert.alert('Repair Closed', 'Work order has been approved and closed.');
       onClose();
@@ -512,7 +581,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
               {!!repair.description && <Text style={wd.cardDesc}>{repair.description}</Text>}
               <Text style={wd.cardFooter}>
-                Reported by {repair.reportedBy || 'Unknown'} · {fmtDate(repair.reportedAt)}
+                Reported by {repair.reportedBy || 'Unknown'} · {repair.createdAt || fmtDate(repair.reportedAt)}
               </Text>
             </View>
 
@@ -554,18 +623,16 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
 
             {/* ── Step 2 — Assign Fundi ── */}
             <View style={wd.card}>
-              <View style={wd.cardRow}>
-                <Text style={wd.stepLabel}>2. Assigned Fundi / Technician</Text>
-                <StatusPill label={trade.label} color="#8B5CF6" />
-              </View>
+              <Text style={wd.stepLabel}>2. Assigned Fundi / Technician</Text>
 
               {vendorName ? (
                 <View>
                   <View style={wd.vendorRow}>
                     <View style={wd.vendorInfo}>
-                      <Text style={wd.vendorName}>{vendorName} ({trade.label})</Text>
+                      <Text style={wd.vendorName}>{vendorName}</Text>
                       {!!vendorPhone && <Text style={wd.vendorPhone}>{vendorPhone}</Text>}
                     </View>
+                    <StatusPill label={trade.label} color="#8B5CF6" />
                   </View>
                   {!!vendorPhone && (
                     <View style={wd.vendorBtns}>
@@ -592,9 +659,11 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                         key={v.id}
                         style={wd.vendorChip}
                         onPress={() => ws.updateRepair(repair.id, {
-                          vendorId:    v.id,
-                          vendorName:  v.name,
-                          vendorPhone: v.phone,
+                          vendorId:            v.id,
+                          vendorName:          v.name,
+                          vendorPhone:         v.phone,
+                          assignedVendor:      v.name,
+                          assignedVendorPhone: v.phone,
                           status: repair.status === 'reported' ? 'in_progress' : repair.status,
                         })}
                       >
@@ -672,7 +741,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                     });
                   }}
                 >
-                  <MaterialIcons name="add" size={16} color="#0F172A" />
+                  <MaterialIcons name="receipt" size={16} color="#1D4ED8" />
                   <Text style={wd.attachQuoteTxt}>+ Attach Fundi Quotation (BoQ)</Text>
                 </TouchableOpacity>
               )}
@@ -693,7 +762,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                 <View style={{ marginBottom: 12 }}>
                   <MediaGrid
                     items={afterMedia}
-                    onRemove={(i) => setAfterMedia(prev => prev.filter((_, idx) => idx !== i))}
+                    onRemove={(i) => persistAfterMedia(afterMedia.filter((_, idx) => idx !== i))}
                     onPreview={setLightboxItem}
                   />
                 </View>
@@ -709,7 +778,12 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={wd.snapDemoBtn}
-                  onPress={() => pickAfterMedia('camera')}
+                  onPress={() => persistAfterMedia([...afterMedia, {
+                    id:    `demo_after_${Date.now()}`,
+                    kind:  'photo',
+                    url:   'https://picsum.photos/seed/repair/400/300',
+                    label: 'Completed repair (Demo)',
+                  }])}
                 >
                   <MaterialIcons name="check-circle" size={16} color="#065F46" />
                   <Text style={wd.snapDemoBtnTxt}>Snap Demo</Text>
@@ -834,8 +908,8 @@ const wd = StyleSheet.create({
   linkedQuoteInfo: { flex: 1 },
   linkedQuoteNo:   { fontSize: 11, fontWeight: '700', color: '#1D4ED8' },
   linkedQuoteAmt:  { fontSize: 12.5, fontWeight: '700', color: '#0F172A', marginTop: 2 },
-  attachQuoteBtn:  { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: '#E2E8F0', borderStyle: 'dashed' },
-  attachQuoteTxt:  { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  attachQuoteBtn:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' },
+  attachQuoteTxt:  { fontSize: 13, fontWeight: '700', color: '#1D4ED8' },
   // Completion
   dashedEmpty:     { alignItems: 'center', paddingVertical: 24, borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 12, marginBottom: 12, borderStyle: 'dashed', gap: 8 },
   dashedEmptyTxt:  { fontSize: 13, color: '#94A3B8' },
@@ -916,20 +990,27 @@ export default function V3RepairsScreen({ navigation, route }) {
   const resolvedCount = repairs.filter(r => RESOLVED_STATUSES.includes(r.status)).length;
 
   const renderItem = ({ item }) => {
-    const photoCount = (item.mediaUrls || []).filter(u => !u.match(/\.(mp4|mov|avi)$/i)).length;
-    const videoCount = (item.mediaUrls || []).filter(u =>  u.match(/\.(mp4|mov|avi)$/i)).length;
-    const linkedQuote = ws.quotations?.find(q => q.repairId === item.id || q.workOrderNo === item.workOrderNo);
+    const bMedia = normalizeMedia(item.beforeMedia, item.mediaUrls);
+    const aMedia = normalizeMedia(item.afterMedia,  item.afterMediaUrls);
+    const thumb  = aMedia[0] || bMedia[0] || null;
+    const thumbUri   = thumb ? (thumb.posterUrl || thumb.url) : null;
+    const isVideo    = thumb?.kind === 'video';
+    const photoCount = [...bMedia, ...aMedia].filter(m => m.kind === 'photo').length;
+    const videoCount = [...bMedia, ...aMedia].filter(m => m.kind === 'video').length;
+    const linkedQuote = ws.quotations?.find(q =>
+      (item.linkedQuoteId && q.id === item.linkedQuoteId) ||
+      q.repairId === item.id ||
+      q.workOrderNo === item.workOrderNo
+    );
     const vendor      = ws.vendors?.find(v => v.id === item.vendorId);
-    const vendorPhone = item.vendorPhone || vendor?.phone;
-    const vendorName  = item.vendorName  || vendor?.name || 'Fundi';
-    const thumbUri    = (item.mediaUrls || [])[0] || null;
-    const isVideo     = thumbUri ? !!thumbUri.match(/\.(mp4|mov|avi)$/i) : false;
+    const vendorPhone = item.assignedVendorPhone || item.vendorPhone || vendor?.phone;
+    const vendorName  = item.assignedVendor      || item.vendorName  || vendor?.name || 'Fundi';
 
     const mediaParts = [];
     if (photoCount > 0) mediaParts.push(`${photoCount} photo${photoCount > 1 ? 's' : ''}`);
     if (videoCount > 0) mediaParts.push(`${videoCount} video${videoCount > 1 ? 's' : ''}`);
 
-    const priceVal   = linkedQuote?.amount || item.estimatedOrApprovedCost;
+    const priceVal   = item.estimatedOrApprovedCost || 0;
     const priceLabel = priceVal ? fmtKES(priceVal) : 'Needs Quote';
     const priceIsKES = !!priceVal;
 
@@ -955,12 +1036,10 @@ export default function V3RepairsScreen({ navigation, route }) {
           <View style={{ flex: 1 }}>
             <View style={li.topRow}>
               <Text style={li.woNo} numberOfLines={1}>
-                {item.workOrderNo || 'WO#---'}{item.unitCode ? ' · ' + item.unitCode : ''}
+                {item.workOrderNo || 'WO#---'} · {item.unitCode ? 'House ' + item.unitCode : (item.areaLabel || 'Site')}
               </Text>
               {!!item.priority && (
-                <View style={[li.priorityPill, { backgroundColor: priorityColor(item.priority) + '1A', borderColor: priorityColor(item.priority) }]}>
-                  <Text style={[li.priorityPillTxt, { color: priorityColor(item.priority) }]}>{item.priority}</Text>
-                </View>
+                <StatusPill label={item.priority} color={priorityColor(item.priority)} />
               )}
             </View>
             <Text style={li.title} numberOfLines={2}>{item.title}</Text>
@@ -977,7 +1056,7 @@ export default function V3RepairsScreen({ navigation, route }) {
               style={li.fundiBtn}
               onPress={() => dialPhone(vendorPhone, vendorName)}
             >
-              <MaterialIcons name="phone" size={13} color="#0F172A" />
+              <MaterialIcons name="phone" size={13} color="#1D4ED8" />
               <Text style={li.fundiBtnTxt}>Fundi</Text>
             </TouchableOpacity>
           )}
@@ -1055,9 +1134,7 @@ export default function V3RepairsScreen({ navigation, route }) {
         contentContainerStyle={{ padding: 16, paddingBottom: 100, flexGrow: 1 }}
         ListEmptyComponent={
           <View style={s.emptyState}>
-            <MaterialIcons name="build" size={40} color="#CBD5E1" />
             <Text style={s.emptyTitle}>No repairs in this view</Text>
-            <Text style={s.emptySubtitle}>All clear! No repairs match the current filters.</Text>
             <TouchableOpacity style={s.emptyBtn} onPress={() => setReportSheetOpen(true)}>
               <Text style={s.emptyBtnTxt}>+ Report a Repair</Text>
             </TouchableOpacity>
@@ -1104,8 +1181,8 @@ const li = StyleSheet.create({
   cardBottom:   { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 10 },
   price:        { fontSize: 13, fontWeight: '800', color: '#0F172A' },
   priceNeeds:   { color: '#F59E0B', fontSize: 11.5 },
-  fundiBtn:     { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  fundiBtnTxt:  { fontSize: 11.5, fontWeight: '700', color: '#0F172A' },
+  fundiBtn:     { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#EFF6FF', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#BFDBFE' },
+  fundiBtnTxt:  { fontSize: 11.5, fontWeight: '700', color: '#1D4ED8' },
   openJobBtn:   { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#D1FAE5', backgroundColor: '#F0FDF4' },
   openJobTxt:   { fontSize: 11.5, fontWeight: '700', color: '#059669' },
 });
