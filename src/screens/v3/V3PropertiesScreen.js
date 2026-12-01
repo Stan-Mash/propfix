@@ -1,1547 +1,1527 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, TextInput,
-  Image, Modal, StyleSheet, Alert, Switch, Linking,
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  Modal,
+  Alert,
+  Linking,
+  Platform,
 } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useV3Workspace } from '../../context/V3WorkspaceContext';
-import { DEFAULT_V3_WIZARD_TIERS, computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
+import * as ImagePicker from 'expo-image-picker';
+
 import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
+import { useV3Workspace } from '../../context/V3WorkspaceContext';
+import { useAuth } from '../../context/AuthContext';
+import {
+  computeV3UnitBilling,
+  fmtKES,
+  DEFAULT_V3_WIZARD_TIERS,
+} from '../../data/v3SeedData';
 
-const PERIOD = 'November 2026';
-
-const PRESET_BUILDING_PHOTOS = [
-  { label: 'Kilimani', url: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80' },
-  { label: 'Lavington', url: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80' },
-  { label: 'Westlands', url: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?auto=format&fit=crop&w=900&q=80' },
-];
-
-const OCC_LABEL = { occupied: 'Occupied', on_notice: 'On Notice', vacant: 'Vacant' };
-const OCC_TONE  = { occupied: 'success',  on_notice: 'warning',   vacant: 'neutral' };
-const EV_LABEL  = { move_in: 'New Move-In', notice_given: 'Vacate Notice', moved_out: 'Moved Out' };
-const EV_TONE   = { move_in: 'success',     notice_given: 'warning',       moved_out: 'danger' };
+// ─── Pill colours ─────────────────────────────────────────────────────────────
+const PILL_PAL = {
+  success: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46' },
+  warning: { bg: '#FFFBEB', border: '#FDE68A', text: '#92400E' },
+  neutral: { bg: '#F1F5F9', border: '#CBD5E1', text: '#475569' },
+  danger:  { bg: '#FEF2F2', border: '#FECACA', text: '#B91C1C' },
+  info:    { bg: '#EFF6FF', border: '#BFDBFE', text: '#1D4ED8' },
+};
 
 function StatusPill({ label, tone }) {
-  const pal = {
-    success: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46' },
-    warning: { bg: '#FFFBEB', border: '#FDE68A', text: '#92400E' },
-    neutral: { bg: '#F1F5F9', border: '#CBD5E1', text: '#475569' },
-    danger:  { bg: '#FEF2F2', border: '#FECACA', text: '#B91C1C' },
-    info:    { bg: '#EFF6FF', border: '#BFDBFE', text: '#1D4ED8' },
-  };
-  const p = pal[tone] || pal.neutral;
+  const p = PILL_PAL[tone] || PILL_PAL.neutral;
   return (
     <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, backgroundColor: p.bg, borderColor: p.border }}>
-      <Text style={{ fontSize: 10, fontWeight: '800', color: p.text, letterSpacing: 0.3 }}>{label}</Text>
+      <Text style={{ fontSize: 10.5, fontWeight: '700', color: p.text }}>{label}</Text>
     </View>
   );
 }
 
-export default function V3PropertiesScreen() {
+function ConfirmDialog({ open, title, message, confirmLabel, destructive, onCancel, onConfirm }) {
+  if (!open) return null;
+  return (
+    <Modal transparent animationType="fade" visible={open} onRequestClose={onCancel}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <View style={{ width: '100%', maxWidth: 340, backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20 }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: '#0F172A', marginBottom: 8 }}>{title}</Text>
+          <Text style={{ fontSize: 13, color: '#475569', lineHeight: 19, marginBottom: 20 }}>{message}</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <TouchableOpacity
+              onPress={onCancel}
+              style={{ flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#475569' }}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={onConfirm}
+              style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: destructive ? '#B91C1C' : '#059669', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>{confirmLabel}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// ─── Main screen ──────────────────────────────────────────────────────────────
+export default function V3PropertiesScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const ws = useV3Workspace();
-  const canManage = ws.role !== 'caretaker';
+  const { userProfile } = useAuth();
 
-  // ── Global ──────────────────────────────────────────────────────────────────
-  const [drawerOpen, setDrawerOpen]       = useState(false);
-  const [exportPayload, setExportPayload] = useState(null);
-  const [toast, setToast]                 = useState(null);
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2500); };
+  const role = userProfile?.role || ws?.role || 'landlord';
+  const canManage = role !== 'caretaker';
 
-  // ── List ────────────────────────────────────────────────────────────────────
-  const [search, setSearch]               = useState('');
+  const properties = ws?.properties || [];
+  const units = ws?.units || [];
+  const repairs = ws?.repairs || [];
+  const occupancyEvents = ws?.occupancyEvents || [];
+  const billingRuns = ws?.billingRuns || [];
+  const contacts = ws?.contacts || {};
+  const workers = ws?.workers || [];
+  const preventive = ws?.preventive || [];
+
+  // Caretaker: show only scoped properties
+  const scopedProperties =
+    role === 'caretaker'
+      ? properties.slice(0, 1)
+      : properties;
+
+  // ── UI state ──────────────────────────────────────────────────────────────
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const [selectedPropId, setSelectedPropId] = useState(null);
+  const [propSubTab, setPropSubTab] = useState('houses');
+  const [houseSearch, setHouseSearch] = useState('');
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [exportsPayload, setExportsPayload] = useState(null);
+  const [toast, setToast] = useState('');
 
-  // ── Detail ──────────────────────────────────────────────────────────────────
-  const [subTab, setSubTab]               = useState('houses');
-  const [houseSearch, setHouseSearch]     = useState('');
+  // Detail: edit property
+  const [editPropOpen, setEditPropOpen] = useState(false);
+  const [epName, setEpName] = useState('');
+  const [epImage, setEpImage] = useState('');
+  const [epAgent, setEpAgent] = useState('');
+  const [epOfficer, setEpOfficer] = useState('');
+  const [epAgentEmail, setEpAgentEmail] = useState('');
+  const [epAgentPhone, setEpAgentPhone] = useState('');
+  const [epPaybill, setEpPaybill] = useState('');
+  const [epMode, setEpMode] = useState('billables_only');
 
-  // ── Edit Property Sheet ─────────────────────────────────────────────────────
-  const [editPropOpen, setEditPropOpen]   = useState(false);
-  const [epName, setEpName]               = useState('');
-  const [epImage, setEpImage]             = useState('');
-  const [epAgent, setEpAgent]             = useState('');
-  const [epOfficer, setEpOfficer]         = useState('');
-  const [epPhone, setEpPhone]             = useState('');
-  const [epPaybill, setEpPaybill]         = useState('');
-  const [epEmail, setEpEmail]             = useState('');
-  const [epMode, setEpMode]               = useState('per_house');
+  // Detail: main meter
+  const [masterOpen, setMasterOpen] = useState(false);
+  const [mCurr, setMCurr] = useState('');
+  const [mTanker, setMTanker] = useState('');
 
-  // ── Edit Tenant Sheet ───────────────────────────────────────────────────────
-  const [tenantUnit, setTenantUnit]       = useState(null);
-  const [tName, setTName]                 = useState('');
-  const [tPhone, setTPhone]               = useState('');
-  const [tEmail, setTEmail]               = useState('');
-  const [tMoveIn, setTMoveIn]             = useState('');
+  // Detail: add single unit
+  const [addUnitOpen, setAddUnitOpen] = useState(false);
+  const [uCode, setUCode] = useState('');
+  const [uTier, setUTier] = useState('');
 
-  // ── Per-House Charges Editor ────────────────────────────────────────────────
+  // Detail: tenant edit
+  const [tenantUnitId, setTenantUnitId] = useState(null);
+  const [tName, setTName] = useState('');
+  const [tPhone, setTPhone] = useState('');
+  const [tEmail, setTEmail] = useState('');
+  const [tMoveIn, setTMoveIn] = useState('');
+  const [tOcc, setTOcc] = useState('occupied');
+
+  // Detail: billables editor
   const [billablesUnitId, setBillablesUnitId] = useState(null);
-  const [extraLabel, setExtraLabel]       = useState('');
-  const [extraAmt, setExtraAmt]           = useState('');
 
-  // ── Main Gate Meter Sheet ───────────────────────────────────────────────────
-  const [masterOpen, setMasterOpen]       = useState(false);
-  const [mCurr, setMCurr]                 = useState('');
-  const [mTanker, setMTanker]             = useState(false);
+  // Confirm dialogs
+  const [deletePropOpen, setDeletePropOpen] = useState(false);
+  const [vacateTarget, setVacateTarget] = useState(null);
 
-  // ── Add Single House Sheet ──────────────────────────────────────────────────
-  const [addHouseOpen, setAddHouseOpen]   = useState(false);
-  const [newCode, setNewCode]             = useState('');
-  const [newTier, setNewTier]             = useState('');
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  const notify = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2800);
+  };
 
-  // ── Add Property Wizard ─────────────────────────────────────────────────────
-  const [wizardOpen, setWizardOpen]       = useState(false);
-  const [wizStep, setWizStep]             = useState(1);
-  const [wPhoto, setWPhoto]               = useState('');
-  const [wName, setWName]                 = useState('');
-  const [wPrefix, setWPrefix]             = useState('');
-  const [wCount, setWCount]               = useState('4');
-  const [wLoc, setWLoc]                   = useState('');
-  const [wAgent, setWAgent]               = useState('');
-  const [wOfficer, setWOfficer]           = useState('');
-  const [wPhone, setWPhone]               = useState('');
-  const [wPaybill, setWPaybill]           = useState('');
-  const [wEmail, setWEmail]               = useState('');
-  const [wRate, setWRate]                 = useState('150');
-  const [wBillEnabled, setWBillEnabled]   = useState(true);
-  const [wTiers, setWTiers]               = useState([]);
-  const [activeTierId, setActiveTierId]   = useState(null);
+  const openExport = (payload) => setExportsPayload(payload);
 
-  // ── Computed ────────────────────────────────────────────────────────────────
-  const selectedProp = useMemo(() =>
-    ws.properties.find(p => p.id === selectedPropId),
-    [ws.properties, selectedPropId]);
+  const menuBadge =
+    workers.filter((w) => w.pendingApproval).length +
+    preventive.filter((t) => t.status === 'due_soon' || t.status === 'overdue').length;
 
-  const propUnits = useMemo(() =>
-    ws.units.filter(u => u.propId === selectedPropId),
-    [ws.units, selectedPropId]);
+  const selectedProp = selectedPropId ? properties.find((p) => p.id === selectedPropId) : null;
+  const tenantUnit = tenantUnitId ? units.find((u) => u.id === tenantUnitId) : null;
+  const billablesUnit = billablesUnitId ? units.find((u) => u.id === billablesUnitId) : null;
 
-  const filteredProps = useMemo(() => {
-    const q = search.toLowerCase();
-    return ws.properties.filter(p => !q || p.name?.toLowerCase().includes(q));
-  }, [ws.properties, search]);
+  const openEditProp = (prop) => {
+    setEpName(prop.name);
+    setEpImage(prop.image || prop.coverPhoto || '');
+    setEpAgent(prop.managingAgentName || '');
+    setEpOfficer(prop.fieldOfficerName || '');
+    setEpAgentEmail(prop.agentBillingEmail || '');
+    setEpAgentPhone(prop.agentPhone || '');
+    setEpPaybill(prop.collectionPaybill || '');
+    setEpMode(prop.billingMode || 'billables_only');
+    setEditPropOpen(true);
+  };
 
-  const filteredHouses = useMemo(() => {
-    const q = houseSearch.toLowerCase();
-    return propUnits.filter(u =>
-      !q || u.code?.toLowerCase().includes(q) || u.tenantName?.toLowerCase().includes(q));
-  }, [propUnits, houseSearch]);
-
-  const propOccupancyEvents = useMemo(() =>
-    (ws.occupancyEvents || [])
-      .filter(e => e.propId === selectedPropId)
-      .sort((a, b) => new Date(b.date) - new Date(a.date)),
-    [ws.occupancyEvents, selectedPropId]);
-
-  const propBillingRuns = useMemo(() =>
-    (ws.billingRuns || [])
-      .filter(r => r.propId === selectedPropId)
-      .sort((a, b) => new Date(b.date) - new Date(a.date)),
-    [ws.billingRuns, selectedPropId]);
-
-  const billablesUnit = useMemo(() =>
-    ws.units.find(u => u.id === billablesUnitId),
-    [ws.units, billablesUnitId]);
-
-  const cycleTotal = useMemo(() =>
-    propUnits.reduce((s, u) => s + (computeV3UnitBilling(u, selectedProp, ws.repairs)?.total || 0), 0),
-    [propUnits, selectedProp, ws.repairs]);
-
-  const paidCount = useMemo(() =>
-    propUnits.filter(u => u.paidThisCycle).length,
-    [propUnits]);
-
-  const chargesTotal = useMemo(() =>
-    (billablesUnit?.billables || []).reduce((s, b) => s + (b.enabled ? (b.amount || 0) : 0), 0),
-    [billablesUnit]);
-
-  const wizHouseCount = parseInt(wCount) || 0;
-
-  // ── Image picker ─────────────────────────────────────────────────────────────
-  const pickPhoto = async (setter) => {
+  const pickImage = async (onResult) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Allow photo access to pick a building photo.');
+      Alert.alert('Permission needed', 'Allow photo library access to upload a building photo.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.85,
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
     });
-    if (!result.canceled && result.assets?.[0]?.uri) setter(result.assets[0].uri);
-  };
-
-  // ── Wizard ───────────────────────────────────────────────────────────────────
-  const openWizard = () => {
-    const tiers = DEFAULT_V3_WIZARD_TIERS(150);
-    setWTiers(tiers);
-    setActiveTierId(tiers[0]?.id ?? null);
-    setWizStep(1); setWPhoto(''); setWName(''); setWPrefix('');
-    setWCount('4'); setWLoc(''); setWAgent(''); setWOfficer('');
-    setWPhone(''); setWPaybill(''); setWEmail('');
-    setWBillEnabled(true); setWRate('150');
-    setWizardOpen(true);
-  };
-
-  const submitWizard = () => {
-    if (!wName.trim()) { Alert.alert('Required', 'Enter a building name.'); return; }
-    if (wizHouseCount < 1) { Alert.alert('Required', 'Enter at least 1 house.'); return; }
-    const propId = `prop_${Date.now()}`;
-    const prop = {
-      id: propId, name: wName.trim(), prefix: wPrefix.trim(), location: wLoc.trim(),
-      coverPhoto: wPhoto, agentName: wAgent.trim(), officerName: wOfficer.trim(),
-      agentPhone: wPhone.trim(), paybillNumber: wPaybill.trim(), agentEmail: wEmail.trim(),
-      billingMode: wBillEnabled ? 'per_house' : 'manual',
-      waterRate: parseFloat(wRate) || 150, tiers: wTiers,
-    };
-    const prefix = wPrefix.trim() || wName.trim().substring(0, 3).toUpperCase();
-    const generatedUnits = Array.from({ length: wizHouseCount }, (_, i) => ({
-      id: `unit_${Date.now()}_${i}`, propId,
-      code: `${prefix}-${String(i + 1).padStart(2, '0')}`,
-      status: 'vacant', tierId: activeTierId,
-      waterRate: parseFloat(wRate) || 150,
-      billables: wTiers.find(t => t.id === activeTierId)?.billables || [],
-    }));
-    ws.createProperty(prop, generatedUnits);
-    setWizardOpen(false);
-    showToast(`${wName} created with ${wizHouseCount} houses.`);
-  };
-
-  // ── Edit Property ────────────────────────────────────────────────────────────
-  const openEditProp = () => {
-    if (!selectedProp) return;
-    setEpName(selectedProp.name || ''); setEpImage(selectedProp.coverPhoto || '');
-    setEpAgent(selectedProp.agentName || ''); setEpOfficer(selectedProp.officerName || '');
-    setEpPhone(selectedProp.agentPhone || ''); setEpPaybill(selectedProp.paybillNumber || '');
-    setEpEmail(selectedProp.agentEmail || ''); setEpMode(selectedProp.billingMode || 'per_house');
-    setEditPropOpen(true);
-  };
-
-  const saveEditProp = () => {
-    ws.updateProperty(selectedPropId, {
-      name: epName.trim(), coverPhoto: epImage, agentName: epAgent.trim(),
-      officerName: epOfficer.trim(), agentPhone: epPhone.trim(),
-      paybillNumber: epPaybill.trim(), agentEmail: epEmail.trim(), billingMode: epMode,
-    });
-    setEditPropOpen(false);
-    showToast('Building updated.');
-  };
-
-  const confirmDeleteProp = () => {
-    Alert.alert(
-      'Delete Building',
-      `Permanently delete "${selectedProp?.name}"? This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {
-          ws.deleteProperty?.(selectedPropId);
-          setSelectedPropId(null); setEditPropOpen(false);
-        }},
-      ],
-    );
-  };
-
-  // ── Edit Tenant ──────────────────────────────────────────────────────────────
-  const openEditTenant = (u) => {
-    setTenantUnit(u); setTName(u.tenantName || ''); setTPhone(u.tenantPhone || '');
-    setTEmail(u.tenantEmail || ''); setTMoveIn(u.moveInDate || '');
-  };
-
-  const saveEditTenant = () => {
-    const isMovingIn = tenantUnit.status === 'vacant' && tName.trim();
-    ws.updateUnit(tenantUnit.id, {
-      tenantName: tName.trim(), tenantPhone: tPhone.trim(),
-      tenantEmail: tEmail.trim(), moveInDate: tMoveIn.trim(),
-      ...(isMovingIn && { status: 'occupied' }),
-    });
-    if (isMovingIn) {
-      ws.recordOccupancyEvent?.({
-        id: `ev_${Date.now()}`, propId: selectedPropId, unitId: tenantUnit.id,
-        type: 'move_in', date: tMoveIn || new Date().toISOString().slice(0, 10),
-        unitCode: tenantUnit.code,
-      });
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      onResult(result.assets[0].uri);
     }
-    setTenantUnit(null);
-    showToast('Tenant details saved.');
   };
 
-  const confirmMarkVacant = () => {
-    Alert.alert(
-      'Mark House Vacant',
-      `Mark ${tenantUnit?.code} as vacant? The tenant record will be cleared.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Mark Vacant', style: 'destructive', onPress: () => {
-          ws.updateUnit(tenantUnit.id, {
-            status: 'vacant', tenantName: '', tenantPhone: '', tenantEmail: '', moveInDate: '',
-          });
-          ws.recordOccupancyEvent?.({
-            id: `ev_${Date.now()}`, propId: selectedPropId, unitId: tenantUnit.id,
-            type: 'moved_out', date: new Date().toISOString().slice(0, 10), unitCode: tenantUnit.code,
-          });
-          const name = tenantUnit.code; setTenantUnit(null);
-          showToast(`${name} marked vacant.`);
-        }},
-      ],
-    );
-  };
-
-  // ── Charges Editor ───────────────────────────────────────────────────────────
-  const toggleBillable = (idx, val) => {
-    const updated = (billablesUnit?.billables || []).map((b, i) => i === idx ? { ...b, enabled: val } : b);
-    ws.updateUnit(billablesUnitId, { billables: updated });
-  };
-
-  const updateBillableAmt = (idx, amt) => {
-    const updated = (billablesUnit?.billables || []).map((b, i) => i === idx ? { ...b, amount: parseFloat(amt) || 0 } : b);
-    ws.updateUnit(billablesUnitId, { billables: updated });
-  };
-
-  const addExtraCharge = () => {
-    if (!extraLabel.trim() || !extraAmt) return;
-    const updated = [
-      ...(billablesUnit?.billables || []),
-      { label: extraLabel.trim(), amount: parseFloat(extraAmt) || 0, enabled: true },
-    ];
-    ws.updateUnit(billablesUnitId, { billables: updated });
-    setExtraLabel(''); setExtraAmt('');
-  };
-
-  // ── Main Gate Meter ──────────────────────────────────────────────────────────
-  const saveMasterMeter = () => {
-    ws.updateProperty(selectedPropId, {
-      masterMeter: parseFloat(mCurr) || 0,
-      lastMeterDate: new Date().toISOString().slice(0, 10),
-      tankerDelivery: mTanker,
+  // ── Detail view ───────────────────────────────────────────────────────────
+  if (selectedProp) {
+    const allPropUnits = units.filter((u) => u.propertyId === selectedProp.id);
+    const pUnits = allPropUnits.filter((u) => {
+      if (!houseSearch.trim()) return true;
+      const q = houseSearch.toLowerCase();
+      return (
+        (u.unitCode || '').toLowerCase().includes(q) ||
+        (u.tenantName || '').toLowerCase().includes(q)
+      );
     });
-    setMasterOpen(false);
-    showToast(mTanker ? 'Tanker delivery recorded.' : 'Master meter reading saved.');
-  };
+    const propEvents = occupancyEvents.filter((e) => e.propertyId === selectedProp.id);
+    const propPastRuns = billingRuns
+      .filter((r) => r.propertyId === selectedProp.id)
+      .sort((a, b) => (b.sortOrder || 0) - (a.sortOrder || 0));
 
-  // ── Add Single House ─────────────────────────────────────────────────────────
-  const saveAddHouse = () => {
-    if (!newCode.trim()) { Alert.alert('Required', 'Enter a house code.'); return; }
-    ws.addSingleUnit(
-      selectedPropId, newCode.trim(),
-      newTier || selectedProp?.tiers?.[0]?.id,
-      selectedProp?.waterRate || 150,
-    );
-    setAddHouseOpen(false); setNewCode(''); setNewTier('');
-    showToast(`${newCode.trim()} added.`);
-  };
+    const masterDelta = Math.max(0, (selectedProp.masterWaterCurr || 0) - (selectedProp.masterWaterPrev || 0));
+    const totalSupply = masterDelta + (selectedProp.tankerUnits || 0);
+    const subSum = allPropUnits.reduce((s, u) => s + Math.max(0, (u.waterCurr || 0) - (u.waterPrev || 0)), 0);
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  //  DETAIL VIEW
-  // ═══════════════════════════════════════════════════════════════════════════
-  if (selectedPropId && selectedProp) {
-    const occupiedCount = propUnits.filter(u => u.status === 'occupied').length;
-    const vacantCount   = propUnits.filter(u => u.status === 'vacant').length;
+    const openTenantUnit = (unitId) => {
+      const u = units.find((x) => x.id === unitId);
+      if (!u) return;
+      setTName(u.tenantName || '');
+      setTPhone(u.tenantPhone || '');
+      setTEmail(u.tenantEmail || '');
+      setTMoveIn(u.moveInDate || '');
+      setTOcc(u.occupancy === 'on_notice' ? 'on_notice' : 'occupied');
+      setTenantUnitId(unitId);
+    };
 
     return (
-      <View style={s.flex}>
+      <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
         <V3TopBar
           title={selectedProp.name}
-          subtitle={selectedProp.location || `${propUnits.length} units`}
+          subtitle={`Officer: ${selectedProp.fieldOfficerName || '—'} · Paybill ${selectedProp.collectionPaybill || '—'}`}
           showBack
-          onBackPress={() => { setSelectedPropId(null); setSubTab('houses'); setHouseSearch(''); }}
-          rightAction={canManage ? (
-            <TouchableOpacity style={s.editBtn} onPress={openEditProp}>
-              <MaterialIcons name="edit" size={16} color="#0F172A" />
-              <Text style={s.editBtnTxt}>Edit</Text>
-            </TouchableOpacity>
-          ) : null}
+          onBackPress={() => { setSelectedPropId(null); setPropSubTab('houses'); setHouseSearch(''); }}
+          onSettingsPress={() => navigation.navigate('WorkspaceDefaults')}
+          rightAction={
+            canManage ? (
+              <TouchableOpacity
+                onPress={() => openEditProp(selectedProp)}
+                style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#F1F5F9', flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                activeOpacity={0.8}
+              >
+                <MaterialIcons name="edit" size={14} color="#0F172A" />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>Edit</Text>
+              </TouchableOpacity>
+            ) : null
+          }
         />
 
-        <ScrollView style={s.flex} showsVerticalScrollIndicator={false}>
-
-          {/* Hero Banner */}
-          <View style={s.hero}>
-            {selectedProp.coverPhoto
-              ? <Image source={{ uri: selectedProp.coverPhoto }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-              : <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1E293B' }]} />}
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,17,30,0.60)' }]} />
-            <View style={s.heroContent}>
-              <Text style={s.heroName}>{selectedProp.name}</Text>
-              {!!selectedProp.location && <Text style={s.heroLoc}>{selectedProp.location}</Text>}
-              <View style={s.heroRow}>
-                <StatusPill label={`${occupiedCount} Occupied`} tone="success" />
-                <StatusPill label={`${vacantCount} Vacant`} tone="neutral" />
-              </View>
-              <View style={s.heroBtns}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Hero banner */}
+          <View style={{ borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#0F172A' }}>
+            <View style={{ position: 'relative', height: 116 }}>
+              {(selectedProp.image || selectedProp.coverPhoto) ? (
+                <Image
+                  source={{ uri: selectedProp.image || selectedProp.coverPhoto }}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={{ width: '100%', height: '100%', backgroundColor: '#1E293B' }} />
+              )}
+              {/* gradient overlay */}
+              <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 90, backgroundColor: 'rgba(10,17,30,0.88)' }} />
+              <View style={{ position: 'absolute', bottom: 10, left: 14, right: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                <View style={{ flex: 1, marginRight: 8 }}>
+                  <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#34D399', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                    Field Officer: {selectedProp.fieldOfficerName || '—'}
+                  </Text>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF', marginTop: 1 }} numberOfLines={1}>
+                    {selectedProp.managingAgentName || '—'}
+                  </Text>
+                </View>
                 <TouchableOpacity
-                  style={s.heroBtn}
-                  onPress={() => setExportPayload({
-                    kind: 'tenant_slip',
-                    property: selectedProp,
-                    unit: propUnits.find(u => u.status === 'occupied'),
-                    repairs: ws.repairs,
-                    period: PERIOD,
-                    contacts: ws.contacts,
-                    onMarkedShared: (uid) => ws.updateUnit(uid, { lastSlipShared: new Date().toISOString() }),
-                  })}
-                >
-                  <MaterialIcons name="picture-as-pdf" size={15} color="#FFFFFF" />
-                  <Text style={s.heroBtnTxt}>Tenant PDF</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={s.heroBtn}
-                  onPress={() => setExportPayload({
+                  onPress={() => openExport({
                     kind: 'mgmt_excel',
                     property: selectedProp,
-                    units: propUnits,
-                    repairs: ws.repairs,
-                    period: PERIOD,
-                    contacts: ws.contacts,
-                    onMarkedExported: () => ws.updateProperty(selectedPropId, { lastExported: new Date().toISOString() }),
+                    units: allPropUnits,
+                    repairs,
+                    period: 'November 2026',
+                    contacts,
+                    onMarkedExported: (pid) => ws.updateProperty(pid, { cycleStatus: 'exported_to_agent' }),
                   })}
+                  style={{ height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#059669', flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                  activeOpacity={0.8}
                 >
-                  <MaterialIcons name="table-chart" size={15} color="#FFFFFF" />
-                  <Text style={s.heroBtnTxt}>Excel Report</Text>
+                  <MaterialIcons name="file-download" size={14} color="#FFFFFF" />
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>Officer PDF & Excel</Text>
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
 
-          {/* Water Meter Bar */}
-          <View style={s.meterBar}>
-            <View>
-              <Text style={s.meterLabel}>Master Meter</Text>
-              <Text style={s.meterVal}>
-                {selectedProp.masterMeter != null ? `${selectedProp.masterMeter} m³` : '—'}
+            {/* Main meter row */}
+            <View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F8FAFC' }}>
+              <Text style={{ fontSize: 11.5, color: '#475569', flex: 1 }}>
+                Main Meter + Tanker:{' '}
+                <Text style={{ fontWeight: '700', color: '#0F172A' }}>{totalSupply} units</Text>
+                {' · '}Houses:{' '}
+                <Text style={{ fontWeight: '700', color: '#059669' }}>{subSum} units</Text>
               </Text>
-            </View>
-            {canManage && (
               <TouchableOpacity
-                style={s.meterBtn}
-                onPress={() => {
-                  setMCurr(String(selectedProp.masterMeter || ''));
-                  setMTanker(false); setMasterOpen(true);
-                }}
+                onPress={() => { setMCurr(String(selectedProp.masterWaterCurr || 0)); setMTanker(String(selectedProp.tankerUnits || 0)); setMasterOpen(true); }}
+                style={{ height: 28, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1' }}
+                activeOpacity={0.8}
               >
-                <MaterialIcons name="local-shipping" size={14} color="#0F172A" />
-                <Text style={s.meterBtnTxt}>Record</Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F172A', lineHeight: 26 }}>Main Meter</Text>
               </TouchableOpacity>
-            )}
+            </View>
           </View>
 
-          {/* Sub-tab Nav */}
-          <View style={s.tabNav}>
+          {/* Sub-tabs */}
+          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 4, flexDirection: 'row', gap: 4 }}>
             {[
-              { key: 'houses',   label: 'Houses' },
-              { key: 'notices',  label: 'Notices' },
-              { key: 'pastbills', label: 'Past Bills' },
-            ].map(tab => (
+              { k: 'houses', l: `Houses (${allPropUnits.length})` },
+              { k: 'occupancy', l: `Notices (${propEvents.length})` },
+              { k: 'past_bills', l: `Past Bills (${propPastRuns.length})` },
+            ].map((t) => (
               <TouchableOpacity
-                key={tab.key}
-                style={[s.tabItem, subTab === tab.key && s.tabItemActive]}
-                onPress={() => setSubTab(tab.key)}
+                key={t.k}
+                onPress={() => setPropSubTab(t.k)}
+                style={{ flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: propSubTab === t.k ? '#0F172A' : 'transparent' }}
+                activeOpacity={0.8}
               >
-                <Text style={[s.tabTxt, subTab === tab.key && s.tabTxtActive]}>{tab.label}</Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: propSubTab === t.k ? '#FFFFFF' : '#64748B' }}>{t.l}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          {/* ── Houses Tab ── */}
-          {subTab === 'houses' && (
-            <View style={s.tabBody}>
-              <View style={s.searchRow}>
-                <View style={s.searchBox}>
-                  <MaterialIcons name="search" size={18} color="#94A3B8" />
-                  <TextInput
-                    style={s.searchInput}
-                    placeholder="Search houses…"
-                    placeholderTextColor="#94A3B8"
-                    value={houseSearch}
-                    onChangeText={setHouseSearch}
-                  />
-                  {!!houseSearch && (
-                    <TouchableOpacity onPress={() => setHouseSearch('')}>
-                      <MaterialIcons name="close" size={18} color="#94A3B8" />
-                    </TouchableOpacity>
-                  )}
-                </View>
-                {canManage && (
-                  <TouchableOpacity
-                    style={s.addSmBtn}
-                    onPress={() => { setNewCode(''); setNewTier(''); setAddHouseOpen(true); }}
-                  >
-                    <MaterialIcons name="add" size={18} color="#FFFFFF" />
-                  </TouchableOpacity>
-                )}
+          {/* Occupancy tab */}
+          {propSubTab === 'occupancy' && (
+            <View style={{ gap: 10 }}>
+              <View style={{ padding: 12, borderRadius: 16, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' }}>
+                <Text style={{ fontSize: 11.5, color: '#065F46' }}>
+                  Tap any house in <Text style={{ fontWeight: '800' }}>Houses</Text> to record a Move-In, Notice to Vacate, or Move-Out and notify <Text style={{ fontWeight: '800' }}>{selectedProp.fieldOfficerName || 'the Field Officer'}</Text>.
+                </Text>
               </View>
-
-              {filteredHouses.length === 0 && (
-                <View style={s.emptyState}>
-                  <MaterialIcons name="home-work" size={36} color="#CBD5E1" />
-                  <Text style={s.emptyTxt}>
-                    {houseSearch ? 'No houses match your search.' : 'No houses yet. Tap + to add one.'}
-                  </Text>
+              {propEvents.length === 0 ? (
+                <View style={{ padding: 24, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 12.5, color: '#64748B' }}>No vacate notices or move-in changes logged yet.</Text>
                 </View>
-              )}
-
-              {filteredHouses.map(u => {
-                const bill = computeV3UnitBilling(u, selectedProp, ws.repairs);
-                const isOccupied = u.status === 'occupied' || u.status === 'on_notice';
+              ) : propEvents.map((ev) => {
+                const evLabel = ev.type === 'move_in' ? 'New Move-In' : ev.type === 'notice_given' ? 'Vacate Notice' : 'Moved Out';
+                const evTone = ev.type === 'move_in' ? 'success' : ev.type === 'notice_given' ? 'warning' : 'danger';
                 return (
-                  <View key={u.id} style={s.houseCard}>
-                    <View style={s.houseCardTop}>
-                      <View style={s.houseCardLeft}>
-                        <Text style={s.houseCode}>{u.code}</Text>
-                        {!!u.tenantName && <Text style={s.houseTenant}>{u.tenantName}</Text>}
+                  <View key={ev.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden' }}>
+                    <TouchableOpacity
+                      onPress={() => openTenantUnit(ev.unitId)}
+                      style={{ padding: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+                      activeOpacity={0.8}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                          <StatusPill label={evLabel} tone={evTone} />
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>House {ev.unitCode}</Text>
+                        </View>
+                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>{ev.tenantName} · {ev.propertyName}</Text>
+                        <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                          Effective: <Text style={{ fontWeight: '700' }}>{ev.effectiveDate}</Text> · Meter:{' '}
+                          <Text style={{ fontWeight: '700' }}>{ev.waterReadingUnits} units</Text>
+                        </Text>
+                        {ev.notes ? <Text style={{ fontSize: 11, color: '#475569', marginTop: 4 }}>{ev.notes}</Text> : null}
                       </View>
-                      <View style={s.houseCardRight}>
-                        <StatusPill label={OCC_LABEL[u.status] || u.status} tone={OCC_TONE[u.status] || 'neutral'} />
-                        <Text style={s.houseBill}>{fmtKES(bill?.total || 0)}</Text>
-                      </View>
+                      <MaterialIcons name="chevron-right" size={18} color="#94A3B8" />
+                    </TouchableOpacity>
+                    <View style={{ paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
+                      <Text style={{ fontSize: 10.5, color: '#64748B' }}>By {ev.recordedBy || 'Site'}</Text>
+                      <TouchableOpacity
+                        onPress={() => openExport({ kind: 'occupancy_notice', event: ev, onMarkedSentToOfficer: ws.markOccupancySent })}
+                        style={{ height: 32, paddingHorizontal: 12, borderRadius: 8, backgroundColor: '#059669', flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                        activeOpacity={0.8}
+                      >
+                        <MaterialIcons name="message" size={12} color="#FFFFFF" />
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>{ev.sentToOfficer ? 'Resend to Officer' : 'Send to Officer'}</Text>
+                      </TouchableOpacity>
                     </View>
-
-                    {isOccupied ? (
-                      <View style={s.houseActions}>
-                        <TouchableOpacity
-                          style={s.houseActBtn}
-                          onPress={() => setExportPayload({
-                            kind: 'tenant_slip',
-                            property: selectedProp, unit: u,
-                            repairs: ws.repairs, period: PERIOD, contacts: ws.contacts,
-                            onMarkedShared: (uid) => ws.updateUnit(uid, { lastSlipShared: new Date().toISOString() }),
-                          })}
-                        >
-                          <MaterialIcons name="picture-as-pdf" size={14} color="#3B82F6" />
-                          <Text style={[s.houseActTxt, { color: '#3B82F6' }]}>Slip</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={s.houseActBtn}
-                          onPress={() => u.tenantPhone && Linking.openURL(`tel:${u.tenantPhone}`)}
-                        >
-                          <MaterialIcons name="phone" size={14} color="#10B981" />
-                          <Text style={[s.houseActTxt, { color: '#10B981' }]}>Call</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={s.houseActBtn}
-                          onPress={() => u.tenantPhone && Linking.openURL(`https://wa.me/${u.tenantPhone.replace(/\D/g, '')}`)}
-                        >
-                          <MaterialIcons name="chat" size={14} color="#25D366" />
-                          <Text style={[s.houseActTxt, { color: '#25D366' }]}>WhatsApp</Text>
-                        </TouchableOpacity>
-                        {canManage && (
-                          <TouchableOpacity style={s.houseActBtn} onPress={() => openEditTenant(u)}>
-                            <MaterialIcons name="edit" size={14} color="#6366F1" />
-                            <Text style={[s.houseActTxt, { color: '#6366F1' }]}>Edit</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    ) : (
-                      <View style={s.houseActions}>
-                        <TouchableOpacity style={s.houseActBtn} onPress={() => openEditTenant(u)}>
-                          <MaterialIcons name="person-add" size={14} color="#3B82F6" />
-                          <Text style={[s.houseActTxt, { color: '#3B82F6' }]}>Move In</Text>
-                        </TouchableOpacity>
-                        {canManage && (
-                          <TouchableOpacity style={s.houseActBtn} onPress={() => setBillablesUnitId(u.id)}>
-                            <MaterialIcons name="attach-money" size={14} color="#F59E0B" />
-                            <Text style={[s.houseActTxt, { color: '#F59E0B' }]}>Charges</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    )}
                   </View>
                 );
               })}
             </View>
           )}
 
-          {/* ── Notices Tab ── */}
-          {subTab === 'notices' && (
-            <View style={s.tabBody}>
-              {canManage && (
-                <View style={s.hintCard}>
-                  <MaterialIcons name="info" size={16} color="#16A34A" />
-                  <Text style={s.hintTxt}>
-                    Occupancy notices generate automatically when a tenant moves in or gives notice. Share the PDF with the field officer.
+          {/* Past bills tab */}
+          {propSubTab === 'past_bills' && (
+            <View style={{ gap: 10 }}>
+              {/* Current cycle card */}
+              <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#A7F3D0', padding: 14, gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <View>
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>November 2026 (Current Cycle)</Text>
+                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                      Water: <Text style={{ fontWeight: '700' }}>{subSum} units</Text> · {allPropUnits.filter((u) => u.occupancy !== 'vacant').length} occupied houses
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#059669' }}>
+                    {fmtKES(allPropUnits.reduce((s, u) => s + computeV3UnitBilling(u, selectedProp, repairs).totalBillable, 0))}
                   </Text>
                 </View>
-              )}
-
-              {propOccupancyEvents.length === 0 && (
-                <View style={s.emptyState}>
-                  <MaterialIcons name="notifications-none" size={36} color="#CBD5E1" />
-                  <Text style={s.emptyTxt}>No occupancy events yet.</Text>
-                </View>
-              )}
-
-              {propOccupancyEvents.map(ev => (
-                <View key={ev.id} style={s.noticeCard}>
-                  <View style={s.noticeTop}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <View style={s.noticeRow}>
-                        <StatusPill label={EV_LABEL[ev.type] || ev.type} tone={EV_TONE[ev.type] || 'neutral'} />
-                        {ev.sentToOfficer && <StatusPill label="Sent" tone="info" />}
-                      </View>
-                      <Text style={s.noticeUnit}>{ev.unitCode || ev.unitId}</Text>
-                      <Text style={s.noticeDate}>{ev.date}</Text>
-                      {!!ev.recordedBy && <Text style={s.noticeBy}>Recorded by {ev.recordedBy}</Text>}
-                    </View>
-                    {!ev.sentToOfficer && canManage && (
-                      <TouchableOpacity
-                        style={s.noticeSendBtn}
-                        onPress={() => setExportPayload({
-                          kind: 'occupancy_notice',
-                          event: ev,
-                          onMarkedSentToOfficer: (eid) => ws.markOccupancySent(eid),
-                        })}
-                      >
-                        <MaterialIcons name="send" size={14} color="#FFFFFF" />
-                        <Text style={s.noticeSendTxt}>Send Notice</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* ── Past Bills Tab ── */}
-          {subTab === 'pastbills' && (
-            <View style={s.tabBody}>
-              <View style={s.cycleCard}>
-                <View style={s.cycleCardTop}>
-                  <View>
-                    <Text style={s.cyclePeriod}>{PERIOD}</Text>
-                    <Text style={s.cycleLabel}>Current Cycle</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={s.cycleExportBtn}
-                    onPress={() => setExportPayload({
-                      kind: 'mgmt_excel',
-                      property: selectedProp, units: propUnits,
-                      repairs: ws.repairs, period: PERIOD, contacts: ws.contacts,
-                      onMarkedExported: () => ws.updateProperty(selectedPropId, { lastExported: new Date().toISOString() }),
-                    })}
-                  >
-                    <MaterialIcons name="table-chart" size={14} color="#FFFFFF" />
-                    <Text style={s.cycleExportTxt}>Export</Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={s.cycleStats}>
-                  <View style={s.cycleStat}>
-                    <Text style={s.cycleStatVal}>{fmtKES(cycleTotal)}</Text>
-                    <Text style={s.cycleStatLbl}>Total Billed</Text>
-                  </View>
-                  <View style={s.cycleStat}>
-                    <Text style={s.cycleStatVal}>{paidCount}/{propUnits.length}</Text>
-                    <Text style={s.cycleStatLbl}>Paid</Text>
-                  </View>
-                  <View style={s.cycleStat}>
-                    <Text style={s.cycleStatVal}>{propUnits.filter(u => u.status === 'occupied').length}</Text>
-                    <Text style={s.cycleStatLbl}>Occupied</Text>
-                  </View>
-                </View>
+                <TouchableOpacity
+                  onPress={() => openExport({
+                    kind: 'mgmt_excel',
+                    property: selectedProp,
+                    units: allPropUnits,
+                    repairs,
+                    period: 'November 2026',
+                    contacts,
+                    onMarkedExported: (pid) => ws.updateProperty(pid, { cycleStatus: 'exported_to_agent' }),
+                  })}
+                  style={{ height: 36, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>Open November Summary PDF & Excel</Text>
+                </TouchableOpacity>
               </View>
 
-              {propBillingRuns.length === 0 && (
-                <View style={s.emptyState}>
-                  <MaterialIcons name="receipt-long" size={36} color="#CBD5E1" />
-                  <Text style={s.emptyTxt}>No saved billing runs yet.</Text>
-                </View>
-              )}
-
-              {propBillingRuns.map(run => (
-                <View key={run.id} style={s.runCard}>
-                  <View style={s.runCardTop}>
-                    <View>
-                      <Text style={s.runPeriod}>{run.period}</Text>
-                      <Text style={s.runDate}>{run.date}</Text>
+              {propPastRuns.map((run) => {
+                const waterKes = (run.unitBills || []).reduce((s, b) => s + (b.waterCharge || 0), 0);
+                const waterUnits = (run.unitBills || []).reduce((s, b) => s + (b.waterUsed || 0), 0);
+                const serviceKes = (run.unitBills || []).reduce((s, b) => s + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.powerCharge || 0), 0);
+                const totalKes = (run.unitBills || []).reduce((s, b) => s + (b.totalBill || 0), 0);
+                return (
+                  <View key={run.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                      <View>
+                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>{run.period}</Text>
+                        <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Saved {run.savedAt} · Sent to {run.fieldOfficerName}</Text>
+                      </View>
+                      <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#0F172A' }}>{fmtKES(totalKes)}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <View style={{ flex: 1, padding: 10, borderRadius: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }}>
+                        <Text style={{ fontSize: 11, color: '#64748B' }}>Water ({waterUnits} units)</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>{fmtKES(waterKes)}</Text>
+                      </View>
+                      <View style={{ flex: 1, padding: 10, borderRadius: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }}>
+                        <Text style={{ fontSize: 11, color: '#64748B' }}>Service, Garbage & Power</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>{fmtKES(serviceKes)}</Text>
+                      </View>
                     </View>
                     <TouchableOpacity
-                      style={s.runExportBtn}
-                      onPress={() => setExportPayload({ kind: 'saved_building_run', run })}
+                      onPress={() => openExport({ kind: 'saved_building_run', run })}
+                      style={{ height: 36, borderRadius: 10, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', alignItems: 'center', justifyContent: 'center' }}
+                      activeOpacity={0.8}
                     >
-                      <MaterialIcons name="file-download" size={14} color="#3B82F6" />
-                      <Text style={s.runExportTxt}>View</Text>
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#1D4ED8' }}>View {run.period} PDF & Excel (.CSV)</Text>
                     </TouchableOpacity>
                   </View>
-                  <View style={s.runBreakdown}>
-                    <View style={s.runCol}>
-                      <Text style={s.runColLbl}>Total Billed</Text>
-                      <Text style={s.runColVal}>{fmtKES(run.totalBilled || 0)}</Text>
-                    </View>
-                    <View style={s.runCol}>
-                      <Text style={s.runColLbl}>Collected</Text>
-                      <Text style={s.runColVal}>{fmtKES(run.totalCollected || 0)}</Text>
-                    </View>
-                    <View style={s.runCol}>
-                      <Text style={s.runColLbl}>Units</Text>
-                      <Text style={s.runColVal}>{run.unitCount ?? propUnits.length}</Text>
-                    </View>
-                    <View style={s.runCol}>
-                      <Text style={s.runColLbl}>Paid</Text>
-                      <Text style={s.runColVal}>{run.paidCount ?? 0}</Text>
-                    </View>
-                  </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
           )}
 
-          <View style={{ height: 80 }} />
+          {/* Houses tab */}
+          {propSubTab === 'houses' && (
+            <>
+              {/* Search + Add House */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flex: 1, height: 40, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <MaterialIcons name="search" size={16} color="#64748B" />
+                  <TextInput
+                    value={houseSearch}
+                    onChangeText={setHouseSearch}
+                    placeholder="Find house or tenant..."
+                    placeholderTextColor="#94A3B8"
+                    style={{ flex: 1, fontSize: 12.5, color: '#0F172A' }}
+                  />
+                </View>
+                {canManage && (
+                  <TouchableOpacity
+                    onPress={() => { setUCode(`C${allPropUnits.length + 1}`); setUTier(''); setAddUnitOpen(true); }}
+                    style={{ height: 40, paddingHorizontal: 12, borderRadius: 10, backgroundColor: '#0F172A', flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialIcons name="add" size={16} color="#FFFFFF" />
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>Add House</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {pUnits.length === 0 ? (
+                <View style={{ padding: 24, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 12.5, color: '#64748B' }}>
+                    {houseSearch ? 'No houses match your search.' : 'No houses added yet. Tap Add House to get started.'}
+                  </Text>
+                </View>
+              ) : (
+                pUnits.map((u) => {
+                  const b = computeV3UnitBilling(u, selectedProp, repairs);
+                  const isVacant = u.occupancy === 'vacant';
+                  const occLabel = u.occupancy === 'on_notice' ? `Vacating ${u.plannedMoveOutDate || ''}`.trim() : u.occupancy === 'occupied' ? 'Occupied' : 'Vacant';
+                  const occTone = u.occupancy === 'occupied' ? 'success' : u.occupancy === 'on_notice' ? 'warning' : 'neutral';
+                  return (
+                    <View key={u.id} style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                      {/* Unit row */}
+                      <TouchableOpacity
+                        onPress={() => openTenantUnit(u.id)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+                        activeOpacity={0.8}
+                      >
+                        <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' }}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' }}>{u.unitCode}</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
+                              {u.tenantName || 'Vacant House'}
+                            </Text>
+                            <StatusPill label={occLabel} tone={occTone} />
+                          </View>
+                          <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+                            {u.tierName} · {u.floorLabel || 'Main Wing'} · Tap for history →
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>{fmtKES(b.totalBillable)}</Text>
+                          <Text style={{ fontSize: 10, color: '#64748B' }}>Nov bill</Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      {/* Actions */}
+                      {!isVacant ? (
+                        <View style={{ flexDirection: 'row', gap: 6 }}>
+                          <TouchableOpacity
+                            onPress={() => u.tenantPhone && Linking.openURL(`tel:${u.tenantPhone}`)}
+                            style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialIcons name="phone" size={14} color="#1D4ED8" />
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#1D4ED8' }}>Call</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => u.tenantPhone && Linking.openURL(`whatsapp://send?phone=${u.tenantPhone.replace(/\D/g, '')}`)}
+                            style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialIcons name="message" size={14} color="#065F46" />
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#065F46' }}>Chat</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => openExport({
+                              kind: 'tenant_slip',
+                              property: selectedProp,
+                              unit: u,
+                              repairs,
+                              period: 'November 2026',
+                              contacts,
+                              onMarkedShared: (uid) => ws.updateUnit(uid, { tenantSlipShared: true }),
+                            })}
+                            style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialIcons name="picture-as-pdf" size={14} color="#FFFFFF" />
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>Bill PDF</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => openTenantUnit(u.id)}
+                            style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', alignItems: 'center', justifyContent: 'center' }}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#92400E' }}>Notice</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ) : (
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <TouchableOpacity
+                            onPress={() => openTenantUnit(u.id)}
+                            style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialIcons name="person-add" size={14} color="#FFFFFF" />
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>Move In Tenant</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => setBillablesUnitId(u.id)}
+                            style={{ flex: 1, height: 36, borderRadius: 10, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialIcons name="tune" size={14} color="#0F172A" />
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>Charges</Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
+              )}
+            </>
+          )}
         </ScrollView>
 
-        {/* ── Edit Property Sheet ── */}
-        <Modal visible={editPropOpen} animationType="slide" presentationStyle="pageSheet">
-          <View style={s.sheetWrap}>
-            <View style={s.sheetHeader}>
-              <Text style={s.sheetTitle}>Edit Building</Text>
-              <TouchableOpacity onPress={() => setEditPropOpen(false)}>
-                <MaterialIcons name="close" size={22} color="#0F172A" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={s.sheetScrollBody} showsVerticalScrollIndicator={false}>
-              <TouchableOpacity style={s.photoPickerBox} onPress={() => pickPhoto(setEpImage)}>
-                {epImage
-                  ? <Image source={{ uri: epImage }} style={s.photoPickerImg} />
-                  : <View style={s.photoPickerEmpty}>
-                      <MaterialIcons name="add-a-photo" size={28} color="#94A3B8" />
-                      <Text style={s.photoPickerEmptyTxt}>Change Photo</Text>
-                    </View>}
-              </TouchableOpacity>
-              <Text style={s.fieldLabel}>Building Name</Text>
-              <TextInput style={s.fieldInput} value={epName} onChangeText={setEpName} placeholder="e.g. Kilimani Court" />
-              <Text style={s.fieldLabel}>Management Company</Text>
-              <TextInput style={s.fieldInput} value={epAgent} onChangeText={setEpAgent} placeholder="e.g. PropFix Management" />
-              <Text style={s.fieldLabel}>Field Officer</Text>
-              <TextInput style={s.fieldInput} value={epOfficer} onChangeText={setEpOfficer} placeholder="Officer name" />
-              <Text style={s.fieldLabel}>Phone</Text>
-              <TextInput style={s.fieldInput} value={epPhone} onChangeText={setEpPhone} keyboardType="phone-pad" placeholder="+254..." />
-              <Text style={s.fieldLabel}>Paybill Number</Text>
-              <TextInput style={s.fieldInput} value={epPaybill} onChangeText={setEpPaybill} keyboardType="numeric" placeholder="e.g. 522522" />
-              <Text style={s.fieldLabel}>Email</Text>
-              <TextInput style={s.fieldInput} value={epEmail} onChangeText={setEpEmail} keyboardType="email-address" autoCapitalize="none" placeholder="agent@email.com" />
-              <View style={s.switchRow}>
-                <Text style={s.switchLbl}>Per-House Billing</Text>
-                <Switch
-                  value={epMode === 'per_house'}
-                  onValueChange={v => setEpMode(v ? 'per_house' : 'manual')}
-                  trackColor={{ false: '#E2E8F0', true: '#0F172A' }}
-                />
-              </View>
-              <TouchableOpacity style={s.saveBtn} onPress={saveEditProp}>
-                <Text style={s.saveBtnTxt}>Save Changes</Text>
-              </TouchableOpacity>
-              {canManage && (
-                <TouchableOpacity style={s.deleteBtnOutline} onPress={confirmDeleteProp}>
-                  <MaterialIcons name="delete-outline" size={16} color="#EF4444" />
-                  <Text style={s.deleteBtnTxt}>Delete Building</Text>
-                </TouchableOpacity>
-              )}
-              <View style={{ height: 60 }} />
-            </ScrollView>
-          </View>
-        </Modal>
-
-        {/* ── Edit Tenant Sheet ── */}
-        <Modal visible={!!tenantUnit} animationType="slide" presentationStyle="pageSheet">
-          <View style={s.sheetWrap}>
-            <View style={s.sheetHeader}>
-              <Text style={s.sheetTitle}>
-                {tenantUnit?.status === 'vacant' ? 'Move In Tenant' : 'Edit Tenant'} — {tenantUnit?.code}
-              </Text>
-              <TouchableOpacity onPress={() => setTenantUnit(null)}>
-                <MaterialIcons name="close" size={22} color="#0F172A" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={s.sheetScrollBody}>
-              <Text style={s.fieldLabel}>Full Name</Text>
-              <TextInput style={s.fieldInput} value={tName} onChangeText={setTName} placeholder="Tenant full name" />
-              <Text style={s.fieldLabel}>Phone</Text>
-              <TextInput style={s.fieldInput} value={tPhone} onChangeText={setTPhone} keyboardType="phone-pad" placeholder="+254..." />
-              <Text style={s.fieldLabel}>Move-In Date</Text>
-              <TextInput style={s.fieldInput} value={tMoveIn} onChangeText={setTMoveIn} placeholder="YYYY-MM-DD" />
-              <Text style={s.fieldLabel}>Email (optional)</Text>
-              <TextInput style={s.fieldInput} value={tEmail} onChangeText={setTEmail} keyboardType="email-address" autoCapitalize="none" placeholder="tenant@email.com" />
-              <TouchableOpacity style={s.saveBtn} onPress={saveEditTenant}>
-                <Text style={s.saveBtnTxt}>Save</Text>
-              </TouchableOpacity>
-              {tenantUnit?.status !== 'vacant' && canManage && (
-                <TouchableOpacity style={s.deleteBtnOutline} onPress={confirmMarkVacant}>
-                  <MaterialIcons name="exit-to-app" size={16} color="#EF4444" />
-                  <Text style={s.deleteBtnTxt}>Mark House Vacant</Text>
-                </TouchableOpacity>
-              )}
-              <View style={{ height: 60 }} />
-            </ScrollView>
-          </View>
-        </Modal>
-
-        {/* ── Per-House Charges Editor ── */}
-        <Modal visible={!!billablesUnitId} animationType="slide" presentationStyle="pageSheet">
-          <View style={s.sheetWrap}>
-            <View style={s.sheetHeader}>
-              <Text style={s.sheetTitle}>Monthly Charges — {billablesUnit?.code}</Text>
-              <TouchableOpacity onPress={() => setBillablesUnitId(null)}>
-                <MaterialIcons name="close" size={22} color="#0F172A" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={s.sheetScrollBody}>
-              {(billablesUnit?.billables || []).map((b, idx) => (
-                <View key={idx} style={s.billableRow}>
-                  <Switch
-                    value={b.enabled}
-                    onValueChange={v => toggleBillable(idx, v)}
-                    trackColor={{ false: '#E2E8F0', true: '#0F172A' }}
-                  />
-                  <Text style={[s.billableLbl, !b.enabled && s.billableLblOff]}>{b.label}</Text>
-                  <TextInput
-                    style={s.billableAmt}
-                    value={String(b.amount)}
-                    onChangeText={v => updateBillableAmt(idx, v)}
-                    keyboardType="numeric"
-                  />
-                </View>
-              ))}
-              {(billablesUnit?.billables || []).length === 0 && (
-                <Text style={s.billableEmpty}>No billables configured for this house.</Text>
-              )}
-              <Text style={[s.fieldLabel, { marginTop: 20 }]}>Add Extra Charge</Text>
-              <View style={s.extraRow}>
-                <TextInput
-                  style={[s.fieldInput, s.extraLabelInput]}
-                  value={extraLabel}
-                  onChangeText={setExtraLabel}
-                  placeholder="Label (e.g. Parking)"
-                />
-                <TextInput
-                  style={[s.fieldInput, s.extraAmtInput]}
-                  value={extraAmt}
-                  onChangeText={setExtraAmt}
-                  keyboardType="numeric"
-                  placeholder="Amount"
-                />
-                <TouchableOpacity style={[s.addSmBtn, { marginLeft: 8 }]} onPress={addExtraCharge}>
-                  <MaterialIcons name="add" size={18} color="#FFFFFF" />
-                </TouchableOpacity>
-              </View>
-              <View style={s.chargesTotalRow}>
-                <Text style={s.chargesTotalLbl}>Monthly Total</Text>
-                <Text style={s.chargesTotalVal}>{fmtKES(chargesTotal)}</Text>
-              </View>
-              <TouchableOpacity style={s.saveBtn} onPress={() => { setBillablesUnitId(null); showToast('Charges updated.'); }}>
-                <Text style={s.saveBtnTxt}>Done</Text>
-              </TouchableOpacity>
-              <View style={{ height: 60 }} />
-            </ScrollView>
-          </View>
-        </Modal>
-
-        {/* ── Main Gate Meter Sheet ── */}
-        <Modal visible={masterOpen} animationType="slide" presentationStyle="formSheet">
-          <View style={s.sheetWrap}>
-            <View style={s.sheetHeader}>
-              <Text style={s.sheetTitle}>Main Gate Meter</Text>
-              <TouchableOpacity onPress={() => setMasterOpen(false)}>
-                <MaterialIcons name="close" size={22} color="#0F172A" />
-              </TouchableOpacity>
-            </View>
-            <View style={s.sheetFlatBody}>
-              <Text style={s.fieldLabel}>Current Reading (m³)</Text>
-              <TextInput
-                style={s.fieldInput}
-                value={mCurr}
-                onChangeText={setMCurr}
-                keyboardType="numeric"
-                placeholder="0.00"
-              />
-              <View style={s.switchRow}>
-                <View style={s.switchLblRow}>
-                  <MaterialIcons name="local-shipping" size={16} color="#64748B" />
-                  <Text style={s.switchLbl}>Tanker Delivery</Text>
-                </View>
-                <Switch
-                  value={mTanker}
-                  onValueChange={setMTanker}
-                  trackColor={{ false: '#E2E8F0', true: '#0F172A' }}
-                />
-              </View>
-              <TouchableOpacity style={s.saveBtn} onPress={saveMasterMeter}>
-                <Text style={s.saveBtnTxt}>{mTanker ? 'Record Delivery' : 'Save Reading'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-
-        {/* ── Add Single House Sheet ── */}
-        <Modal visible={addHouseOpen} animationType="slide" presentationStyle="formSheet">
-          <View style={s.sheetWrap}>
-            <View style={s.sheetHeader}>
-              <Text style={s.sheetTitle}>Add House</Text>
-              <TouchableOpacity onPress={() => setAddHouseOpen(false)}>
-                <MaterialIcons name="close" size={22} color="#0F172A" />
-              </TouchableOpacity>
-            </View>
-            <View style={s.sheetFlatBody}>
-              <View style={s.twoCol}>
-                <View style={s.colHalf}>
-                  <Text style={s.fieldLabel}>House Code</Text>
-                  <TextInput
-                    style={s.fieldInput}
-                    value={newCode}
-                    onChangeText={setNewCode}
-                    placeholder="e.g. A-05"
-                    autoCapitalize="characters"
-                  />
-                </View>
-                <View style={[s.colHalf, { marginLeft: 12 }]}>
-                  <Text style={s.fieldLabel}>Tier</Text>
-                  <TouchableOpacity
-                    style={[s.fieldInput, s.fieldInputPressable]}
-                    onPress={() => {
-                      const tiers = selectedProp?.tiers || [];
-                      if (!tiers.length) return;
-                      Alert.alert('Select Tier', '', [
-                        ...tiers.map(t => ({ text: t.label, onPress: () => setNewTier(t.id) })),
-                        { text: 'Cancel', style: 'cancel' },
-                      ]);
-                    }}
-                  >
-                    <Text style={newTier ? s.fieldInputVal : s.fieldInputPlaceholder}>
-                      {newTier
-                        ? (selectedProp?.tiers?.find(t => t.id === newTier)?.label || newTier)
-                        : (selectedProp?.tiers?.[0]?.label || 'Default')}
+        {/* ── Tenant Edit Sheet ── */}
+        {tenantUnit && (
+          <Modal visible transparent animationType="slide" onRequestClose={() => setTenantUnitId(null)}>
+            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setTenantUnitId(null)}>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity
+                activeOpacity={1}
+                style={{ maxHeight: '86%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+              >
+                <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                      House {tenantUnit.unitCode} · {tenantUnit.tierName}
                     </Text>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>
+                      {tenantUnit.tenantName ? 'Edit Tenant Details' : 'Add New Tenant'}
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setTenantUnitId(null)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialIcons name="close" size={16} color="#475569" />
                   </TouchableOpacity>
                 </View>
-              </View>
-              <TouchableOpacity style={[s.saveBtn, { marginTop: 24 }]} onPress={saveAddHouse}>
-                <Text style={s.saveBtnTxt}>Add House</Text>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 20 }}>
+                  <View>
+                    <Text style={s.fieldLbl}>Full Name</Text>
+                    <TextInput value={tName} onChangeText={setTName} placeholder="e.g. Mary Wanjiku" placeholderTextColor="#94A3B8" style={s.input} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>Phone / WhatsApp</Text>
+                      <TextInput value={tPhone} onChangeText={setTPhone} keyboardType="phone-pad" placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>Move-In Date</Text>
+                      <TextInput value={tMoveIn} onChangeText={setTMoveIn} placeholder="e.g. 2024-01-01" placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                  </View>
+                  <View>
+                    <Text style={s.fieldLbl}>Email (optional)</Text>
+                    <TextInput value={tEmail} onChangeText={setTEmail} keyboardType="email-address" autoCapitalize="none" placeholderTextColor="#94A3B8" style={s.input} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {['occupied', 'on_notice'].map((st) => (
+                      <TouchableOpacity
+                        key={st}
+                        onPress={() => setTOcc(st)}
+                        style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: tOcc === st ? '#0F172A' : '#FFFFFF', borderColor: tOcc === st ? '#0F172A' : '#CBD5E1' }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: tOcc === st ? '#FFFFFF' : '#334155' }}>
+                          {st === 'occupied' ? 'Occupied' : 'Moving Out Soon'}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => {
+                      ws.updateUnit(tenantUnit.id, { tenantName: tName.trim(), tenantPhone: tPhone.trim(), tenantEmail: tEmail.trim(), moveInDate: tMoveIn.trim(), occupancy: tOcc });
+                      setTenantUnitId(null);
+                      notify(`Saved tenant for House ${tenantUnit.unitCode}.`);
+                    }}
+                    disabled={!tName.trim()}
+                    style={{ height: 44, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', opacity: !tName.trim() ? 0.45 : 1 }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Save Tenant</Text>
+                  </TouchableOpacity>
+                  {tenantUnit.tenantName && canManage && (
+                    <TouchableOpacity
+                      onPress={() => { const target = tenantUnit; setTenantUnitId(null); setVacateTarget(target); }}
+                      style={{ height: 40, borderRadius: 12, borderWidth: 1, borderColor: '#FECACA', backgroundColor: '#FEF2F2', alignItems: 'center', justifyContent: 'center' }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#B91C1C' }}>Mark House Vacant</Text>
+                    </TouchableOpacity>
+                  )}
+                </ScrollView>
               </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+            </TouchableOpacity>
+          </Modal>
+        )}
 
+        {/* ── Per-House Charges Editor ── */}
+        {billablesUnit && (
+          <Modal visible transparent animationType="slide" onRequestClose={() => setBillablesUnitId(null)}>
+            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setBillablesUnitId(null)}>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity
+                activeOpacity={1}
+                style={{ maxHeight: '84%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+              >
+                <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View>
+                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase' }}>House Charges</Text>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>
+                      House {billablesUnit.unitCode} · {billablesUnit.tierName}
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setBillablesUnitId(null)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialIcons name="close" size={16} color="#475569" />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 20 }}>
+                  {(billablesUnit.billables || []).map((rule) => (
+                    <View key={rule.id} style={{ borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          const next = (billablesUnit.billables || []).map((x) => x.id === rule.id ? { ...x, enabled: !x.enabled } : x);
+                          ws.updateUnit(billablesUnit.id, { billables: next });
+                        }}
+                        style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: rule.enabled ? '#059669' : '#CBD5E1', backgroundColor: rule.enabled ? '#ECFDF5' : '#F8FAFC', alignItems: 'center', justifyContent: 'center' }}
+                        activeOpacity={0.8}
+                      >
+                        {rule.enabled && <MaterialIcons name="check" size={14} color="#059669" />}
+                      </TouchableOpacity>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>{rule.label}</Text>
+                        <Text style={{ fontSize: 11, color: '#64748B' }}>
+                          {rule.kind === 'metered_water' ? `${rule.amount} KES/unit` : `KES ${rule.amount}${rule.unitLabel ? '/' + rule.unitLabel : ''}`}
+                        </Text>
+                      </View>
+                      {rule.kind !== 'metered_water' && (
+                        <TextInput
+                          value={String(rule.amount)}
+                          onChangeText={(v) => {
+                            const next = (billablesUnit.billables || []).map((x) => x.id === rule.id ? { ...x, amount: parseFloat(v) || 0 } : x);
+                            ws.updateUnit(billablesUnit.id, { billables: next });
+                          }}
+                          keyboardType="numeric"
+                          style={{ width: 80, height: 36, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1', textAlign: 'right', paddingHorizontal: 8, fontSize: 13, fontWeight: '700', color: '#0F172A' }}
+                        />
+                      )}
+                    </View>
+                  ))}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#E2E8F0', marginTop: 4 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>Total Monthly Bill</Text>
+                    <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A' }}>
+                      {fmtKES(computeV3UnitBilling(billablesUnit, selectedProp, repairs).totalBillable)}
+                    </Text>
+                  </View>
+                </ScrollView>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Modal>
+        )}
+
+        {/* ── Main Meter Sheet ── */}
+        {masterOpen && (
+          <Modal visible transparent animationType="slide" onRequestClose={() => setMasterOpen(false)}>
+            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setMasterOpen(false)}>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity
+                activeOpacity={1}
+                style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', padding: 16, paddingBottom: insets.bottom + 20, gap: 12 }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>Main Gate Water Meter</Text>
+                  <TouchableOpacity onPress={() => setMasterOpen(false)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialIcons name="close" size={16} color="#475569" />
+                  </TouchableOpacity>
+                </View>
+                <View>
+                  <Text style={s.fieldLbl}>Current Main Gate Meter (Previous: {selectedProp.masterWaterPrev || 0} units)</Text>
+                  <TextInput value={mCurr} onChangeText={setMCurr} keyboardType="numeric" style={[s.input, { fontSize: 14, fontWeight: '700' }]} />
+                </View>
+                <View>
+                  <Text style={s.fieldLbl}>Water Tanker / Lorry Bought This Month (units, optional)</Text>
+                  <TextInput value={mTanker} onChangeText={setMTanker} keyboardType="numeric" style={[s.input, { fontSize: 14, fontWeight: '700' }]} />
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    ws.updateProperty(selectedProp.id, { masterWaterCurr: parseFloat(mCurr) || selectedProp.masterWaterCurr || 0, tankerUnits: parseFloat(mTanker) || 0 });
+                    setMasterOpen(false);
+                    notify('Main gate meter saved.');
+                  }}
+                  style={{ height: 44, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Save Readings</Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Modal>
+        )}
+
+        {/* ── Edit Property Sheet ── */}
+        {editPropOpen && (
+          <Modal visible transparent animationType="slide" onRequestClose={() => setEditPropOpen(false)}>
+            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setEditPropOpen(false)}>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity
+                activeOpacity={1}
+                style={{ maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+              >
+                <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>Edit Property, Photo & Field Officer</Text>
+                  <TouchableOpacity onPress={() => setEditPropOpen(false)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialIcons name="close" size={16} color="#475569" />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 20 }}>
+                  {/* Photo */}
+                  <View style={{ position: 'relative', height: 120, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#E2E8F0' }}>
+                    {epImage ? (
+                      <Image source={{ uri: epImage }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                    ) : (
+                      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                        <MaterialIcons name="add-a-photo" size={28} color="#94A3B8" />
+                      </View>
+                    )}
+                    <TouchableOpacity
+                      onPress={() => pickImage(setEpImage)}
+                      style={{ position: 'absolute', bottom: 8, right: 8, height: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: 'rgba(10,17,30,0.85)', flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                      activeOpacity={0.8}
+                    >
+                      <MaterialIcons name="add-a-photo" size={14} color="#34D399" />
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>Upload / Take Photo</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <TextInput value={epName} onChangeText={setEpName} placeholder="Building Name" placeholderTextColor="#94A3B8" style={s.input} />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput value={epAgent} onChangeText={setEpAgent} placeholder="Management Company" placeholderTextColor="#94A3B8" style={[s.input, { flex: 1 }]} />
+                    <TextInput value={epOfficer} onChangeText={setEpOfficer} placeholder="Field Officer Name" placeholderTextColor="#94A3B8" style={[s.input, { flex: 1 }]} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput value={epAgentPhone} onChangeText={setEpAgentPhone} placeholder="Officer WhatsApp" keyboardType="phone-pad" placeholderTextColor="#94A3B8" style={[s.input, { flex: 1 }]} />
+                    <TextInput value={epPaybill} onChangeText={setEpPaybill} placeholder="Tenant Paybill" keyboardType="numeric" placeholderTextColor="#94A3B8" style={[s.input, { flex: 1 }]} />
+                  </View>
+                  <TextInput value={epAgentEmail} onChangeText={setEpAgentEmail} placeholder="Field Officer Email" keyboardType="email-address" autoCapitalize="none" placeholderTextColor="#94A3B8" style={s.input} />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {['billables_only', 'include_base_rent'].map((mode) => (
+                      <TouchableOpacity
+                        key={mode}
+                        onPress={() => setEpMode(mode)}
+                        style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: epMode === mode ? '#0F172A' : '#FFFFFF', borderColor: epMode === mode ? '#0F172A' : '#CBD5E1' }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 11.5, fontWeight: '700', color: epMode === mode ? '#FFFFFF' : '#334155' }}>
+                          {mode === 'billables_only' ? 'Water & Charges Only' : 'Include Rent'}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => {
+                      ws.updateProperty(selectedProp.id, {
+                        name: epName.trim() || selectedProp.name,
+                        image: epImage || selectedProp.image || selectedProp.coverPhoto,
+                        managingAgentName: epAgent.trim() || selectedProp.managingAgentName,
+                        fieldOfficerName: epOfficer.trim() || selectedProp.fieldOfficerName,
+                        agentBillingEmail: epAgentEmail.trim() || selectedProp.agentBillingEmail,
+                        agentPhone: epAgentPhone.trim() || selectedProp.agentPhone,
+                        collectionPaybill: epPaybill.trim() || selectedProp.collectionPaybill,
+                        billingMode: epMode,
+                      });
+                      setEditPropOpen(false);
+                      notify('Property & Field Officer updated.');
+                    }}
+                    style={{ height: 44, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Save Changes</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => { setEditPropOpen(false); setDeletePropOpen(true); }}
+                    style={{ height: 40, borderRadius: 12, borderWidth: 1, borderColor: '#FECACA', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialIcons name="delete" size={14} color="#B91C1C" />
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C' }}>Delete Property</Text>
+                  </TouchableOpacity>
+                </ScrollView>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Modal>
+        )}
+
+        {/* ── Add Single House Sheet ── */}
+        {addUnitOpen && (
+          <Modal visible transparent animationType="slide" onRequestClose={() => setAddUnitOpen(false)}>
+            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setAddUnitOpen(false)}>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity
+                activeOpacity={1}
+                style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', padding: 16, paddingBottom: insets.bottom + 20, gap: 12 }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>Add House / Shop</Text>
+                  <TouchableOpacity onPress={() => setAddUnitOpen(false)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialIcons name="close" size={16} color="#475569" />
+                  </TouchableOpacity>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TextInput value={uCode} onChangeText={(v) => setUCode(v.toUpperCase())} placeholder="House No (e.g. C1)" placeholderTextColor="#94A3B8" style={[s.input, { flex: 1 }]} />
+                  <TextInput value={uTier} onChangeText={setUTier} placeholder="Type (e.g. 1-Bedroom)" placeholderTextColor="#94A3B8" style={[s.input, { flex: 1 }]} />
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    ws.addSingleUnit(selectedProp.id, uCode.trim(), uTier.trim() || '1-Bedroom', selectedProp.waterRate);
+                    setAddUnitOpen(false);
+                    notify(`House ${uCode.trim()} added.`);
+                  }}
+                  disabled={!uCode.trim()}
+                  style={{ height: 44, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', opacity: !uCode.trim() ? 0.45 : 1 }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Add House</Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </Modal>
+        )}
+
+        {/* Confirm: delete property */}
+        <ConfirmDialog
+          open={deletePropOpen}
+          title={`Delete ${selectedProp.name}?`}
+          message={`Removes this building and its ${allPropUnits.length} houses permanently.`}
+          confirmLabel="Delete"
+          destructive
+          onCancel={() => setDeletePropOpen(false)}
+          onConfirm={() => {
+            setDeletePropOpen(false);
+            ws.deleteProperty(selectedProp.id);
+            setSelectedPropId(null);
+            notify('Property deleted.');
+          }}
+        />
+
+        {/* Confirm: vacate house */}
+        <ConfirmDialog
+          open={Boolean(vacateTarget)}
+          title={`Mark House ${vacateTarget?.unitCode || ''} Vacant?`}
+          message={`Clears tenant info while keeping closing meter readings (${vacateTarget?.waterCurr || 0} units) for the next tenant.`}
+          confirmLabel="Mark Vacant"
+          destructive
+          onCancel={() => setVacateTarget(null)}
+          onConfirm={() => {
+            if (vacateTarget) {
+              ws.updateUnit(vacateTarget.id, { tenantName: '', tenantPhone: '', tenantEmail: '', occupancy: 'vacant' });
+              notify(`House ${vacateTarget.unitCode} marked vacant.`);
+            }
+            setVacateTarget(null);
+          }}
+        />
+
+        {/* Exports */}
+        {exportsPayload && (
+          <V3ExportsModal payload={exportsPayload} onClose={() => setExportsPayload(null)} />
+        )}
+
+        {/* Toast */}
         {!!toast && (
           <View style={s.toast} pointerEvents="none">
             <Text style={s.toastTxt}>{toast}</Text>
           </View>
         )}
-
-        {!!exportPayload && (
-          <V3ExportsModal payload={exportPayload} onClose={() => setExportPayload(null)} />
-        )}
       </View>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  //  LIST VIEW
-  // ═══════════════════════════════════════════════════════════════════════════
-  return (
-    <View style={s.flex}>
-      <V3SideDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+  // ── List view ──────────────────────────────────────────────────────────────
+  const filtered = scopedProperties.filter((p) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.location || '').toLowerCase().includes(q) ||
+      (p.fieldOfficerName || '').toLowerCase().includes(q)
+    );
+  });
 
+  return (
+    <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
       <V3TopBar
-        title={ws.role === 'caretaker' ? 'My Building' : 'Properties'}
-        subtitle={
-          ws.role !== 'caretaker'
-            ? `${ws.properties.length} building${ws.properties.length !== 1 ? 's' : ''}`
-            : undefined
-        }
+        title={role === 'caretaker' ? 'My Building' : 'Properties'}
+        subtitle={`${scopedProperties.length} building${scopedProperties.length !== 1 ? 's' : ''}`}
         onMenuPress={() => setDrawerOpen(true)}
-        rightAction={canManage ? (
-          <TouchableOpacity style={s.addBtn} onPress={openWizard}>
-            <MaterialIcons name="add" size={20} color="#FFFFFF" />
-            <Text style={s.addBtnTxt}>Add</Text>
-          </TouchableOpacity>
-        ) : null}
+        menuBadge={menuBadge}
+        onSettingsPress={() => navigation.navigate('WorkspaceDefaults')}
+        rightAction={
+          canManage ? (
+            <TouchableOpacity
+              onPress={() => setWizardOpen(true)}
+              style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#059669', flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              activeOpacity={0.8}
+            >
+              <MaterialIcons name="add" size={16} color="#FFFFFF" />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' }}>Add</Text>
+            </TouchableOpacity>
+          ) : null
+        }
       />
 
-      <View style={s.listSearchWrap}>
-        <View style={s.searchBox}>
-          <MaterialIcons name="search" size={18} color="#94A3B8" />
-          <TextInput
-            style={s.searchInput}
-            placeholder="Search properties…"
-            placeholderTextColor="#94A3B8"
-            value={search}
-            onChangeText={setSearch}
-          />
-          {!!search && (
-            <TouchableOpacity onPress={() => setSearch('')}>
-              <MaterialIcons name="close" size={18} color="#94A3B8" />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
       <ScrollView
-        style={s.flex}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
       >
-        {filteredProps.length === 0 && (
-          <View style={s.emptyState}>
-            <MaterialIcons name="apartment" size={48} color="#CBD5E1" />
-            <Text style={s.emptyHead}>
-              {search ? 'No properties match.' : 'No buildings yet.'}
-            </Text>
-            {!search && canManage && (
-              <Text style={s.emptySubTxt}>Tap + Add to create your first building.</Text>
+        {/* Search bar */}
+        {scopedProperties.length > 0 && (
+          <View style={{ height: 44, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <MaterialIcons name="search" size={16} color="#64748B" />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search building or Field Officer..."
+              placeholderTextColor="#94A3B8"
+              style={{ flex: 1, fontSize: 13, color: '#0F172A' }}
+            />
+            {!!search && (
+              <TouchableOpacity onPress={() => setSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <MaterialIcons name="close" size={16} color="#64748B" />
+              </TouchableOpacity>
             )}
           </View>
         )}
 
-        {filteredProps.map(prop => {
-          const units    = ws.units.filter(u => u.propId === prop.id);
-          const occupied = units.filter(u => u.status === 'occupied').length;
-          return (
-            <TouchableOpacity
-              key={prop.id}
-              style={s.propCard}
-              onPress={() => { setSelectedPropId(prop.id); setSubTab('houses'); setHouseSearch(''); }}
-              activeOpacity={0.85}
-            >
-              <View style={[StyleSheet.absoluteFill, s.propCardBg]}>
-                {prop.coverPhoto
-                  ? <Image source={{ uri: prop.coverPhoto }} style={{ flex: 1 }} resizeMode="cover" />
-                  : <View style={{ flex: 1, backgroundColor: '#1E293B' }} />}
-                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,17,30,0.60)' }]} />
-              </View>
-              <View style={s.propCardContent}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.propCardName}>{prop.name}</Text>
-                  {!!prop.location && <Text style={s.propCardLoc}>{prop.location}</Text>}
-                  <View style={s.tierPills}>
-                    {(prop.tiers || []).map(t => (
-                      <View key={t.id} style={s.tierPill}>
-                        <Text style={s.tierPillTxt}>{t.label}</Text>
+        {/* Empty state */}
+        {filtered.length === 0 ? (
+          <View style={{ padding: 24, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', gap: 10 }}>
+            <MaterialIcons name="layers" size={32} color="#64748B" />
+            <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A' }}>Add your first property</Text>
+            <Text style={{ fontSize: 12.5, color: '#64748B', textAlign: 'center', lineHeight: 18 }}>
+              Upload a building photo, link the Management Company Field Officer, and set up house types.
+            </Text>
+            {canManage && (
+              <TouchableOpacity
+                onPress={() => setWizardOpen(true)}
+                style={{ height: 44, paddingHorizontal: 24, borderRadius: 12, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>+ Add Property</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : (
+          filtered.map((p) => {
+            const pUnits = units.filter((u) => u.propertyId === p.id);
+            const tiers = Array.from(new Set(pUnits.map((u) => u.tierName).filter(Boolean)));
+            const totalBillables = pUnits.reduce(
+              (sum, u) => sum + computeV3UnitBilling(u, p, repairs).totalBillable,
+              0
+            );
+            const openRepairs = repairs.filter((r) => r.propertyId === p.id && r.status !== 'resolved').length;
+
+            return (
+              <TouchableOpacity
+                key={p.id}
+                onPress={() => { setSelectedPropId(p.id); setPropSubTab('houses'); setHouseSearch(''); }}
+                style={{ backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden' }}
+                activeOpacity={0.88}
+              >
+                {/* Hero image */}
+                <View style={{ position: 'relative', height: 126 }}>
+                  {(p.image || p.coverPhoto) ? (
+                    <Image
+                      source={{ uri: p.image || p.coverPhoto }}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={{ width: '100%', height: '100%', backgroundColor: '#1E293B' }} />
+                  )}
+                  {/* gradient */}
+                  <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 80, backgroundColor: 'rgba(10,17,30,0.88)' }} />
+                  <View style={{ position: 'absolute', bottom: 10, left: 14, right: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                    <View style={{ flex: 1, marginRight: 8 }}>
+                      <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF', lineHeight: 20 }}>{p.name}</Text>
+                      <Text style={{ fontSize: 11, color: '#CBD5E1', marginTop: 2 }}>
+                        Field Officer: {p.fieldOfficerName || '—'} ({p.managingAgentName || '—'})
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {openRepairs > 0 && (
+                        <View style={{ paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, backgroundColor: '#D97706' }}>
+                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>{openRepairs} repairs</Text>
+                        </View>
+                      )}
+                      <MaterialIcons name="chevron-right" size={20} color="rgba(255,255,255,0.9)" />
+                    </View>
+                  </View>
+                </View>
+
+                {/* Below-image */}
+                <View style={{ padding: 14, gap: 8 }}>
+                  {/* Tier pills */}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {tiers.map((t) => (
+                      <View key={t} style={{ paddingHorizontal: 10, paddingVertical: 2, borderRadius: 6, backgroundColor: '#F1F5F9' }}>
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#334155' }}>{t}</Text>
                       </View>
                     ))}
                   </View>
+                  {/* Footer row */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
+                    <Text style={{ fontSize: 12, color: '#64748B' }}>
+                      {pUnits.length} houses · Caretaker: {(p.caretakerName || 'Site').split(' ')[0]}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>{fmtKES(totalBillables)}</Text>
+                      {p.codePrefix && (
+                        <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: '#ECFDF5' }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#059669' }}>{p.codePrefix}</Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
                 </View>
-                <View style={s.propCardStats}>
-                  <Text style={s.propStatVal}>{occupied}/{units.length}</Text>
-                  <Text style={s.propStatLbl}>Occupied</Text>
-                  <MaterialIcons name="chevron-right" size={22} color="rgba(255,255,255,0.75)" style={{ marginTop: 6 }} />
-                </View>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-
-        <View style={{ height: 80 }} />
+              </TouchableOpacity>
+            );
+          })
+        )}
       </ScrollView>
 
-      {/* ── Add Property Wizard ── */}
-      <Modal visible={wizardOpen} animationType="slide" presentationStyle="pageSheet">
-        <View style={s.sheetWrap}>
-          <View style={s.wizHeader}>
-            <TouchableOpacity onPress={() => setWizardOpen(false)}>
-              <MaterialIcons name="close" size={22} color="#0F172A" />
-            </TouchableOpacity>
-            <View style={s.wizHeaderCenter}>
-              <Text style={s.wizStepLbl}>Step {wizStep} of 3</Text>
-              <Text style={s.wizStepName}>
-                {wizStep === 1 ? 'Building Details' : wizStep === 2 ? 'Billing Config' : 'Review & Create'}
-              </Text>
-            </View>
-            <View style={{ width: 40 }} />
-          </View>
-          <View style={s.wizProgressTrack}>
-            <View style={[s.wizProgressFill, { width: `${(wizStep / 3) * 100}%` }]} />
-          </View>
+      {/* Side Drawer */}
+      <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
 
-          <ScrollView style={s.flex} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
+      {/* Wizard */}
+      {wizardOpen && (
+        <V3PropertyBuilderWizard
+          contacts={contacts}
+          workers={workers}
+          onClose={() => setWizardOpen(false)}
+          onCreate={(prop, generatedUnits) => {
+            ws.createProperty(prop, generatedUnits);
+            notify(`${prop.name} created with ${generatedUnits.length} houses.`);
+          }}
+        />
+      )}
 
-            {/* Step 1 */}
-            {wizStep === 1 && (
-              <>
-                <TouchableOpacity style={s.photoPickerBox} onPress={() => pickPhoto(setWPhoto)}>
-                  {wPhoto
-                    ? <Image source={{ uri: wPhoto }} style={s.photoPickerImg} />
-                    : <View style={s.photoPickerEmpty}>
-                        <MaterialIcons name="add-a-photo" size={32} color="#94A3B8" />
-                        <Text style={s.photoPickerEmptyTxt}>Add Cover Photo</Text>
-                      </View>}
-                </TouchableOpacity>
-                <ScrollView
-                  horizontal showsHorizontalScrollIndicator={false}
-                  style={{ marginBottom: 20 }}
-                  contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
-                >
-                  {PRESET_BUILDING_PHOTOS.map(p => (
-                    <TouchableOpacity
-                      key={p.label}
-                      style={[s.presetChip, wPhoto === p.url && s.presetChipActive]}
-                      onPress={() => setWPhoto(p.url)}
-                    >
-                      <Text style={[s.presetChipTxt, wPhoto === p.url && s.presetChipTxtActive]}>{p.label}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-                <Text style={s.fieldLabel}>Building Name *</Text>
-                <TextInput style={s.fieldInput} value={wName} onChangeText={setWName} placeholder="e.g. Kilimani Court" />
-                <Text style={s.fieldLabel}>Unit Prefix</Text>
-                <TextInput style={s.fieldInput} value={wPrefix} onChangeText={setWPrefix} placeholder="e.g. A, KC" autoCapitalize="characters" />
-                <Text style={s.fieldLabel}>Number of Houses *</Text>
-                <TextInput style={s.fieldInput} value={wCount} onChangeText={setWCount} keyboardType="numeric" placeholder="e.g. 12" />
-                <Text style={s.fieldLabel}>Location</Text>
-                <TextInput style={s.fieldInput} value={wLoc} onChangeText={setWLoc} placeholder="e.g. Kilimani, Nairobi" />
-                <Text style={s.fieldLabel}>Management Company</Text>
-                <TextInput style={s.fieldInput} value={wAgent} onChangeText={setWAgent} placeholder="e.g. PropFix Management" />
-                <Text style={s.fieldLabel}>Field Officer</Text>
-                <TextInput style={s.fieldInput} value={wOfficer} onChangeText={setWOfficer} placeholder="Officer name" />
-                <Text style={s.fieldLabel}>Phone</Text>
-                <TextInput style={s.fieldInput} value={wPhone} onChangeText={setWPhone} keyboardType="phone-pad" placeholder="+254..." />
-                <Text style={s.fieldLabel}>Paybill Number</Text>
-                <TextInput style={s.fieldInput} value={wPaybill} onChangeText={setWPaybill} keyboardType="numeric" placeholder="e.g. 522522" />
-                <Text style={s.fieldLabel}>Email</Text>
-                <TextInput style={s.fieldInput} value={wEmail} onChangeText={setWEmail} keyboardType="email-address" autoCapitalize="none" placeholder="agent@email.com" />
-              </>
-            )}
+      {/* Exports */}
+      {exportsPayload && (
+        <V3ExportsModal payload={exportsPayload} onClose={() => setExportsPayload(null)} />
+      )}
 
-            {/* Step 2 */}
-            {wizStep === 2 && (
-              <>
-                <View style={s.switchRow}>
-                  <Text style={s.switchLbl}>Enable Monthly Billing</Text>
-                  <Switch
-                    value={wBillEnabled}
-                    onValueChange={v => {
-                      setWBillEnabled(v);
-                      if (v) {
-                        const t = DEFAULT_V3_WIZARD_TIERS(parseFloat(wRate) || 150);
-                        setWTiers(t); setActiveTierId(t[0]?.id ?? null);
-                      }
-                    }}
-                    trackColor={{ false: '#E2E8F0', true: '#0F172A' }}
-                  />
-                </View>
-                {wBillEnabled && (
-                  <>
-                    <Text style={s.fieldLabel}>Water Rate (KES/m³)</Text>
-                    <TextInput
-                      style={s.fieldInput}
-                      value={wRate}
-                      onChangeText={v => {
-                        setWRate(v);
-                        const t = DEFAULT_V3_WIZARD_TIERS(parseFloat(v) || 150);
-                        setWTiers(t);
-                      }}
-                      keyboardType="numeric"
-                      placeholder="150"
-                    />
-                    <Text style={[s.fieldLabel, { marginTop: 20 }]}>Default Tier</Text>
-                    {wTiers.map(t => (
-                      <TouchableOpacity
-                        key={t.id}
-                        style={[s.tierRow, activeTierId === t.id && s.tierRowActive]}
-                        onPress={() => setActiveTierId(t.id)}
-                      >
-                        <View style={{ flex: 1 }}>
-                          <Text style={s.tierRowName}>{t.label}</Text>
-                          <Text style={s.tierRowSub}>{fmtKES(t.monthly || 0)} / month</Text>
-                        </View>
-                        {activeTierId === t.id && <MaterialIcons name="check-circle" size={20} color="#0F172A" />}
-                      </TouchableOpacity>
-                    ))}
-                  </>
-                )}
-              </>
-            )}
-
-            {/* Step 3 */}
-            {wizStep === 3 && (
-              <View style={s.summaryCard}>
-                <Text style={s.summaryHead}>Summary</Text>
-                {!!wPhoto && <Image source={{ uri: wPhoto }} style={s.summaryPhoto} resizeMode="cover" />}
-                {[
-                  ['Name', wName || '—'],
-                  ['Location', wLoc || '—'],
-                  ['Houses', String(wizHouseCount)],
-                  ['Prefix', wPrefix || '—'],
-                  ['Agent', wAgent || '—'],
-                  ['Field Officer', wOfficer || '—'],
-                  ['Paybill', wPaybill || '—'],
-                  ['Billing', wBillEnabled ? `Enabled · KES ${wRate}/m³` : 'Disabled'],
-                  ...(wBillEnabled && wTiers.length
-                    ? [['Default Tier', wTiers.find(t => t.id === activeTierId)?.label || '—']]
-                    : []),
-                ].map(([lbl, val]) => (
-                  <View key={lbl} style={s.summaryRow}>
-                    <Text style={s.summaryLbl}>{lbl}</Text>
-                    <Text style={s.summaryVal}>{val}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <View style={{ height: 100 }} />
-          </ScrollView>
-
-          <View style={s.wizFooter}>
-            <TouchableOpacity
-              style={s.wizBackBtn}
-              onPress={() => { if (wizStep > 1) setWizStep(w => w - 1); else setWizardOpen(false); }}
-            >
-              <Text style={s.wizBackTxt}>{wizStep > 1 ? 'Back' : 'Cancel'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={s.wizNextBtn}
-              onPress={() => { if (wizStep < 3) setWizStep(w => w + 1); else submitWizard(); }}
-            >
-              <Text style={s.wizNextTxt}>
-                {wizStep < 3
-                  ? 'Continue'
-                  : `Create Building (${wizHouseCount} ${wizHouseCount === 1 ? 'House' : 'Houses'})`}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
+      {/* Toast */}
       {!!toast && (
         <View style={s.toast} pointerEvents="none">
           <Text style={s.toastTxt}>{toast}</Text>
         </View>
       )}
-
-      {!!exportPayload && (
-        <V3ExportsModal payload={exportPayload} onClose={() => setExportPayload(null)} />
-      )}
     </View>
   );
 }
 
+// ─── 3-Step Add Property Wizard ───────────────────────────────────────────────
+function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
+  const insets = useSafeAreaInsets();
+  const [step, setStep] = useState(1);
+  const [coverPhoto, setCoverPhoto] = useState('');
+
+  const [name, setName] = useState('');
+  const [prefix, setPrefix] = useState('LVP');
+  const [location, setLocation] = useState('');
+  const [agentName, setAgentName] = useState(contacts.defaultAgentName || 'HassPrime Property Management');
+  const [officerName, setOfficerName] = useState(contacts.defaultFieldOfficerName || 'Kelvin Muthomi');
+  const [agentPhone, setAgentPhone] = useState(contacts.defaultAgentPhone || '+254711900330');
+  const [agentEmail, setAgentEmail] = useState(contacts.defaultAgentEmail || 'kelvin.muthomi@hassprime.co.ke');
+  const [paybill, setPaybill] = useState(contacts.defaultCollectionPaybill || '522533');
+  const [waterRate, setWaterRate] = useState(String(contacts.defaultWaterRate || 65));
+
+  const [tiers, setTiers] = useState(() => DEFAULT_V3_WIZARD_TIERS(65));
+  const [activeTierId, setActiveTierId] = useState(() => DEFAULT_V3_WIZARD_TIERS(65)[0]?.id || 'wt_1br');
+
+  const managerWorkers = (workers || []).filter((w) => w.role === 'manager').map((w) => w.name);
+  const caretakerWorkers = (workers || []).filter((w) => w.role === 'caretaker').map((w) => w.name);
+  const [managerName, setManagerName] = useState(managerWorkers[0] || 'Janet Waweru');
+  const [caretakerName, setCaretakerName] = useState(caretakerWorkers[0] || 'Moses Kipchirchir');
+
+  const activeTier = tiers.find((t) => t.id === activeTierId) || tiers[0];
+  const totalUnits = tiers.reduce((s, t) => s + (t.count || 0), 0);
+
+  const pickCoverPhoto = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Allow photo library access to upload a building photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      setCoverPhoto(result.assets[0].uri);
+    }
+  };
+
+  const finish = () => {
+    const pid = `v3_prop_${Date.now()}`;
+    const parsedRate = parseFloat(waterRate) || 65;
+    const prop = {
+      id: pid,
+      name: name.trim() || 'Lavington Gardens Apartments',
+      codePrefix: prefix.trim().toUpperCase() || 'LVP',
+      location: location.trim() || 'James Gichuru Rd, Lavington',
+      image: coverPhoto || '',
+      managingAgentName: agentName.trim() || 'Property Management Co.',
+      fieldOfficerName: officerName.trim() || 'Assigned Field Officer',
+      agentBillingEmail: agentEmail.trim() || 'officer@agent.co.ke',
+      agentPhone: agentPhone.trim() || '+254711900330',
+      collectionPaybill: paybill.trim() || '522533',
+      billingMode: 'billables_only',
+      waterRate: parsedRate,
+      powerRate: 29,
+      masterWaterPrev: 0,
+      masterWaterCurr: 0,
+      tankerUnits: 0,
+      managerName,
+      caretakerName,
+      cycleStatus: 'meters_pending',
+    };
+
+    const generated = [];
+    tiers.forEach((t) => {
+      for (let i = 1; i <= (t.count || 0); i++) {
+        generated.push({
+          id: `${pid}_${t.prefix}${i}`,
+          propertyId: pid,
+          unitCode: `${t.prefix}${i}`,
+          tierName: t.name,
+          occupancy: 'vacant',
+          tenantName: '',
+          tenantPhone: '',
+          tenantEmail: '',
+          moveInDate: '',
+          floorLabel: `Floor ${Math.ceil(i / 2)}`,
+          waterMeterSerial: `WM-${prefix.trim().toUpperCase() || 'LVP'}-${t.prefix}${i}`,
+          parkingSlot: (t.name || '').includes('2-Bedroom') ? `Bay P-${i}` : 'None',
+          openingWaterUnits: 0,
+          officerNotifiedOfOccupancy: true,
+          baseRentRef: t.baseRentRef || 45000,
+          billables: (t.billables || []).map((b) =>
+            b.kind === 'metered_water' ? { ...b, amount: parsedRate } : { ...b }
+          ),
+          waterPrev: 0,
+          waterCurr: 0,
+          avg3MoWater: 0,
+          powerPrev: 0,
+          powerCurr: 0,
+          meterPhotoVerified: false,
+          tenantSlipShared: false,
+        });
+      }
+    });
+
+    onCreate(prop, generated);
+    onClose();
+  };
+
+  const stepTitle = step === 1 ? 'Photo, Building & Field Officer' : step === 2 ? 'House Types & Monthly Charges' : 'Assign Manager & Caretaker';
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.65)' }} activeOpacity={1} onPress={onClose}>
+        <View style={{ flex: 1, minHeight: '8%' }} />
+        <TouchableOpacity
+          activeOpacity={1}
+          style={{ height: '92%', borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#F3F5F9', overflow: 'hidden' }}
+        >
+          {/* Header */}
+          <View style={{ paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5 }}>Step {step} of 3</Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#0F172A' }}>{stepTitle}</Text>
+            </View>
+            <TouchableOpacity onPress={onClose} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialIcons name="close" size={16} color="#475569" />
+            </TouchableOpacity>
+          </View>
+          {/* Progress bar */}
+          <View style={{ height: 3, backgroundColor: '#F1F5F9' }}>
+            <View style={{ height: 3, width: `${(step / 3) * 100}%`, backgroundColor: '#0F172A' }} />
+          </View>
+
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }}>
+            {/* ── Step 1 ── */}
+            {step === 1 && (
+              <>
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Building Cover Photo</Text>
+                    <Text style={{ fontSize: 11, color: '#64748B' }}>Camera or Gallery</Text>
+                  </View>
+                  <TouchableOpacity onPress={pickCoverPhoto} activeOpacity={0.8}>
+                    <View style={{ position: 'relative', height: 136, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}>
+                      {coverPhoto ? (
+                        <Image source={{ uri: coverPhoto }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                      ) : (
+                        <View style={{ alignItems: 'center', gap: 8 }}>
+                          <MaterialIcons name="add-a-photo" size={32} color="#94A3B8" />
+                          <Text style={{ fontSize: 12, color: '#64748B' }}>Tap to upload photo</Text>
+                        </View>
+                      )}
+                      {coverPhoto && (
+                        <View style={{ position: 'absolute', bottom: 8, right: 8, backgroundColor: 'rgba(10,17,30,0.75)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>Change Photo</Text>
+                        </View>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Building Details</Text>
+                  <View>
+                    <Text style={s.fieldLbl}>Building Name *</Text>
+                    <TextInput value={name} onChangeText={setName} placeholder="e.g. Lavington Gardens Apartments" placeholderTextColor="#94A3B8" style={s.input} />
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>Code Prefix</Text>
+                      <TextInput value={prefix} onChangeText={(v) => setPrefix(v.toUpperCase())} placeholder="e.g. LVP" placeholderTextColor="#94A3B8" style={s.input} autoCapitalize="characters" />
+                    </View>
+                    <View style={{ flex: 2 }}>
+                      <Text style={s.fieldLbl}>Location / Estate</Text>
+                      <TextInput value={location} onChangeText={setLocation} placeholder="e.g. James Gichuru Rd" placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Management Company & Field Officer</Text>
+                  <TextInput value={agentName} onChangeText={setAgentName} placeholder="Management Company" placeholderTextColor="#94A3B8" style={s.input} />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>Field Officer Name</Text>
+                      <TextInput value={officerName} onChangeText={setOfficerName} placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>WhatsApp Number</Text>
+                      <TextInput value={agentPhone} onChangeText={setAgentPhone} keyboardType="phone-pad" placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>Officer Email</Text>
+                      <TextInput value={agentEmail} onChangeText={setAgentEmail} keyboardType="email-address" autoCapitalize="none" placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.fieldLbl}>Tenant Paybill</Text>
+                      <TextInput value={paybill} onChangeText={setPaybill} keyboardType="numeric" placeholderTextColor="#94A3B8" style={s.input} />
+                    </View>
+                  </View>
+                  <View>
+                    <Text style={s.fieldLbl}>Water Rate (KES/unit)</Text>
+                    <TextInput value={waterRate} onChangeText={setWaterRate} keyboardType="numeric" placeholderTextColor="#94A3B8" style={s.input} />
+                  </View>
+                </View>
+              </>
+            )}
+
+            {/* ── Step 2 ── */}
+            {step === 2 && (
+              <>
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>House Types</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>{totalUnits} total houses</Text>
+                  </View>
+                  {tiers.map((t) => (
+                    <TouchableOpacity
+                      key={t.id}
+                      onPress={() => setActiveTierId(t.id)}
+                      style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 10, borderWidth: 1, borderColor: activeTierId === t.id ? '#0F172A' : '#E2E8F0', backgroundColor: activeTierId === t.id ? '#F8FAFC' : '#FFFFFF', marginBottom: 8 }}
+                      activeOpacity={0.8}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>{t.name}</Text>
+                        <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                          {t.count} houses · {fmtKES(t.baseRentRef || 0)}/mo
+                        </Text>
+                      </View>
+                      {/* Count stepper */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <TouchableOpacity
+                          onPress={() => setTiers(prev => prev.map((x) => x.id === t.id ? { ...x, count: Math.max(0, (x.count || 0) - 1) } : x))}
+                          style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}
+                          activeOpacity={0.8}
+                        >
+                          <MaterialIcons name="remove" size={16} color="#0F172A" />
+                        </TouchableOpacity>
+                        <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', minWidth: 24, textAlign: 'center' }}>{t.count || 0}</Text>
+                        <TouchableOpacity
+                          onPress={() => setTiers(prev => prev.map((x) => x.id === t.id ? { ...x, count: (x.count || 0) + 1 } : x))}
+                          style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' }}
+                          activeOpacity={0.8}
+                        >
+                          <MaterialIcons name="add" size={16} color="#FFFFFF" />
+                        </TouchableOpacity>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {/* Active tier billables */}
+                {activeTier && (
+                  <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Monthly Charges — {activeTier.name}</Text>
+                    <View>
+                      <Text style={s.fieldLbl}>Base Rent (KES)</Text>
+                      <TextInput
+                        value={String(activeTier.baseRentRef || 0)}
+                        onChangeText={(v) => setTiers(prev => prev.map((t) => t.id === activeTier.id ? { ...t, baseRentRef: parseFloat(v) || 0 } : t))}
+                        keyboardType="numeric"
+                        placeholderTextColor="#94A3B8"
+                        style={s.input}
+                      />
+                    </View>
+                    {(activeTier.billables || []).map((b) => (
+                      <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>{b.label}</Text>
+                          <Text style={{ fontSize: 11, color: '#64748B' }}>
+                            {b.kind === 'metered_water' ? 'Per unit (from water rate)' : 'Fixed monthly'}
+                          </Text>
+                        </View>
+                        {b.kind !== 'metered_water' && (
+                          <TextInput
+                            value={String(b.amount || 0)}
+                            onChangeText={(v) => setTiers(prev => prev.map((t) => t.id === activeTier.id ? { ...t, billables: (t.billables || []).map((x) => x.id === b.id ? { ...x, amount: parseFloat(v) || 0 } : x) } : t))}
+                            keyboardType="numeric"
+                            style={{ width: 90, height: 40, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', textAlign: 'right', paddingHorizontal: 10, fontSize: 13.5, fontWeight: '700', color: '#0F172A' }}
+                          />
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </>
+            )}
+
+            {/* ── Step 3 ── */}
+            {step === 3 && (
+              <>
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Assign Manager</Text>
+                  <TextInput value={managerName} onChangeText={setManagerName} placeholder="Manager Name" placeholderTextColor="#94A3B8" style={s.input} />
+                </View>
+
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Assign Caretaker</Text>
+                  <TextInput value={caretakerName} onChangeText={setCaretakerName} placeholder="Caretaker Name" placeholderTextColor="#94A3B8" style={s.input} />
+                </View>
+
+                {/* Summary */}
+                <View style={{ backgroundColor: '#F8FAFC', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 16 }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A', marginBottom: 12 }}>Property Summary</Text>
+                  {coverPhoto ? (
+                    <Image source={{ uri: coverPhoto }} style={{ width: '100%', height: 100, borderRadius: 10, marginBottom: 12 }} resizeMode="cover" />
+                  ) : null}
+                  {[
+                    ['Building', name || 'Lavington Gardens Apartments'],
+                    ['Code', prefix || 'LVP'],
+                    ['Location', location || '—'],
+                    ['Field Officer', officerName || '—'],
+                    ['Paybill', paybill || '—'],
+                    ['Water Rate', `KES ${waterRate}/unit`],
+                    ['Total Houses', `${totalUnits}`],
+                    ['Manager', managerName || '—'],
+                    ['Caretaker', caretakerName || '—'],
+                  ].map(([lbl, val]) => (
+                    <View key={lbl} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
+                      <Text style={{ fontSize: 13, color: '#64748B' }}>{lbl}</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A', maxWidth: '60%', textAlign: 'right' }} numberOfLines={1}>{val}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
+          </ScrollView>
+
+          {/* Footer */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: '#E2E8F0', backgroundColor: '#FFFFFF', paddingBottom: insets.bottom + 16 }}>
+            {step > 1 && (
+              <TouchableOpacity
+                onPress={() => setStep((p) => Math.max(1, p - 1))}
+                style={{ paddingHorizontal: 20, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0' }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '600', color: '#475569' }}>Back</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              onPress={() => { if (step < 3) setStep((p) => p + 1); else finish(); }}
+              style={{ flex: 1, backgroundColor: '#0F172A', borderRadius: 10, paddingVertical: 13, alignItems: 'center' }}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>{step < 3 ? 'Next' : 'Create Property'}</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    </Modal>
+  );
+}
+
+// ─── Shared styles ────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#F8FAFC' },
-
-  // Top bar buttons
-  editBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 6,
-    borderRadius: 8, backgroundColor: '#F1F5F9',
-    borderWidth: 1, borderColor: '#E2E8F0',
+  fieldLbl: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 4,
   },
-  editBtnTxt: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  addBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 12, paddingVertical: 7,
-    borderRadius: 10, backgroundColor: '#0F172A',
-  },
-  addBtnTxt: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
-
-  // Search
-  listSearchWrap: {
-    paddingHorizontal: 16, paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  searchBox: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#F8FAFC', borderRadius: 10,
-    borderWidth: 1, borderColor: '#E2E8F0',
-    paddingHorizontal: 10, height: 40,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: '#0F172A', padding: 0 },
-  addSmBtn: {
-    width: 40, height: 40, borderRadius: 10,
-    backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center',
-  },
-
-  // Property cards
-  propCard: { height: 148, borderRadius: 16, overflow: 'hidden' },
-  propCardBg: { borderRadius: 16, overflow: 'hidden' },
-  propCardContent: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', padding: 16 },
-  propCardName: { fontSize: 17, fontWeight: '800', color: '#FFFFFF', marginBottom: 2 },
-  propCardLoc: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginBottom: 6 },
-  tierPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 },
-  tierPill: {
-    paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
-  },
-  tierPillTxt: { fontSize: 10, fontWeight: '700', color: '#FFFFFF' },
-  propCardStats: { alignItems: 'flex-end' },
-  propStatVal: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
-  propStatLbl: { fontSize: 11, color: 'rgba(255,255,255,0.7)' },
-
-  // Empty state
-  emptyState: { alignItems: 'center', paddingVertical: 60, gap: 10 },
-  emptyHead: { fontSize: 16, fontWeight: '700', color: '#475569' },
-  emptyTxt: { fontSize: 14, color: '#94A3B8', textAlign: 'center', paddingHorizontal: 24 },
-  emptySubTxt: { fontSize: 13, color: '#94A3B8', textAlign: 'center' },
-
-  // Hero
-  hero: { height: 230, position: 'relative' },
-  heroContent: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20, gap: 6 },
-  heroName: { fontSize: 22, fontWeight: '900', color: '#FFFFFF' },
-  heroLoc: { fontSize: 13, color: 'rgba(255,255,255,0.75)' },
-  heroRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
-  heroBtns: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  heroBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
-  },
-  heroBtnTxt: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
-
-  // Water meter bar
-  meterBar: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingVertical: 12,
-    backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  meterLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '500' },
-  meterVal: { fontSize: 15, fontWeight: '700', color: '#0F172A' },
-  meterBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 12, paddingVertical: 7,
-    borderRadius: 8, backgroundColor: '#F1F5F9',
-    borderWidth: 1, borderColor: '#E2E8F0',
-  },
-  meterBtnTxt: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-
-  // Tab nav
-  tabNav: {
-    flexDirection: 'row', backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1, borderBottomColor: '#E2E8F0',
-  },
-  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabItemActive: { borderBottomColor: '#0F172A' },
-  tabTxt: { fontSize: 13, fontWeight: '600', color: '#94A3B8' },
-  tabTxtActive: { color: '#0F172A' },
-  tabBody: { padding: 16, gap: 10 },
-
-  // House cards
-  houseCard: {
-    backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14,
-    borderWidth: 1, borderColor: '#E2E8F0', gap: 10,
-  },
-  houseCardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  houseCardLeft: { flex: 1, gap: 2 },
-  houseCardRight: { alignItems: 'flex-end', gap: 4 },
-  houseCode: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  houseTenant: { fontSize: 12, color: '#475569' },
-  houseBill: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  houseActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  houseActBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 7, backgroundColor: '#F8FAFC',
-    borderWidth: 1, borderColor: '#E2E8F0',
-  },
-  houseActTxt: { fontSize: 12, fontWeight: '600' },
-
-  // Notices
-  hintCard: {
-    flexDirection: 'row', gap: 8,
-    backgroundColor: '#F0FDF4', borderRadius: 10,
-    borderWidth: 1, borderColor: '#BBF7D0', padding: 12, marginBottom: 4,
-  },
-  hintTxt: { flex: 1, fontSize: 12, color: '#166534', lineHeight: 18 },
-  noticeCard: {
-    backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14,
-    borderWidth: 1, borderColor: '#E2E8F0',
-  },
-  noticeTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  noticeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  noticeUnit: { fontSize: 14, fontWeight: '700', color: '#0F172A', marginTop: 4 },
-  noticeDate: { fontSize: 12, color: '#64748B' },
-  noticeBy: { fontSize: 11, color: '#94A3B8', fontStyle: 'italic' },
-  noticeSendBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 6,
-    borderRadius: 8, backgroundColor: '#0F172A',
-  },
-  noticeSendTxt: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
-
-  // Past bills
-  cycleCard: { backgroundColor: '#0F172A', borderRadius: 14, padding: 16, marginBottom: 10 },
-  cycleCardTop: {
-    flexDirection: 'row', alignItems: 'flex-start',
-    justifyContent: 'space-between', marginBottom: 14,
-  },
-  cyclePeriod: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
-  cycleLabel: { fontSize: 11, color: 'rgba(255,255,255,0.6)', marginTop: 2 },
-  cycleExportBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)',
-  },
-  cycleExportTxt: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
-  cycleStats: { flexDirection: 'row' },
-  cycleStat: { flex: 1 },
-  cycleStatVal: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
-  cycleStatLbl: { fontSize: 10, color: 'rgba(255,255,255,0.6)', marginTop: 2 },
-  runCard: {
-    backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14,
-    borderWidth: 1, borderColor: '#E2E8F0', gap: 10,
-  },
-  runCardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  runPeriod: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  runDate: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
-  runExportBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 7, backgroundColor: '#EFF6FF',
-    borderWidth: 1, borderColor: '#BFDBFE',
-  },
-  runExportTxt: { fontSize: 12, fontWeight: '600', color: '#3B82F6' },
-  runBreakdown: {
-    flexDirection: 'row', flexWrap: 'wrap',
-    backgroundColor: '#F8FAFC', borderRadius: 8, padding: 8,
-  },
-  runCol: { width: '50%', paddingVertical: 4, paddingHorizontal: 4 },
-  runColLbl: { fontSize: 10, color: '#94A3B8', fontWeight: '500' },
-  runColVal: { fontSize: 14, fontWeight: '700', color: '#0F172A', marginTop: 1 },
-
-  // Sheets
-  sheetWrap: { flex: 1, backgroundColor: '#FFFFFF' },
-  sheetHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingVertical: 16,
-    borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  sheetTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 },
-  sheetScrollBody: { flex: 1, paddingHorizontal: 20, paddingTop: 4 },
-  sheetFlatBody: { paddingHorizontal: 20, paddingTop: 4 },
-
-  // Form
-  fieldLabel: { fontSize: 12, fontWeight: '600', color: '#475569', marginBottom: 6, marginTop: 14 },
-  fieldInput: {
-    backgroundColor: '#F8FAFC', borderRadius: 10,
-    borderWidth: 1, borderColor: '#E2E8F0',
-    paddingHorizontal: 12, paddingVertical: 10,
-    fontSize: 14, color: '#0F172A',
-  },
-  fieldInputPressable: { justifyContent: 'center' },
-  fieldInputVal: { fontSize: 14, color: '#0F172A' },
-  fieldInputPlaceholder: { fontSize: 14, color: '#94A3B8' },
-  switchRow: {
-    flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-between', paddingVertical: 12,
-  },
-  switchLblRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  switchLbl: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  twoCol: { flexDirection: 'row' },
-  colHalf: { flex: 1 },
-
-  // Buttons
-  saveBtn: {
-    backgroundColor: '#0F172A', borderRadius: 12,
-    paddingVertical: 14, alignItems: 'center', marginTop: 24,
-  },
-  saveBtnTxt: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-  deleteBtnOutline: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderRadius: 12, paddingVertical: 12, marginTop: 10,
-    borderWidth: 1, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2',
-  },
-  deleteBtnTxt: { fontSize: 14, fontWeight: '600', color: '#EF4444' },
-
-  // Photo picker
-  photoPickerBox: {
-    height: 160, borderRadius: 12, overflow: 'hidden',
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 4,
-  },
-  photoPickerImg: { width: '100%', height: '100%' },
-  photoPickerEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  photoPickerEmptyTxt: { fontSize: 13, color: '#94A3B8', fontWeight: '500' },
-
-  // Preset photo chips
-  presetChip: {
-    paddingHorizontal: 14, paddingVertical: 7,
-    borderRadius: 20, borderWidth: 1.5, borderColor: '#E2E8F0',
+  input: {
+    height: 44,
+    paddingHorizontal: 12,
+    borderRadius: 10,
     backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    fontSize: 13.5,
+    color: '#0F172A',
   },
-  presetChipActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  presetChipTxt: { fontSize: 13, fontWeight: '600', color: '#475569' },
-  presetChipTxtActive: { color: '#FFFFFF' },
-
-  // Billables editor
-  billableRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  billableLbl: { flex: 1, fontSize: 14, fontWeight: '500', color: '#0F172A' },
-  billableLblOff: { color: '#94A3B8' },
-  billableAmt: {
-    width: 80, textAlign: 'right',
-    fontSize: 14, fontWeight: '600', color: '#0F172A',
-    backgroundColor: '#F8FAFC', borderRadius: 8,
-    borderWidth: 1, borderColor: '#E2E8F0',
-    paddingHorizontal: 8, paddingVertical: 6,
-  },
-  billableEmpty: { fontSize: 13, color: '#94A3B8', textAlign: 'center', paddingVertical: 24 },
-  extraRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  extraLabelInput: { flex: 2, marginBottom: 0 },
-  extraAmtInput: { flex: 1, marginBottom: 0, marginLeft: 8 },
-  chargesTotalRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#E2E8F0', marginTop: 14,
-  },
-  chargesTotalLbl: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
-  chargesTotalVal: { fontSize: 20, fontWeight: '800', color: '#0F172A' },
-
-  // Wizard
-  wizHeader: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  wizHeaderCenter: { flex: 1, alignItems: 'center' },
-  wizStepLbl: { fontSize: 11, color: '#94A3B8', fontWeight: '600', letterSpacing: 0.5 },
-  wizStepName: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginTop: 2 },
-  wizProgressTrack: { height: 3, backgroundColor: '#F1F5F9' },
-  wizProgressFill: { height: 3, backgroundColor: '#0F172A' },
-  wizFooter: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    padding: 16, borderTopWidth: 1, borderTopColor: '#F1F5F9',
-  },
-  wizBackBtn: {
-    paddingHorizontal: 20, paddingVertical: 12,
-    borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0',
-  },
-  wizBackTxt: { fontSize: 14, fontWeight: '600', color: '#475569' },
-  wizNextBtn: {
-    flex: 1, backgroundColor: '#0F172A',
-    borderRadius: 10, paddingVertical: 13, alignItems: 'center',
-  },
-  wizNextTxt: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
-  tierRow: {
-    flexDirection: 'row', alignItems: 'center', padding: 14,
-    borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC', marginBottom: 8,
-  },
-  tierRowActive: { borderColor: '#0F172A' },
-  tierRowName: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  tierRowSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
-
-  // Summary card
-  summaryCard: {
-    backgroundColor: '#F8FAFC', borderRadius: 14,
-    borderWidth: 1, borderColor: '#E2E8F0', padding: 16,
-  },
-  summaryHead: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginBottom: 12 },
-  summaryPhoto: { width: '100%', height: 120, borderRadius: 10, marginBottom: 12 },
-  summaryRow: {
-    flexDirection: 'row', justifyContent: 'space-between',
-    paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  summaryLbl: { fontSize: 13, color: '#64748B' },
-  summaryVal: { fontSize: 13, fontWeight: '600', color: '#0F172A', maxWidth: '60%', textAlign: 'right' },
-
-  // Toast
   toast: {
-    position: 'absolute', bottom: 100, left: 24, right: 24,
-    backgroundColor: '#0F172A', borderRadius: 12,
-    paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center',
-    shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 }, elevation: 8,
+    position: 'absolute',
+    bottom: 100,
+    left: 24,
+    right: 24,
+    backgroundColor: '#0F172A',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
   },
-  toastTxt: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  toastTxt: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
 });
