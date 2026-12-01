@@ -572,7 +572,7 @@ export default function V3PropertiesScreen({ navigation }) {
               <View style={{ flex: 1 }} />
               <TouchableOpacity
                 activeOpacity={1}
-                style={{ maxHeight: '84%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+                style={{ maxHeight: '84%', width: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
               >
                 <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <View>
@@ -675,7 +675,7 @@ export default function V3PropertiesScreen({ navigation }) {
               <View style={{ flex: 1 }} />
               <TouchableOpacity
                 activeOpacity={1}
-                style={{ maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+                style={{ maxHeight: '88%', width: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
               >
                 <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>Edit Property, Photo & Field Officer</Text>

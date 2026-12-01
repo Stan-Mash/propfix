@@ -1340,6 +1340,7 @@ const s = StyleSheet.create({
   // Modal
   modalBg: { flex: 1, backgroundColor: 'rgba(10,17,30,0.6)', justifyContent: 'flex-end' },
   modalSheet: {
+    width: '100%',
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

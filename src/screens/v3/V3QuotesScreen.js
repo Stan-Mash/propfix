@@ -973,6 +973,7 @@ const s = StyleSheet.create({
   },
   sheetContainer: {
     maxHeight: '90%',
+    width: '100%',
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
