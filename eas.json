@@ -11,13 +11,6 @@
         "buildType": "apk"
       }
     },
-    "preview": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
-      "channel": "preview"
-    },
     "production": {
       "android": {
         "buildType": "apk"
