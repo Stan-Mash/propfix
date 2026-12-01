@@ -15,19 +15,19 @@ import V3SideDrawer from '../../components/V3SideDrawer';
 const { width: SW } = Dimensions.get('window');
 
 const TRADES = [
-  { key: 'plumbing', label: 'Plumbing', icon: 'opacity' },
-  { key: 'electrical', label: 'Electrical', icon: 'bolt' },
-  { key: 'carpentry', label: 'Carpentry', icon: 'handyman' },
-  { key: 'painting', label: 'Painting', icon: 'format-paint' },
-  { key: 'masonry', label: 'Masonry', icon: 'foundation' },
-  { key: 'general', label: 'General', icon: 'build' },
+  { key: 'Plumbing',   label: 'Plumbing',   icon: 'opacity' },
+  { key: 'Electrical', label: 'Electrical', icon: 'bolt' },
+  { key: 'Masonry',    label: 'Masonry',    icon: 'foundation' },
+  { key: 'Carpentry',  label: 'Carpentry',  icon: 'handyman' },
+  { key: 'Painting',   label: 'Painting',   icon: 'format-paint' },
+  { key: 'Mechanical', label: 'Mechanical', icon: 'settings' },
 ];
 
 const PRIORITIES = ['Routine', 'Urgent', 'Emergency'];
 const BEARERS = [
-  { key: 'landlord_opex', label: 'Landlord' },
-  { key: 'upgrade', label: 'Upgrade' },
-  { key: 'bill_tenant', label: 'Bill Tenant' },
+  { key: 'landlord_opex',  label: 'Landlord' },
+  { key: 'landlord_capex', label: 'Upgrade' },
+  { key: 'tenant_recharge', label: 'Bill Tenant' },
 ];
 
 function priorityColor(p) {
@@ -41,7 +41,7 @@ function priorityColor(p) {
 function statusColor(s) {
   if (!s) return '#94A3B8';
   const v = s.toLowerCase();
-  if (v === 'closed' || v === 'approved') return '#10B981';
+  if (v === 'closed' || v === 'approved' || v === 'resolved') return '#10B981';
   if (v === 'reported') return '#3B82F6';
   if (v === 'quoted') return '#8B5CF6';
   if (v === 'in_progress') return '#F59E0B';
@@ -57,7 +57,7 @@ function fmtDate(ts) {
   } catch { return ''; }
 }
 
-// ─── Media Grid ─────────────────────────────────────────────────────────────
+// ─── Media Grid ──────────────────────────────────────────────────────────────
 function MediaGrid({ items, onRemove, onPreview }) {
   if (!items || items.length === 0) return null;
   return (
@@ -89,19 +89,19 @@ function MediaGrid({ items, onRemove, onPreview }) {
 }
 const TILE = (SW - 32 - 8) / 2;
 const mg = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { width: TILE, height: TILE, borderRadius: 10, overflow: 'hidden', backgroundColor: '#E2E8F0' },
-  img: { width: '100%', height: '100%' },
-  playOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  durBadge: { position: 'absolute', bottom: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
-  durTxt: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  gradient: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 36, backgroundColor: 'rgba(0,0,0,0.3)' },
+  grid:         { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile:         { width: TILE, height: TILE, borderRadius: 10, overflow: 'hidden', backgroundColor: '#E2E8F0' },
+  img:          { width: '100%', height: '100%' },
+  playOverlay:  { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  durBadge:     { position: 'absolute', bottom: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
+  durTxt:       { color: '#fff', fontSize: 10, fontWeight: '700' },
+  gradient:     { position: 'absolute', bottom: 0, left: 0, right: 0, height: 36, backgroundColor: 'rgba(0,0,0,0.3)' },
   labelOverlay: { position: 'absolute', bottom: 6, left: 6, right: 24 },
-  labelTxt: { color: '#fff', fontSize: 11, fontWeight: '600' },
-  removeBtn: { position: 'absolute', top: 5, right: 5, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  labelTxt:     { color: '#fff', fontSize: 11, fontWeight: '600' },
+  removeBtn:    { position: 'absolute', top: 5, right: 5, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
 });
 
-// ─── Lightbox ────────────────────────────────────────────────────────────────
+// ─── Lightbox ─────────────────────────────────────────────────────────────────
 function Lightbox({ item, onClose }) {
   if (!item) return null;
   return (
@@ -129,39 +129,41 @@ function Lightbox({ item, onClose }) {
   );
 }
 const lb = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
-  close: { position: 'absolute', top: 52, right: 20, zIndex: 10, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
-  fullImg: { width: SW, height: SW * 1.2 },
-  videoCard: { width: SW - 32, aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden' },
-  poster: { ...StyleSheet.absoluteFillObject },
+  backdrop:     { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
+  close:        { position: 'absolute', top: 52, right: 20, zIndex: 10, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  fullImg:      { width: SW, height: SW * 1.2 },
+  videoCard:    { width: SW - 32, aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden' },
+  poster:       { ...StyleSheet.absoluteFillObject },
   videoOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  durBig: { position: 'absolute', bottom: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 },
-  durBigTxt: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  videoNote: { position: 'absolute', bottom: 14, left: 14, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
+  durBig:       { position: 'absolute', bottom: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 },
+  durBigTxt:    { color: '#fff', fontSize: 13, fontWeight: '700' },
+  videoNote:    { position: 'absolute', bottom: 14, left: 14, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
 });
 
-// ─── Report Repair Sheet ─────────────────────────────────────────────────────
+// ─── Report Repair Sheet ──────────────────────────────────────────────────────
 function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId, prefillUnitCode }) {
-  const [propId, setPropId] = useState(prefillPropertyId || '');
-  const [unitCode, setUnitCode] = useState(prefillUnitCode || '');
-  const [trade, setTrade] = useState('');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [priority, setPriority] = useState('Routine');
-  const [bearer, setBearer] = useState('landlord_opex');
-  const [media, setMedia] = useState([]);
+  const [propId,       setPropId]       = useState(prefillPropertyId || '');
+  const [unitCode,     setUnitCode]     = useState(prefillUnitCode || '');
+  const [trade,        setTrade]        = useState('plumbing');
+  const [title,        setTitle]        = useState('');
+  const [description,  setDescription]  = useState('');
+  const [priority,     setPriority]     = useState('Routine');
+  const [bearer,       setBearer]       = useState('landlord_opex');
+  const [estCost,      setEstCost]      = useState('');
+  const [media,        setMedia]        = useState([]);
   const [lightboxItem, setLightboxItem] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting,   setSubmitting]   = useState(false);
 
   useEffect(() => {
     if (visible) {
       setPropId(prefillPropertyId || '');
       setUnitCode(prefillUnitCode || '');
-      setTrade('');
+      setTrade('plumbing');
       setTitle('');
       setDescription('');
       setPriority('Routine');
       setBearer('landlord_opex');
+      setEstCost('');
       setMedia([]);
     }
   }, [visible, prefillPropertyId, prefillUnitCode]);
@@ -180,7 +182,11 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, allowsMultipleSelection: true });
     }
     if (!result.canceled && result.assets) {
-      const newItems = result.assets.map(a => ({ uri: a.uri, type: a.type === 'video' ? 'video' : 'image', duration: a.duration ? `${Math.round(a.duration)}s` : undefined }));
+      const newItems = result.assets.map(a => ({
+        uri: a.uri,
+        type: a.type === 'video' ? 'video' : 'image',
+        duration: a.duration ? `${Math.round(a.duration)}s` : undefined,
+      }));
       setMedia(prev => [...prev, ...newItems]);
     }
   }, []);
@@ -189,23 +195,23 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 
   const handleSubmit = useCallback(async () => {
     if (!title.trim()) { Alert.alert('Required', 'Please enter a repair title.'); return; }
-    if (!trade) { Alert.alert('Required', 'Please select a trade.'); return; }
     setSubmitting(true);
     try {
       const prop = ws.properties?.find(p => p.id === propId);
       await ws.createRepair({
-        title: title.trim(),
-        description: description.trim(),
+        title:                   title.trim(),
+        description:             description.trim(),
         trade,
         priority,
-        costBearer: bearer,
-        propertyId: propId,
-        propertyName: prop?.name || '',
-        unitCode: unitCode.trim(),
-        mediaUrls: media.map(m => m.uri),
-        status: 'reported',
-        reportedBy: ws.actorName || 'Manager',
-        reportedAt: new Date(),
+        costBearer:              bearer,
+        propertyId:              propId,
+        propertyName:            prop?.name || '',
+        unitCode:                unitCode.trim(),
+        estimatedOrApprovedCost: parseFloat(estCost) || 0,
+        mediaUrls:               media.map(m => m.uri),
+        status:                  'reported',
+        reportedBy:              ws.actorName || 'Manager',
+        reportedAt:              new Date(),
       });
       Alert.alert('Repair Reported', 'Work order created successfully.');
       onClose();
@@ -214,9 +220,9 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
     } finally {
       setSubmitting(false);
     }
-  }, [title, trade, description, priority, bearer, propId, unitCode, media, ws, onClose]);
+  }, [title, trade, description, priority, bearer, estCost, propId, unitCode, media, ws, onClose]);
 
-  const properties = ws.properties || [];
+  const properties  = ws.properties || [];
   const isCaretaker = ws.role === 'caretaker';
 
   return (
@@ -236,9 +242,37 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={rr.body} keyboardShouldPersistTaps="handled">
-            {/* Property selector */}
+
+            {/* ── 1. PHOTOS & VIDEOS — at top as in Figma ── */}
+            <View style={rr.mediaSection}>
+              <View style={rr.mediaSectionHeader}>
+                <Text style={rr.mediaSectionTitle}>Photos & Videos ({media.length})</Text>
+                <Text style={rr.mediaSectionHint}>Tap to preview</Text>
+              </View>
+              {media.length > 0 && (
+                <View style={{ marginBottom: 10 }}>
+                  <MediaGrid items={media} onRemove={removeMedia} onPreview={setLightboxItem} />
+                </View>
+              )}
+              <View style={rr.mediaBtns}>
+                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('photo')}>
+                  <MaterialIcons name="photo-library" size={18} color="#059669" />
+                  <Text style={rr.mediaBtnTxt}>+ Photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('video')}>
+                  <MaterialIcons name="videocam" size={18} color="#1D4ED8" />
+                  <Text style={rr.mediaBtnTxt}>+ Video</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={rr.mediaBtnDemo} onPress={() => pickMedia('camera')}>
+                  <MaterialIcons name="play-circle-outline" size={18} color="#1D4ED8" />
+                  <Text style={rr.mediaBtnDemoTxt}>Demo Video</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* ── 2. Property selector ── */}
             <Text style={rr.label}>Property</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {properties.map(p => (
                 <TouchableOpacity key={p.id} style={[rr.propPill, propId === p.id && rr.propPillActive]} onPress={() => setPropId(p.id)}>
                   <Text style={[rr.propPillTxt, propId === p.id && rr.propPillTxtActive]}>{p.name}</Text>
@@ -246,20 +280,12 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </ScrollView>
 
-            {/* Unit code */}
+            {/* ── 3. Unit / Area ── */}
             <Text style={rr.label}>Unit / Area</Text>
             <TextInput style={rr.input} value={unitCode} onChangeText={setUnitCode} placeholder="e.g. A1, Roof, Common Area" placeholderTextColor="#94A3B8" />
 
-            {/* Title */}
-            <Text style={rr.label}>Issue Title *</Text>
-            <TextInput style={rr.input} value={title} onChangeText={setTitle} placeholder="e.g. Leaking pipe in kitchen" placeholderTextColor="#94A3B8" />
-
-            {/* Description */}
-            <Text style={rr.label}>Description</Text>
-            <TextInput style={[rr.input, { height: 72, textAlignVertical: 'top' }]} value={description} onChangeText={setDescription} placeholder="Describe the issue..." placeholderTextColor="#94A3B8" multiline />
-
-            {/* Trade grid */}
-            <Text style={rr.label}>Trade *</Text>
+            {/* ── 4. Trade grid ── */}
+            <Text style={rr.label}>Trade</Text>
             <View style={rr.tradeGrid}>
               {TRADES.map(t => (
                 <TouchableOpacity key={t.key} style={[rr.tradeTile, trade === t.key && rr.tradeTileActive]} onPress={() => setTrade(t.key)}>
@@ -269,7 +295,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </View>
 
-            {/* Priority */}
+            {/* ── 5. Priority ── */}
             <Text style={rr.label}>Priority</Text>
             <View style={rr.pillRow}>
               {PRIORITIES.map(p => (
@@ -279,7 +305,15 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </View>
 
-            {/* Cost bearer (hidden for caretaker) */}
+            {/* ── 6. Issue title ── */}
+            <Text style={rr.label}>Issue Title *</Text>
+            <TextInput style={rr.input} value={title} onChangeText={setTitle} placeholder="What is broken? (e.g. Leaking sink tap)" placeholderTextColor="#94A3B8" />
+
+            {/* ── 7. Description ── */}
+            <Text style={rr.label}>Description</Text>
+            <TextInput style={[rr.input, { height: 72, textAlignVertical: 'top' }]} value={description} onChangeText={setDescription} placeholder="Short note on the issue..." placeholderTextColor="#94A3B8" multiline />
+
+            {/* ── 8. Cost bearer (hidden for caretaker) ── */}
             {!isCaretaker && (
               <>
                 <Text style={rr.label}>Cost Bearer</Text>
@@ -293,32 +327,26 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               </>
             )}
 
-            {/* Media grid */}
-            {media.length > 0 && (
-              <View style={{ marginBottom: 12 }}>
-                <MediaGrid items={media} onRemove={removeMedia} onPreview={setLightboxItem} />
-              </View>
-            )}
+            {/* ── 9. Estimated cost ── */}
+            <Text style={rr.label}>Estimated Cost (KES)</Text>
+            <TextInput
+              style={rr.input}
+              value={estCost}
+              onChangeText={setEstCost}
+              placeholder="Est. KES (optional)"
+              placeholderTextColor="#94A3B8"
+              keyboardType="numeric"
+            />
 
-            {/* Media buttons */}
-            <View style={rr.mediaBtns}>
-              <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('camera')}>
-                <MaterialIcons name="camera-alt" size={18} color="#0F172A" />
-                <Text style={rr.mediaBtnTxt}>Camera</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('photo')}>
-                <MaterialIcons name="photo-library" size={18} color="#0F172A" />
-                <Text style={rr.mediaBtnTxt}>Photos</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('video')}>
-                <MaterialIcons name="videocam" size={18} color="#0F172A" />
-                <Text style={rr.mediaBtnTxt}>Video</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Submit */}
-            <TouchableOpacity style={rr.submitBtn} onPress={handleSubmit} disabled={submitting}>
-              {submitting ? <ActivityIndicator color="#fff" /> : <Text style={rr.submitTxt}>Submit Work Order</Text>}
+            {/* ── 10. Submit ── */}
+            <TouchableOpacity
+              style={[rr.submitBtn, !title.trim() && rr.submitBtnDisabled]}
+              onPress={handleSubmit}
+              disabled={submitting || !title.trim()}
+            >
+              {submitting
+                ? <ActivityIndicator color="#fff" />
+                : <Text style={rr.submitTxt}>Submit Repair Request</Text>}
             </TouchableOpacity>
           </ScrollView>
         </View>
@@ -329,46 +357,85 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 }
 
 const rr = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '92%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
-  newPill: { backgroundColor: '#D1FAE5', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
-  newPillTxt: { fontSize: 11, fontWeight: '700', color: '#059669' },
-  sheetTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  closeBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
-  body: { padding: 16, paddingBottom: 32 },
-  label: { fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
-  input: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0F172A', marginBottom: 14 },
-  propPill: { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 7, marginRight: 8, backgroundColor: '#F8FAFC' },
-  propPillActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  propPillTxt: { fontSize: 13, fontWeight: '600', color: '#475569' },
+  backdrop:          { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
+  sheet:             { position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '92%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  header:            { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
+  newPill:           { backgroundColor: '#D1FAE5', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
+  newPillTxt:        { fontSize: 11, fontWeight: '700', color: '#059669' },
+  sheetTitle:        { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  closeBtn:          { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+  body:              { padding: 16, paddingBottom: 32 },
+  label:             { fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input:             { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: '#0F172A', marginBottom: 14 },
+  // Media section at top
+  mediaSection:       { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 14, padding: 12, marginBottom: 18 },
+  mediaSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  mediaSectionTitle:  { fontSize: 12, fontWeight: '800', color: '#0F172A' },
+  mediaSectionHint:   { fontSize: 11, color: '#64748B' },
+  // Property pills
+  propPill:        { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 7, marginRight: 8, backgroundColor: '#F8FAFC' },
+  propPillActive:  { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  propPillTxt:     { fontSize: 13, fontWeight: '600', color: '#475569' },
   propPillTxtActive: { color: '#fff' },
-  tradeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
-  tradeTile: { width: (SW - 32 - 20) / 3, alignItems: 'center', paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 4 },
+  // Trade grid
+  tradeGrid:       { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
+  tradeTile:       { width: (SW - 32 - 20) / 3, alignItems: 'center', paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 4 },
   tradeTileActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  tradeTileLabel: { fontSize: 11, fontWeight: '700', color: '#475569' },
-  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-  optPill: { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#F8FAFC' },
+  tradeTileLabel:  { fontSize: 11, fontWeight: '700', color: '#475569' },
+  // Pills
+  pillRow:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  optPill:      { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#F8FAFC' },
   optPillActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  optPillTxt: { fontSize: 13, fontWeight: '600', color: '#475569' },
-  mediaBtns: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  mediaBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-  mediaBtnTxt: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  submitBtn: { backgroundColor: '#0F172A', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  submitTxt: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  optPillTxt:   { fontSize: 13, fontWeight: '600', color: '#475569' },
+  // Media buttons
+  mediaBtns:        { flexDirection: 'row', gap: 8 },
+  mediaBtn:         { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#fff' },
+  mediaBtnTxt:      { fontSize: 12, fontWeight: '600', color: '#0F172A' },
+  mediaBtnDemo:     { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' },
+  mediaBtnDemoTxt:  { fontSize: 12, fontWeight: '600', color: '#1D4ED8' },
+  // Submit
+  submitBtn:         { backgroundColor: '#059669', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  submitBtnDisabled: { backgroundColor: '#94A3B8' },
+  submitTxt:         { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
 });
 
 // ─── Work Order Detail ────────────────────────────────────────────────────────
 function WorkOrderDetail({ repair, onClose, navigation, ws }) {
-  const [afterMedia, setAfterMedia] = useState([]);
+  const [afterMedia,   setAfterMedia]   = useState([]);
   const [lightboxItem, setLightboxItem] = useState(null);
-  const [approving, setApproving] = useState(false);
+  const [approving,    setApproving]    = useState(false);
+  const [noteText,     setNoteText]     = useState('');
 
   const isCaretaker = ws.role === 'caretaker';
-  const trade = TRADES.find(t => t.key === repair.trade) || TRADES[5];
+  const trade       = TRADES.find(t => t.key === repair.trade) || TRADES[0];
   const linkedQuotation = ws.quotations?.find(q => q.workOrderNo === repair.workOrderNo || q.repairId === repair.id);
-
   const beforeMedia = (repair.mediaUrls || []).map(uri => ({ uri, type: uri.match(/\.(mp4|mov|avi)$/i) ? 'video' : 'image' }));
+
+  // Vendor (prefer fields saved directly on repair, fall back to vendors directory)
+  const vendor     = ws.vendors?.find(v => v.id === repair.vendorId);
+  const vendorName = repair.vendorName || vendor?.name;
+  const vendorPhone = repair.vendorPhone || vendor?.phone;
+
+  // 4-stage pipeline index
+  const stageIdx =
+    (repair.status === 'resolved' || repair.status === 'closed')           ? 3 :
+    (repair.status === 'in_progress' || repair.status === 'pending_signoff') ? 2 :
+    (repair.status === 'quoted'     || repair.status === 'approved')         ? 1 : 0;
+
+  const pickBeforeMedia = useCallback(async (mode) => {
+    const perms = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perms.granted) { Alert.alert('Permission needed', 'Allow media access.'); return; }
+    let result;
+    if (mode === 'video') {
+      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Videos, quality: 0.8 });
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, allowsMultipleSelection: true });
+    }
+    if (!result.canceled && result.assets) {
+      const newUris = result.assets.map(a => a.uri);
+      ws.updateRepair(repair.id, { mediaUrls: [...(repair.mediaUrls || []), ...newUris] });
+    }
+  }, [repair, ws]);
 
   const pickAfterMedia = useCallback(async (mode) => {
     const perms = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -388,10 +455,6 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
     }
   }, []);
 
-  const handleTenantRecharge = useCallback(() => {
-    Alert.alert('Tenant Recharge', `Repair cost will be billed to tenant at ${repair.propertyName || ''} ${repair.unitCode || ''}.`);
-  }, [repair]);
-
   const handleApprove = useCallback(async () => {
     if (afterMedia.length === 0) {
       Alert.alert('Required', 'Upload at least one completion photo or video before approving.');
@@ -399,7 +462,12 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
     }
     setApproving(true);
     try {
-      await ws.updateRepair(repair.id, { status: 'closed', closedAt: new Date(), afterMediaUrls: afterMedia.map(m => m.uri) });
+      // Save 'resolved' (not 'closed') so RESOLVED_STATUSES filter picks it up
+      await ws.updateRepair(repair.id, {
+        status:         'resolved',
+        closedAt:       new Date(),
+        afterMediaUrls: afterMedia.map(m => m.uri),
+      });
       Alert.alert('Repair Closed', 'Work order has been approved and closed.');
       onClose();
     } catch (e) {
@@ -409,26 +477,34 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
     }
   }, [afterMedia, repair, ws, onClose]);
 
-  const vendor = ws.vendors?.find(v => v.id === repair.vendorId || v.trade === repair.trade);
-  const vendorPhone = vendor?.phone || repair.vendorPhone;
-
   return (
     <>
       <Modal visible animationType="slide" onRequestClose={onClose}>
         <View style={wd.root}>
           <V3TopBar
             title={repair.workOrderNo || 'Work Order'}
-            subtitle={repair.propertyName ? `${repair.propertyName}${repair.unitCode ? ' · ' + repair.unitCode : ''}` : undefined}
+            subtitle={repair.propertyName ? `${repair.propertyName} · ${repair.unitCode ? 'House ' + repair.unitCode : (repair.areaLabel || 'Common Area')}` : undefined}
             showBack
             onBackPress={onClose}
             onSettingsPress={() => navigation.navigate('SettingsHub')}
           />
           <ScrollView contentContainerStyle={wd.body}>
-            {/* Status card */}
+
+            {/* ── Status card with 4-stage visual pipeline ── */}
             <View style={wd.card}>
-              <View style={wd.cardRow}>
-                <Text style={wd.cardSectionLabel}>Work Order Stage</Text>
-                <StatusPill label={repair.status?.replace(/_/g, ' ') || 'Reported'} color={statusColor(repair.status)} />
+              <Text style={wd.cardSectionLabel}>Work Order Stage</Text>
+              <View style={wd.pipelineRow}>
+                {['1. Reported', '2. Fundi', '3. Fixing', '4. Done'].map((lbl, idx) => (
+                  <View key={lbl} style={[wd.pipelineStep, idx <= stageIdx && wd.pipelineStepActive]}>
+                    <Text
+                      style={[wd.pipelineStepTxt, idx <= stageIdx && wd.pipelineStepTxtActive]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {lbl}
+                    </Text>
+                  </View>
+                ))}
               </View>
               <View style={wd.cardRow}>
                 <Text style={wd.cardTitle}>{repair.title}</Text>
@@ -440,74 +516,174 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </Text>
             </View>
 
-            {/* Step 1 — Before Photos */}
+            {/* ── Warranty / Guarantee alert banner ── */}
+            {!!repair.warrantyClaimAlert && (
+              <View style={wd.warrantyAlert}>
+                <MaterialIcons name="warning" size={16} color="#DC2626" style={{ marginTop: 1 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={wd.warrantyTitle}>Free Guarantee / Warranty Active</Text>
+                  <Text style={wd.warrantyBody}>{repair.warrantyClaimAlert}</Text>
+                </View>
+              </View>
+            )}
+
+            {/* ── Step 1 — Problem Photos & Videos ── */}
             <View style={wd.card}>
-              <Text style={wd.stepLabel}>Step 1 — Before Photos & Video</Text>
+              <View style={wd.stepLabelRow}>
+                <View>
+                  <Text style={wd.stepLabel}>1. Problem Photos & Videos ({beforeMedia.length})</Text>
+                  <Text style={wd.stepSubtitle}>Tap any photo or video to view full screen</Text>
+                </View>
+              </View>
               {beforeMedia.length > 0 ? (
                 <MediaGrid items={beforeMedia} onPreview={setLightboxItem} />
               ) : (
                 <View style={wd.emptyStep}><Text style={wd.emptyStepTxt}>No before photos attached</Text></View>
               )}
+              <View style={wd.afterMediaBtns}>
+                <TouchableOpacity style={wd.afterMediaBtn} onPress={() => pickBeforeMedia('photo')}>
+                  <MaterialIcons name="photo-library" size={16} color="#059669" />
+                  <Text style={wd.afterMediaBtnTxt}>+ Add Photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={wd.afterMediaBtn} onPress={() => pickBeforeMedia('video')}>
+                  <MaterialIcons name="videocam" size={16} color="#1D4ED8" />
+                  <Text style={wd.afterMediaBtnTxt}>+ Add Video</Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
-            {/* Step 2 — Assign Fundi */}
+            {/* ── Step 2 — Assign Fundi ── */}
             <View style={wd.card}>
               <View style={wd.cardRow}>
-                <Text style={wd.stepLabel}>Step 2 — Assign Fundi</Text>
+                <Text style={wd.stepLabel}>2. Assigned Fundi / Technician</Text>
                 <StatusPill label={trade.label} color="#8B5CF6" />
               </View>
-              {vendor ? (
-                <View style={wd.vendorRow}>
-                  <View style={wd.vendorInfo}>
-                    <Text style={wd.vendorName}>{vendor.name} ({trade.label})</Text>
-                    {!!vendorPhone && <Text style={wd.vendorPhone}>{vendorPhone}</Text>}
+
+              {vendorName ? (
+                <View>
+                  <View style={wd.vendorRow}>
+                    <View style={wd.vendorInfo}>
+                      <Text style={wd.vendorName}>{vendorName} ({trade.label})</Text>
+                      {!!vendorPhone && <Text style={wd.vendorPhone}>{vendorPhone}</Text>}
+                    </View>
                   </View>
-                  <View style={wd.vendorActions}>
-                    {!!vendorPhone && (
-                      <>
-                        <TouchableOpacity style={wd.iconBtn} onPress={() => dialPhone(vendorPhone, vendor.name)}>
-                          <MaterialIcons name="phone" size={18} color="#0F172A" />
-                        </TouchableOpacity>
-                        <TouchableOpacity style={wd.iconBtn} onPress={() => openWhatsApp(vendorPhone, `Hi ${vendor.name}, regarding WO ${repair.workOrderNo || ''}`)}>
-                          <MaterialIcons name="chat" size={18} color="#25D366" />
-                        </TouchableOpacity>
-                      </>
+                  {!!vendorPhone && (
+                    <View style={wd.vendorBtns}>
+                      <TouchableOpacity style={wd.callBtn} onPress={() => dialPhone(vendorPhone, vendorName)}>
+                        <MaterialIcons name="phone" size={16} color="#1D4ED8" />
+                        <Text style={wd.callBtnTxt}>Call Fundi</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={wd.waBtn}
+                        onPress={() => openWhatsApp(vendorPhone, `Hi ${vendorName}, regarding WO ${repair.workOrderNo || ''}`)}
+                      >
+                        <MaterialIcons name="chat" size={16} color="#065F46" />
+                        <Text style={wd.waBtnTxt}>WhatsApp Fundi</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              ) : (
+                <View>
+                  <Text style={wd.assignHint}>Tap a saved fundi to assign in 1 click:</Text>
+                  <View style={wd.vendorChips}>
+                    {(ws.vendors || []).map(v => (
+                      <TouchableOpacity
+                        key={v.id}
+                        style={wd.vendorChip}
+                        onPress={() => ws.updateRepair(repair.id, {
+                          vendorId:    v.id,
+                          vendorName:  v.name,
+                          vendorPhone: v.phone,
+                          status: repair.status === 'reported' ? 'in_progress' : repair.status,
+                        })}
+                      >
+                        <Text style={wd.vendorChipTxt}>+ {v.name} ({v.trade})</Text>
+                      </TouchableOpacity>
+                    ))}
+                    {(ws.vendors || []).length === 0 && (
+                      <View style={wd.emptyStep}><Text style={wd.emptyStepTxt}>No saved fundis yet</Text></View>
                     )}
                   </View>
                 </View>
-              ) : (
-                <View style={wd.emptyStep}><Text style={wd.emptyStepTxt}>No fundi assigned yet</Text></View>
               )}
             </View>
 
-            {/* Step 3 — Quote / Cost */}
+            {/* ── Step 3 — Quotation & Cost ── */}
             <View style={wd.card}>
-              <Text style={wd.stepLabel}>Step 3 — Quotation & Cost</Text>
-              {repair.costBearer === 'bill_tenant' && !isCaretaker && (
-                <TouchableOpacity style={wd.rechargeBtn} onPress={handleTenantRecharge}>
-                  <MaterialIcons name="receipt-long" size={16} color="#F59E0B" />
-                  <Text style={wd.rechargeBtnTxt}>Charge to Tenant</Text>
-                </TouchableOpacity>
+              <View style={wd.cardRow}>
+                <Text style={wd.stepLabel}>3. Cost & Who Pays</Text>
+                <Text style={wd.costDisplay}>{fmtKES(repair.estimatedOrApprovedCost || 0)}</Text>
+              </View>
+
+              {/* 3-button cost bearer selector — hidden for caretaker */}
+              {!isCaretaker && (
+                <View style={wd.bearerRow}>
+                  {BEARERS.map(opt => {
+                    const isActive = repair.costBearer === opt.key ||
+                      (opt.key === 'tenant_recharge' && repair.costBearer === 'bill_tenant');
+                    return (
+                      <TouchableOpacity
+                        key={opt.key}
+                        style={[wd.bearerBtn, isActive && wd.bearerBtnActive]}
+                        onPress={() => {
+                          ws.updateRepair(repair.id, { costBearer: opt.key });
+                          if (opt.key === 'tenant_recharge') {
+                            Alert.alert(
+                              'Tenant Recharge',
+                              `Added ${fmtKES(repair.estimatedOrApprovedCost || 0)} to House ${repair.unitCode || ''} monthly bill.`
+                            );
+                          }
+                        }}
+                      >
+                        <Text style={[wd.bearerBtnTxt, isActive && wd.bearerBtnTxtActive]}>{opt.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               )}
+
               {linkedQuotation ? (
-                <TouchableOpacity style={wd.linkedQuoteRow} onPress={() => { onClose(); navigation.navigate('QuotesTab', { quoteId: linkedQuotation.id }); }}>
+                <TouchableOpacity
+                  style={wd.linkedQuoteRow}
+                  onPress={() => { onClose(); navigation.navigate('QuotesTab', { quoteId: linkedQuotation.id }); }}
+                >
                   <View style={wd.linkedQuoteInfo}>
-                    <Text style={wd.linkedQuoteNo}>{linkedQuotation.quoteNo || 'Quote'}</Text>
-                    <Text style={wd.linkedQuoteAmt}>{fmtKES(linkedQuotation.amount)}</Text>
+                    <Text style={wd.linkedQuoteNo}>
+                      Quotation {linkedQuotation.refNumber || linkedQuotation.quoteNo || 'Quote'} ({linkedQuotation.status || 'pending'})
+                    </Text>
+                    <Text style={wd.linkedQuoteAmt}>
+                      {linkedQuotation.vendorName}{linkedQuotation.vendorName ? ' · ' : ''}{fmtKES(linkedQuotation.grandTotal || linkedQuotation.amount || 0)}
+                    </Text>
                   </View>
                   <MaterialIcons name="chevron-right" size={20} color="#94A3B8" />
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity style={wd.attachQuoteBtn} onPress={() => { onClose(); navigation.navigate('QuotesTab', { openNew: true, workOrderNo: repair.workOrderNo, propertyId: repair.propertyId, unitOrArea: repair.unitCode, title: repair.title }); }}>
+                <TouchableOpacity
+                  style={wd.attachQuoteBtn}
+                  onPress={() => {
+                    onClose();
+                    navigation.navigate('QuotesTab', {
+                      openNew:     true,
+                      workOrderNo: repair.workOrderNo,
+                      propertyId:  repair.propertyId,
+                      unitOrArea:  repair.unitCode,
+                      title:       repair.title,
+                    });
+                  }}
+                >
                   <MaterialIcons name="add" size={16} color="#0F172A" />
                   <Text style={wd.attachQuoteTxt}>+ Attach Fundi Quotation (BoQ)</Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            {/* Step 4 — Completion */}
+            {/* ── Step 4 — Completion Photos & Video ── */}
             <View style={wd.card}>
-              <Text style={wd.stepLabel}>Step 4 — Completion Sign-off</Text>
+              <View>
+                <Text style={wd.stepLabel}>4. Completion Photos & Video ({afterMedia.length})</Text>
+                <Text style={wd.stepSubtitle}>Take photo or video after fundi finishes the repair</Text>
+              </View>
               {afterMedia.length === 0 ? (
                 <View style={wd.dashedEmpty}>
                   <MaterialIcons name="add-photo-alternate" size={28} color="#CBD5E1" />
@@ -515,21 +691,28 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                 </View>
               ) : (
                 <View style={{ marginBottom: 12 }}>
-                  <MediaGrid items={afterMedia} onRemove={(i) => setAfterMedia(prev => prev.filter((_, idx) => idx !== i))} onPreview={setLightboxItem} />
+                  <MediaGrid
+                    items={afterMedia}
+                    onRemove={(i) => setAfterMedia(prev => prev.filter((_, idx) => idx !== i))}
+                    onPreview={setLightboxItem}
+                  />
                 </View>
               )}
               <View style={wd.afterMediaBtns}>
-                <TouchableOpacity style={wd.afterMediaBtn} onPress={() => pickAfterMedia('camera')}>
-                  <MaterialIcons name="camera-alt" size={16} color="#0F172A" />
-                  <Text style={wd.afterMediaBtnTxt}>Camera</Text>
-                </TouchableOpacity>
                 <TouchableOpacity style={wd.afterMediaBtn} onPress={() => pickAfterMedia('photo')}>
-                  <MaterialIcons name="photo-library" size={16} color="#0F172A" />
-                  <Text style={wd.afterMediaBtnTxt}>Photos</Text>
+                  <MaterialIcons name="photo-library" size={16} color="#059669" />
+                  <Text style={wd.afterMediaBtnTxt}>+ Photo</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={wd.afterMediaBtn} onPress={() => pickAfterMedia('video')}>
-                  <MaterialIcons name="videocam" size={16} color="#0F172A" />
-                  <Text style={wd.afterMediaBtnTxt}>Video</Text>
+                  <MaterialIcons name="videocam" size={16} color="#1D4ED8" />
+                  <Text style={wd.afterMediaBtnTxt}>+ Video</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={wd.snapDemoBtn}
+                  onPress={() => pickAfterMedia('camera')}
+                >
+                  <MaterialIcons name="check-circle" size={16} color="#065F46" />
+                  <Text style={wd.snapDemoBtnTxt}>Snap Demo</Text>
                 </TouchableOpacity>
               </View>
               {!isCaretaker && (
@@ -540,10 +723,56 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                 >
                   {approving
                     ? <ActivityIndicator color="#fff" />
-                    : <Text style={wd.approveBtnTxt}>{afterMedia.length === 0 ? 'Upload Completion Photo First' : 'Approve & Close Repair'}</Text>}
+                    : <Text style={wd.approveBtnTxt}>
+                        {afterMedia.length === 0 ? 'Upload Completion Photo First' : 'Approve & Close Repair'}
+                      </Text>}
                 </TouchableOpacity>
               )}
             </View>
+
+            {/* ── Step 5 — Site Updates / Progress Notes ── */}
+            <View style={wd.card}>
+              <Text style={wd.stepLabel}>Site Updates ({(repair.notes || []).length})</Text>
+              {(repair.notes || []).map(n => (
+                <View key={n.id} style={wd.noteItem}>
+                  <View style={wd.noteHeader}>
+                    <Text style={wd.noteAuthor}>{n.author}</Text>
+                    <Text style={wd.noteTime}>{n.time}</Text>
+                  </View>
+                  <Text style={wd.noteBody}>{n.text}</Text>
+                </View>
+              ))}
+              <View style={wd.noteInputRow}>
+                <TextInput
+                  style={wd.noteInput}
+                  value={noteText}
+                  onChangeText={setNoteText}
+                  placeholder="Write a quick update..."
+                  placeholderTextColor="#94A3B8"
+                />
+                <TouchableOpacity
+                  style={[wd.postBtn, !noteText.trim() && wd.postBtnDisabled]}
+                  disabled={!noteText.trim()}
+                  onPress={() => {
+                    ws.updateRepair(repair.id, {
+                      notes: [
+                        ...(repair.notes || []),
+                        {
+                          id:     `nt_${Date.now()}`,
+                          author: ws.actorName || 'Manager',
+                          text:   noteText.trim(),
+                          time:   'Just now',
+                        },
+                      ],
+                    });
+                    setNoteText('');
+                  }}
+                >
+                  <Text style={wd.postBtnTxt}>Post</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
           </ScrollView>
         </View>
       </Modal>
@@ -553,54 +782,96 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
 }
 
 const wd = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F8FAFC' },
-  body: { padding: 16, paddingBottom: 40 },
-  card: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  root:    { flex: 1, backgroundColor: '#F8FAFC' },
+  body:    { padding: 16, paddingBottom: 40 },
+  card:    { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   cardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  cardSectionLabel: { fontSize: 11, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 },
-  cardDesc: { fontSize: 13, color: '#475569', marginBottom: 10, lineHeight: 19 },
-  cardFooter: { fontSize: 11.5, color: '#94A3B8', fontWeight: '500' },
-  stepLabel: { fontSize: 13, fontWeight: '800', color: '#0F172A', marginBottom: 12 },
-  emptyStep: { paddingVertical: 16, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 10 },
-  emptyStepTxt: { fontSize: 13, color: '#94A3B8' },
-  vendorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  vendorInfo: { flex: 1 },
-  vendorName: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  // Header card
+  cardSectionLabel: { fontSize: 11, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
+  cardTitle:        { fontSize: 16, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 },
+  cardDesc:         { fontSize: 13, color: '#475569', marginBottom: 10, lineHeight: 19 },
+  cardFooter:       { fontSize: 11.5, color: '#94A3B8', fontWeight: '500', marginTop: 8 },
+  stepLabel:        { fontSize: 13, fontWeight: '800', color: '#0F172A', marginBottom: 4 },
+  stepLabelRow:     { marginBottom: 10 },
+  stepSubtitle:     { fontSize: 11, color: '#64748B', marginBottom: 8 },
+  emptyStep:        { paddingVertical: 16, alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 10 },
+  emptyStepTxt:     { fontSize: 13, color: '#94A3B8' },
+  // 4-stage pipeline
+  pipelineRow:         { flexDirection: 'row', gap: 6, marginBottom: 14 },
+  pipelineStep:        { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5F9' },
+  pipelineStepActive:  { backgroundColor: '#059669' },
+  pipelineStepTxt:     { fontSize: 10, fontWeight: '800', color: '#94A3B8', textAlign: 'center' },
+  pipelineStepTxtActive: { color: '#FFFFFF' },
+  // Warranty alert
+  warrantyAlert: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 14, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', marginBottom: 12, alignItems: 'flex-start' },
+  warrantyTitle: { fontSize: 12.5, fontWeight: '800', color: '#991B1B', marginBottom: 3 },
+  warrantyBody:  { fontSize: 12, color: '#991B1B', lineHeight: 17 },
+  // Vendor
+  vendorRow:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  vendorInfo:  { flex: 1 },
+  vendorName:  { fontSize: 14, fontWeight: '700', color: '#0F172A' },
   vendorPhone: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  vendorActions: { flexDirection: 'row', gap: 8 },
-  iconBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
-  rechargeBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, backgroundColor: '#FEF3C7', borderRadius: 10, marginBottom: 10 },
-  rechargeBtnTxt: { fontSize: 13, fontWeight: '700', color: '#92400E' },
-  linkedQuoteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, backgroundColor: '#F0FDF4', borderRadius: 10 },
+  // Labeled call / whatsapp buttons
+  vendorBtns: { flexDirection: 'row', gap: 8 },
+  callBtn:    { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 10, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE' },
+  callBtnTxt: { fontSize: 12, fontWeight: '700', color: '#1D4ED8' },
+  waBtn:      { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 10, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  waBtnTxt:   { fontSize: 12, fontWeight: '700', color: '#065F46' },
+  // 1-click vendor chips
+  assignHint:  { fontSize: 11.5, color: '#64748B', marginBottom: 10 },
+  vendorChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  vendorChip:  { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#F8FAFC' },
+  vendorChipTxt: { fontSize: 12.5, fontWeight: '700', color: '#0F172A' },
+  // Cost section
+  costDisplay:      { fontSize: 15, fontWeight: '800', color: '#059669' },
+  bearerRow:        { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  bearerBtn:        { flex: 1, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', alignItems: 'center' },
+  bearerBtnActive:  { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  bearerBtnTxt:     { fontSize: 12, fontWeight: '700', color: '#475569' },
+  bearerBtnTxtActive: { color: '#FFFFFF' },
+  // Linked quote
+  linkedQuoteRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, backgroundColor: '#F8FAFC', borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1' },
   linkedQuoteInfo: { flex: 1 },
-  linkedQuoteNo: { fontSize: 13, fontWeight: '700', color: '#065F46' },
-  linkedQuoteAmt: { fontSize: 12, color: '#059669', marginTop: 2 },
-  attachQuoteBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: '#E2E8F0', borderStyle: 'dashed' },
-  attachQuoteTxt: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  dashedEmpty: { alignItems: 'center', paddingVertical: 24, borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 12, marginBottom: 12, borderStyle: 'dashed', gap: 8 },
-  dashedEmptyTxt: { fontSize: 13, color: '#94A3B8' },
-  afterMediaBtns: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  afterMediaBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  linkedQuoteNo:   { fontSize: 11, fontWeight: '700', color: '#1D4ED8' },
+  linkedQuoteAmt:  { fontSize: 12.5, fontWeight: '700', color: '#0F172A', marginTop: 2 },
+  attachQuoteBtn:  { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: '#E2E8F0', borderStyle: 'dashed' },
+  attachQuoteTxt:  { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  // Completion
+  dashedEmpty:     { alignItems: 'center', paddingVertical: 24, borderWidth: 1.5, borderColor: '#E2E8F0', borderRadius: 12, marginBottom: 12, borderStyle: 'dashed', gap: 8 },
+  dashedEmptyTxt:  { fontSize: 13, color: '#94A3B8' },
+  afterMediaBtns:  { flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 12 },
+  afterMediaBtn:   { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   afterMediaBtnTxt: { fontSize: 12, fontWeight: '600', color: '#0F172A' },
-  approveBtn: { backgroundColor: '#059669', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  snapDemoBtn:     { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  snapDemoBtnTxt:  { fontSize: 11, fontWeight: '700', color: '#065F46' },
+  approveBtn:        { backgroundColor: '#059669', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   approveBtnDisabled: { backgroundColor: '#94A3B8' },
-  approveBtnTxt: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  approveBtnTxt:     { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  // Notes
+  noteItem:     { backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#E2E8F0' },
+  noteHeader:   { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
+  noteAuthor:   { fontSize: 11, fontWeight: '700', color: '#475569' },
+  noteTime:     { fontSize: 11, color: '#94A3B8' },
+  noteBody:     { fontSize: 12.5, color: '#0F172A', lineHeight: 18 },
+  noteInputRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  noteInput:    { flex: 1, height: 40, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: '#0F172A' },
+  postBtn:         { height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
+  postBtnDisabled: { backgroundColor: '#CBD5E1' },
+  postBtnTxt:      { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
 });
 
-// ─── Main Screen ──────────────────────────────────────────────────────────────
+// ─── Main Screen ───────────────────────────────────────────────────────────────
 export default function V3RepairsScreen({ navigation, route }) {
   const ws = useV3Workspace();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [segment, setSegment] = useState('active'); // action | active | resolved
-  const [tradePill, setTradePill] = useState('all');
-  const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
-  const [reportSheetOpen, setReportSheetOpen] = useState(false);
-  const [prefillPropertyId, setPrefillPropertyId] = useState('');
-  const [prefillUnitCode, setPrefillUnitCode] = useState('');
+  const [drawerOpen,         setDrawerOpen]         = useState(false);
+  const [segment,            setSegment]            = useState('action');
+  const [tradePill,          setTradePill]          = useState('all');
+  const [search,             setSearch]             = useState('');
+  const [selectedId,         setSelectedId]         = useState(null);
+  const [reportSheetOpen,    setReportSheetOpen]    = useState(false);
+  const [prefillPropertyId,  setPrefillPropertyId]  = useState('');
+  const [prefillUnitCode,    setPrefillUnitCode]    = useState('');
 
-  // Consume route params
   useEffect(() => {
     const params = route?.params || {};
     if (params.repairId) {
@@ -618,73 +889,102 @@ export default function V3RepairsScreen({ navigation, route }) {
 
   const repairs = ws.repairs || [];
 
-  // Filter by segment
-  const ACTION_STATUSES = ['reported', 'quoted', 'pending_signoff'];
-  const RESOLVED_STATUSES = ['closed', 'approved'];
+  // 'closed' treated as legacy alias for 'resolved'
+  const ACTION_STATUSES   = ['reported', 'quoted', 'pending_signoff'];
+  const ONGOING_STATUSES  = ['approved', 'in_progress'];
+  const RESOLVED_STATUSES = ['resolved', 'closed'];
 
   const bySegment = repairs.filter(r => {
-    if (segment === 'action') return ACTION_STATUSES.includes(r.status);
-    if (segment === 'active') return !ACTION_STATUSES.includes(r.status) && !RESOLVED_STATUSES.includes(r.status);
+    if (segment === 'action')  return ACTION_STATUSES.includes(r.status);
+    if (segment === 'active')  return ONGOING_STATUSES.includes(r.status);
     return RESOLVED_STATUSES.includes(r.status);
   });
 
-  // Filter by trade
-  const byTrade = tradePill === 'all' ? bySegment : bySegment.filter(r => r.trade === tradePill);
-
-  // Filter by search
-  const q = search.trim().toLowerCase();
+  const byTrade  = tradePill === 'all' ? bySegment : bySegment.filter(r => r.trade === tradePill);
+  const q        = search.trim().toLowerCase();
   const filtered = q === '' ? byTrade : byTrade.filter(r =>
-    (r.title || '').toLowerCase().includes(q) ||
+    (r.title        || '').toLowerCase().includes(q) ||
     (r.propertyName || '').toLowerCase().includes(q) ||
-    (r.unitCode || '').toLowerCase().includes(q) ||
-    (r.workOrderNo || '').toLowerCase().includes(q)
+    (r.unitCode     || '').toLowerCase().includes(q) ||
+    (r.workOrderNo  || '').toLowerCase().includes(q)
   );
 
   const selectedRepair = selectedId ? repairs.find(r => r.id === selectedId) : null;
 
-  // Badge counts
-  const actionCount = repairs.filter(r => ACTION_STATUSES.includes(r.status)).length;
+  const actionCount   = repairs.filter(r => ACTION_STATUSES.includes(r.status)).length;
+  const ongoingCount  = repairs.filter(r => ONGOING_STATUSES.includes(r.status)).length;
+  const resolvedCount = repairs.filter(r => RESOLVED_STATUSES.includes(r.status)).length;
 
   const renderItem = ({ item }) => {
     const photoCount = (item.mediaUrls || []).filter(u => !u.match(/\.(mp4|mov|avi)$/i)).length;
-    const videoCount = (item.mediaUrls || []).filter(u => u.match(/\.(mp4|mov|avi)$/i)).length;
-    const needsQuote = item.status === 'reported' && !ws.quotations?.find(q => q.repairId === item.id || q.workOrderNo === item.workOrderNo);
-    const trade = TRADES.find(t => t.key === item.trade) || TRADES[5];
-    const fundi = ws.vendors?.find(v => v.id === item.vendorId);
+    const videoCount = (item.mediaUrls || []).filter(u =>  u.match(/\.(mp4|mov|avi)$/i)).length;
+    const linkedQuote = ws.quotations?.find(q => q.repairId === item.id || q.workOrderNo === item.workOrderNo);
+    const vendor      = ws.vendors?.find(v => v.id === item.vendorId);
+    const vendorPhone = item.vendorPhone || vendor?.phone;
+    const vendorName  = item.vendorName  || vendor?.name || 'Fundi';
+    const thumbUri    = (item.mediaUrls || [])[0] || null;
+    const isVideo     = thumbUri ? !!thumbUri.match(/\.(mp4|mov|avi)$/i) : false;
+
+    const mediaParts = [];
+    if (photoCount > 0) mediaParts.push(`${photoCount} photo${photoCount > 1 ? 's' : ''}`);
+    if (videoCount > 0) mediaParts.push(`${videoCount} video${videoCount > 1 ? 's' : ''}`);
+
+    const priceVal   = linkedQuote?.amount || item.estimatedOrApprovedCost;
+    const priceLabel = priceVal ? fmtKES(priceVal) : 'Needs Quote';
+    const priceIsKES = !!priceVal;
 
     return (
       <TouchableOpacity style={li.card} onPress={() => setSelectedId(item.id)} activeOpacity={0.8}>
-        <View style={li.cardTop}>
-          <View style={{ flex: 1 }}>
-            <Text style={li.woNo}>{item.workOrderNo || 'WO#---'}</Text>
-            <Text style={li.title} numberOfLines={2}>{item.title}</Text>
-            <Text style={li.meta}>{item.propertyName}{item.unitCode ? ' · ' + item.unitCode : ''}</Text>
+        <View style={li.cardRow}>
+          <View style={li.thumb}>
+            {thumbUri ? (
+              <>
+                <Image source={{ uri: thumbUri }} style={li.thumbImg} resizeMode="cover" />
+                {isVideo && (
+                  <View style={li.thumbPlay}>
+                    <MaterialIcons name="play-circle-filled" size={22} color="#FFFFFF" />
+                  </View>
+                )}
+              </>
+            ) : (
+              <View style={li.thumbEmpty}>
+                <MaterialIcons name="build" size={22} color="#CBD5E1" />
+              </View>
+            )}
           </View>
-          <View style={{ alignItems: 'flex-end', gap: 6 }}>
-            <StatusPill label={item.status?.replace(/_/g, ' ') || 'Reported'} color={statusColor(item.status)} />
-            {!!item.priority && <StatusPill label={item.priority} color={priorityColor(item.priority)} />}
+          <View style={{ flex: 1 }}>
+            <View style={li.topRow}>
+              <Text style={li.woNo} numberOfLines={1}>
+                {item.workOrderNo || 'WO#---'}{item.unitCode ? ' · ' + item.unitCode : ''}
+              </Text>
+              {!!item.priority && (
+                <View style={[li.priorityPill, { backgroundColor: priorityColor(item.priority) + '1A', borderColor: priorityColor(item.priority) }]}>
+                  <Text style={[li.priorityPillTxt, { color: priorityColor(item.priority) }]}>{item.priority}</Text>
+                </View>
+              )}
+            </View>
+            <Text style={li.title} numberOfLines={2}>{item.title}</Text>
+            <Text style={li.meta} numberOfLines={1}>
+              {item.propertyName || '—'}{mediaParts.length > 0 ? ' · ' + mediaParts.join(', ') : ''}
+            </Text>
           </View>
         </View>
-
         <View style={li.cardBottom}>
-          <View style={li.tradeTag}>
-            <MaterialIcons name={trade.icon} size={13} color="#64748B" />
-            <Text style={li.tradeTagTxt}>{trade.label}</Text>
-          </View>
-          {(photoCount > 0 || videoCount > 0) && (
-            <View style={li.mediaMeta}>
-              {photoCount > 0 && (<><MaterialIcons name="photo" size={13} color="#94A3B8" /><Text style={li.mediaMetaTxt}>{photoCount}</Text></>)}
-              {videoCount > 0 && (<><MaterialIcons name="videocam" size={13} color="#94A3B8" /><Text style={li.mediaMetaTxt}>{videoCount}</Text></>)}
-            </View>
-          )}
-          {needsQuote && <View style={li.needsQuoteBadge}><Text style={li.needsQuoteTxt}>Needs Quote</Text></View>}
+          <Text style={[li.price, !priceIsKES && li.priceNeeds]}>{priceLabel}</Text>
           <View style={{ flex: 1 }} />
-          {fundi?.phone ? (
-            <TouchableOpacity style={li.callBtn} onPress={(e) => { e.stopPropagation(); dialPhone(fundi.phone, fundi.name); }}>
+          {!!vendorPhone && (
+            <TouchableOpacity
+              style={li.fundiBtn}
+              onPress={() => dialPhone(vendorPhone, vendorName)}
+            >
               <MaterialIcons name="phone" size={13} color="#0F172A" />
-              <Text style={li.callBtnTxt}>Call Fundi</Text>
+              <Text style={li.fundiBtnTxt}>Fundi</Text>
             </TouchableOpacity>
-          ) : null}
+          )}
+          <TouchableOpacity style={li.openJobBtn} onPress={() => setSelectedId(item.id)}>
+            <Text style={li.openJobTxt}>Open Job</Text>
+            <MaterialIcons name="chevron-right" size={16} color="#059669" />
+          </TouchableOpacity>
         </View>
       </TouchableOpacity>
     );
@@ -694,28 +994,32 @@ export default function V3RepairsScreen({ navigation, route }) {
     <View style={s.root}>
       <V3TopBar
         title="Repairs"
-        subtitle={`${repairs.length} work order${repairs.length !== 1 ? 's' : ''}`}
+        subtitle={`${filtered.length} work order${filtered.length !== 1 ? 's' : ''}`}
         onMenuPress={() => setDrawerOpen(true)}
         menuBadge={actionCount}
+        onSettingsPress={() => navigation.navigate('SettingsHub')}
         rightAction={
           <TouchableOpacity style={s.addBtn} onPress={() => setReportSheetOpen(true)}>
-            <MaterialIcons name="add" size={18} color="#FFFFFF" />
+            <MaterialIcons name="add" size={15} color="#FFFFFF" />
+            <Text style={s.addBtnTxt}>New</Text>
           </TouchableOpacity>
         }
       />
 
-      {/* Segment control */}
       <View style={s.segmentWrap}>
-        {['action', 'active', 'resolved'].map(seg => (
-          <TouchableOpacity key={seg} style={[s.segBtn, segment === seg && s.segBtnActive]} onPress={() => setSegment(seg)}>
-            <Text style={[s.segTxt, segment === seg && s.segTxtActive]}>
-              {seg === 'action' ? `Action (${actionCount})` : seg.charAt(0).toUpperCase() + seg.slice(1)}
+        {[
+          { key: 'action',   label: `Needs Action (${actionCount})` },
+          { key: 'active',   label: `Ongoing (${ongoingCount})` },
+          { key: 'resolved', label: `Completed (${resolvedCount})` },
+        ].map(({ key, label }) => (
+          <TouchableOpacity key={key} style={[s.segBtn, segment === key && s.segBtnActive]} onPress={() => setSegment(key)}>
+            <Text style={[s.segTxt, segment === key && s.segTxtActive]} numberOfLines={1} adjustsFontSizeToFit>
+              {label}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      {/* Search bar */}
       <View style={s.searchWrap}>
         <MaterialIcons name="search" size={18} color="#94A3B8" style={{ marginLeft: 12 }} />
         <TextInput
@@ -732,7 +1036,6 @@ export default function V3RepairsScreen({ navigation, route }) {
         )}
       </View>
 
-      {/* Trade pills */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tradePillScroll} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
         <TouchableOpacity style={[s.tradePill, tradePill === 'all' && s.tradePillActive]} onPress={() => setTradePill('all')}>
           <Text style={[s.tradePillTxt, tradePill === 'all' && s.tradePillTxtActive]}>All</Text>
@@ -745,7 +1048,6 @@ export default function V3RepairsScreen({ navigation, route }) {
         ))}
       </ScrollView>
 
-      {/* List */}
       <FlatList
         data={filtered}
         keyExtractor={item => item.id}
@@ -754,7 +1056,7 @@ export default function V3RepairsScreen({ navigation, route }) {
         ListEmptyComponent={
           <View style={s.emptyState}>
             <MaterialIcons name="build" size={40} color="#CBD5E1" />
-            <Text style={s.emptyTitle}>No repairs found</Text>
+            <Text style={s.emptyTitle}>No repairs in this view</Text>
             <Text style={s.emptySubtitle}>All clear! No repairs match the current filters.</Text>
             <TouchableOpacity style={s.emptyBtn} onPress={() => setReportSheetOpen(true)}>
               <Text style={s.emptyBtnTxt}>+ Report a Repair</Text>
@@ -787,40 +1089,46 @@ export default function V3RepairsScreen({ navigation, route }) {
 }
 
 const li = StyleSheet.create({
-  card: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 10, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  cardTop: { flexDirection: 'row', marginBottom: 10 },
-  woNo: { fontSize: 10.5, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
-  title: { fontSize: 14.5, fontWeight: '800', color: '#0F172A', marginBottom: 3 },
-  meta: { fontSize: 12, color: '#64748B' },
-  cardBottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tradeTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
-  tradeTagTxt: { fontSize: 11, fontWeight: '600', color: '#475569' },
-  mediaMeta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  mediaMetaTxt: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
-  needsQuoteBadge: { backgroundColor: '#FEF3C7', borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 },
-  needsQuoteTxt: { fontSize: 10.5, fontWeight: '700', color: '#92400E' },
-  callBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  callBtnTxt: { fontSize: 11.5, fontWeight: '700', color: '#0F172A' },
+  card:         { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 10, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  cardRow:      { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  thumb:        { width: 64, height: 64, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F1F5F9' },
+  thumbImg:     { width: '100%', height: '100%' },
+  thumbPlay:    { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  thumbEmpty:   { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  topRow:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 },
+  woNo:         { fontSize: 10.5, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.4, flex: 1, marginRight: 6 },
+  priorityPill: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
+  priorityPillTxt: { fontSize: 10.5, fontWeight: '700' },
+  title:        { fontSize: 14, fontWeight: '800', color: '#0F172A', marginBottom: 3, lineHeight: 19 },
+  meta:         { fontSize: 11.5, color: '#64748B' },
+  cardBottom:   { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 10 },
+  price:        { fontSize: 13, fontWeight: '800', color: '#0F172A' },
+  priceNeeds:   { color: '#F59E0B', fontSize: 11.5 },
+  fundiBtn:     { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1F5F9', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
+  fundiBtnTxt:  { fontSize: 11.5, fontWeight: '700', color: '#0F172A' },
+  openJobBtn:   { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#D1FAE5', backgroundColor: '#F0FDF4' },
+  openJobTxt:   { fontSize: 11.5, fontWeight: '700', color: '#059669' },
 });
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F8FAFC' },
-  addBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
-  segmentWrap: { flexDirection: 'row', backgroundColor: '#F1F5F9', margin: 16, marginBottom: 0, borderRadius: 12, padding: 3 },
-  segBtn: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
-  segBtnActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  segTxt: { fontSize: 12.5, fontWeight: '700', color: '#94A3B8' },
-  segTxtActive: { color: '#0F172A' },
-  searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, margin: 16, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0' },
-  searchInput: { flex: 1, paddingVertical: 10, paddingHorizontal: 8, fontSize: 14, color: '#0F172A' },
+  root:          { flex: 1, backgroundColor: '#F8FAFC' },
+  addBtn:        { height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#059669', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  addBtnTxt:     { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
+  segmentWrap:   { flexDirection: 'row', backgroundColor: '#F1F5F9', margin: 16, marginBottom: 0, borderRadius: 12, padding: 3 },
+  segBtn:        { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
+  segBtnActive:  { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  segTxt:        { fontSize: 12.5, fontWeight: '700', color: '#94A3B8' },
+  segTxtActive:  { color: '#0F172A' },
+  searchWrap:    { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, margin: 16, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  searchInput:   { flex: 1, paddingVertical: 10, paddingHorizontal: 8, fontSize: 14, color: '#0F172A' },
   tradePillScroll: { marginBottom: 10 },
-  tradePill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#F8FAFC' },
+  tradePill:       { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#F8FAFC' },
   tradePillActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  tradePillTxt: { fontSize: 12.5, fontWeight: '700', color: '#475569' },
+  tradePillTxt:    { fontSize: 12.5, fontWeight: '700', color: '#475569' },
   tradePillTxtActive: { color: '#fff' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60, gap: 10 },
-  emptyTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  emptyState:    { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60, gap: 10 },
+  emptyTitle:    { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   emptySubtitle: { fontSize: 13.5, color: '#64748B', textAlign: 'center', paddingHorizontal: 24 },
-  emptyBtn: { marginTop: 8, backgroundColor: '#0F172A', borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
-  emptyBtnTxt: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  emptyBtn:      { marginTop: 8, backgroundColor: '#0F172A', borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
+  emptyBtnTxt:   { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
 });
