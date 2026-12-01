@@ -11,6 +11,8 @@ import {
   Alert,
   Linking,
   Platform,
+  KeyboardAvoidingView,
+  Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -720,11 +722,14 @@ export default function V3PropertiesScreen({ navigation }) {
         {/* ── Edit Property Sheet ── */}
         {editPropOpen && (
           <Modal visible transparent animationType="slide" onRequestClose={() => setEditPropOpen(false)}>
-            <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setEditPropOpen(false)}>
-              <View style={{ flex: 1 }} />
+            <KeyboardAvoidingView
+              style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(10,17,30,0.6)' }}
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            >
+              <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setEditPropOpen(false)} />
               <View
                 onStartShouldSetResponder={() => true}
-                style={{ maxHeight: '88%', width: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+                style={{ width: '100%', height: Dimensions.get('window').height * 0.88, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
               >
                 <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>Edit Property, Photo & Field Officer</Text>
@@ -806,7 +811,7 @@ export default function V3PropertiesScreen({ navigation }) {
                   </TouchableOpacity>
                 </ScrollView>
               </View>
-            </TouchableOpacity>
+            </KeyboardAvoidingView>
           </Modal>
         )}
 
