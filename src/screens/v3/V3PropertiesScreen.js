@@ -130,6 +130,8 @@ export default function V3PropertiesScreen({ navigation }) {
 
   // Detail: billables editor
   const [billablesUnitId, setBillablesUnitId] = useState(null);
+  const [customFeeLabel, setCustomFeeLabel] = useState('');
+  const [customFeeAmt, setCustomFeeAmt] = useState('');
 
   // Confirm dialogs
   const [deletePropOpen, setDeletePropOpen] = useState(false);
@@ -570,8 +572,8 @@ export default function V3PropertiesScreen({ navigation }) {
           <Modal visible transparent animationType="slide" onRequestClose={() => setBillablesUnitId(null)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setBillablesUnitId(null)}>
               <View style={{ flex: 1 }} />
-              <TouchableOpacity
-                activeOpacity={1}
+              <View
+                onStartShouldSetResponder={() => true}
                 style={{ maxHeight: '84%', width: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
               >
                 <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -585,7 +587,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     <MaterialIcons name="close" size={16} color="#475569" />
                   </TouchableOpacity>
                 </View>
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 20 }}>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 10 }}>
                   {(billablesUnit.billables || []).map((rule) => (
                     <View key={rule.id} style={{ borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <TouchableOpacity
@@ -617,14 +619,61 @@ export default function V3PropertiesScreen({ navigation }) {
                       )}
                     </View>
                   ))}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#E2E8F0', marginTop: 4 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#0F172A' }}>Total Monthly Bill</Text>
-                    <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A' }}>
-                      {fmtKES(computeV3UnitBilling(billablesUnit, selectedProp, repairs).totalBillable)}
-                    </Text>
+
+                  {/* Add Extra Monthly Charge */}
+                  <View style={{ paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569', marginBottom: 6 }}>Add Extra Monthly Charge</Text>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      <TextInput
+                        value={customFeeLabel}
+                        onChangeText={setCustomFeeLabel}
+                        placeholder="e.g. Extra Parking"
+                        placeholderTextColor="#94A3B8"
+                        style={[s.input, { flex: 1, height: 40, fontSize: 12.5 }]}
+                      />
+                      <TextInput
+                        value={customFeeAmt}
+                        onChangeText={setCustomFeeAmt}
+                        placeholder="KES"
+                        keyboardType="numeric"
+                        placeholderTextColor="#94A3B8"
+                        style={[s.input, { width: 72, height: 40, fontSize: 12.5, textAlign: 'right' }]}
+                      />
+                      <TouchableOpacity
+                        onPress={() => {
+                          const amt = parseFloat(customFeeAmt) || 0;
+                          if (!customFeeLabel.trim() || amt <= 0) return;
+                          ws.updateUnit(billablesUnit.id, {
+                            billables: [
+                              ...(billablesUnit.billables || []),
+                              { id: `bf_${Date.now()}`, label: customFeeLabel.trim(), kind: 'fixed', amount: amt, enabled: true },
+                            ],
+                          });
+                          setCustomFeeLabel('');
+                          setCustomFeeAmt('');
+                        }}
+                        style={{ width: 48, height: 40, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>Add</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </ScrollView>
-              </TouchableOpacity>
+                {/* Sticky footer — total + Done */}
+                <View style={{ paddingHorizontal: 16, paddingVertical: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#F8FAFC', borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
+                    {fmtKES(computeV3UnitBilling(billablesUnit, selectedProp, repairs).totalBillable)}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => { setBillablesUnitId(null); notify('House charges saved.'); }}
+                    style={{ height: 40, paddingHorizontal: 20, borderRadius: 10, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Done</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             </TouchableOpacity>
           </Modal>
         )}
@@ -634,8 +683,8 @@ export default function V3PropertiesScreen({ navigation }) {
           <Modal visible transparent animationType="slide" onRequestClose={() => setMasterOpen(false)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setMasterOpen(false)}>
               <View style={{ flex: 1 }} />
-              <TouchableOpacity
-                activeOpacity={1}
+              <View
+                onStartShouldSetResponder={() => true}
                 style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', padding: 16, paddingBottom: insets.bottom + 20, gap: 12 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -663,7 +712,7 @@ export default function V3PropertiesScreen({ navigation }) {
                 >
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Save Readings</Text>
                 </TouchableOpacity>
-              </TouchableOpacity>
+              </View>
             </TouchableOpacity>
           </Modal>
         )}
@@ -673,8 +722,8 @@ export default function V3PropertiesScreen({ navigation }) {
           <Modal visible transparent animationType="slide" onRequestClose={() => setEditPropOpen(false)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setEditPropOpen(false)}>
               <View style={{ flex: 1 }} />
-              <TouchableOpacity
-                activeOpacity={1}
+              <View
+                onStartShouldSetResponder={() => true}
                 style={{ maxHeight: '88%', width: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }}
               >
                 <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -756,7 +805,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     <Text style={{ fontSize: 12, fontWeight: '700', color: '#B91C1C' }}>Delete Property</Text>
                   </TouchableOpacity>
                 </ScrollView>
-              </TouchableOpacity>
+              </View>
             </TouchableOpacity>
           </Modal>
         )}
@@ -766,8 +815,8 @@ export default function V3PropertiesScreen({ navigation }) {
           <Modal visible transparent animationType="slide" onRequestClose={() => setAddUnitOpen(false)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setAddUnitOpen(false)}>
               <View style={{ flex: 1 }} />
-              <TouchableOpacity
-                activeOpacity={1}
+              <View
+                onStartShouldSetResponder={() => true}
                 style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', padding: 16, paddingBottom: insets.bottom + 20, gap: 12 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -792,7 +841,7 @@ export default function V3PropertiesScreen({ navigation }) {
                 >
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#FFFFFF' }}>Add House</Text>
                 </TouchableOpacity>
-              </TouchableOpacity>
+              </View>
             </TouchableOpacity>
           </Modal>
         )}
