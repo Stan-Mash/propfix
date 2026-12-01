@@ -267,8 +267,8 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
         <View style={rr.sheet}>
           {/* Header */}
           <View style={rr.header}>
-            <View style={rr.newPill}><Text style={rr.newPillTxt}>New Work Order</Text></View>
             <View style={{ flex: 1 }}>
+              <Text style={rr.newLabel}>New Work Order</Text>
               <Text style={rr.sheetTitle}>Report Repair (Photos & Video)</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={rr.closeBtn}>
@@ -395,9 +395,8 @@ const rr = StyleSheet.create({
   backdrop:          { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet:             { position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '92%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
   header:            { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
-  newPill:           { backgroundColor: '#D1FAE5', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
-  newPillTxt:        { fontSize: 11, fontWeight: '700', color: '#059669' },
-  sheetTitle:        { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  newLabel:          { fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase', marginBottom: 2 },
+  sheetTitle:        { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   closeBtn:          { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   body:              { padding: 16, paddingBottom: 32 },
   label:             { fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -561,7 +560,10 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
 
             {/* ── Status card with 4-stage visual pipeline ── */}
             <View style={wd.card}>
-              <Text style={wd.cardSectionLabel}>Work Order Stage</Text>
+              <View style={wd.stageHeaderRow}>
+                <Text style={wd.cardSectionLabel}>Work Order Stage</Text>
+                <StatusPill label={repair.priority || 'Routine'} color={priorityColor(repair.priority)} />
+              </View>
               <View style={wd.pipelineRow}>
                 {['1. Reported', '2. Fundi', '3. Fixing', '4. Done'].map((lbl, idx) => (
                   <View key={lbl} style={[wd.pipelineStep, idx <= stageIdx && wd.pipelineStepActive]}>
@@ -575,14 +577,12 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                   </View>
                 ))}
               </View>
-              <View style={wd.cardRow}>
-                <Text style={wd.cardTitle}>{repair.title}</Text>
-                <StatusPill label={repair.priority || 'Routine'} color={priorityColor(repair.priority)} />
-              </View>
+              <Text style={wd.cardTitle}>{repair.title}</Text>
               {!!repair.description && <Text style={wd.cardDesc}>{repair.description}</Text>}
-              <Text style={wd.cardFooter}>
-                Reported by {repair.reportedBy || 'Unknown'} · {repair.createdAt || fmtDate(repair.reportedAt)}
-              </Text>
+              <View style={wd.cardFooterRow}>
+                <Text style={wd.cardFooter}>Reported by {repair.reportedBy || 'Unknown'}</Text>
+                <Text style={wd.cardFooter}>{repair.createdAt || fmtDate(repair.reportedAt)}</Text>
+              </View>
             </View>
 
             {/* ── Warranty / Guarantee alert banner ── */}
@@ -861,8 +861,10 @@ const wd = StyleSheet.create({
   card:    { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   cardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   // Header card
-  cardSectionLabel: { fontSize: 11, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 },
-  cardTitle:        { fontSize: 16, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 },
+  cardSectionLabel: { fontSize: 11, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.5 },
+  cardTitle:        { fontSize: 15.5, fontWeight: '800', color: '#0F172A', marginTop: 4, marginBottom: 4, lineHeight: 22 },
+  stageHeaderRow:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  cardFooterRow:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9', marginTop: 8 },
   cardDesc:         { fontSize: 13, color: '#475569', marginBottom: 10, lineHeight: 19 },
   cardFooter:       { fontSize: 11.5, color: '#94A3B8', fontWeight: '500', marginTop: 8 },
   stepLabel:        { fontSize: 13, fontWeight: '800', color: '#0F172A', marginBottom: 4 },
@@ -1021,9 +1023,9 @@ export default function V3RepairsScreen({ navigation, route }) {
             {thumbUri ? (
               <>
                 <Image source={{ uri: thumbUri }} style={li.thumbImg} resizeMode="cover" />
-                {isVideo && (
-                  <View style={li.thumbPlay}>
-                    <MaterialIcons name="play-circle-filled" size={22} color="#FFFFFF" />
+                {videoCount > 0 && (
+                  <View style={li.videoBadge}>
+                    <MaterialIcons name="play-arrow" size={10} color="#FFFFFF" />
                   </View>
                 )}
               </>
@@ -1049,7 +1051,7 @@ export default function V3RepairsScreen({ navigation, route }) {
           </View>
         </View>
         <View style={li.cardBottom}>
-          <Text style={[li.price, !priceIsKES && li.priceNeeds]}>{priceLabel}</Text>
+          <Text style={li.price}>{priceLabel}</Text>
           <View style={{ flex: 1 }} />
           {!!vendorPhone && (
             <TouchableOpacity
@@ -1062,7 +1064,7 @@ export default function V3RepairsScreen({ navigation, route }) {
           )}
           <TouchableOpacity style={li.openJobBtn} onPress={() => setSelectedId(item.id)}>
             <Text style={li.openJobTxt}>Open Job</Text>
-            <MaterialIcons name="chevron-right" size={16} color="#059669" />
+            <MaterialIcons name="chevron-right" size={16} color="#0F172A" />
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -1115,7 +1117,7 @@ export default function V3RepairsScreen({ navigation, route }) {
         )}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tradePillScroll} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+      <View style={s.tradePillWrap}>
         <TouchableOpacity style={[s.tradePill, tradePill === 'all' && s.tradePillActive]} onPress={() => setTradePill('all')}>
           <Text style={[s.tradePillTxt, tradePill === 'all' && s.tradePillTxtActive]}>All</Text>
         </TouchableOpacity>
@@ -1125,7 +1127,7 @@ export default function V3RepairsScreen({ navigation, route }) {
             <Text style={[s.tradePillTxt, tradePill === t.key && s.tradePillTxtActive]}>{t.label}</Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
 
       <FlatList
         data={filtered}
@@ -1170,7 +1172,7 @@ const li = StyleSheet.create({
   cardRow:      { flexDirection: 'row', gap: 12, marginBottom: 12 },
   thumb:        { width: 64, height: 64, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F1F5F9' },
   thumbImg:     { width: '100%', height: '100%' },
-  thumbPlay:    { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  videoBadge:   { position: 'absolute', bottom: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
   thumbEmpty:   { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   topRow:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 },
   woNo:         { fontSize: 10.5, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.4, flex: 1, marginRight: 6 },
@@ -1183,8 +1185,8 @@ const li = StyleSheet.create({
   priceNeeds:   { color: '#F59E0B', fontSize: 11.5 },
   fundiBtn:     { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#EFF6FF', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#BFDBFE' },
   fundiBtnTxt:  { fontSize: 11.5, fontWeight: '700', color: '#1D4ED8' },
-  openJobBtn:   { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#D1FAE5', backgroundColor: '#F0FDF4' },
-  openJobTxt:   { fontSize: 11.5, fontWeight: '700', color: '#059669' },
+  openJobBtn:   { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#F1F5F9' },
+  openJobTxt:   { fontSize: 11.5, fontWeight: '700', color: '#0F172A' },
 });
 
 const s = StyleSheet.create({
@@ -1193,15 +1195,15 @@ const s = StyleSheet.create({
   addBtnTxt:     { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
   segmentWrap:   { flexDirection: 'row', backgroundColor: '#F1F5F9', margin: 16, marginBottom: 0, borderRadius: 12, padding: 3 },
   segBtn:        { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
-  segBtnActive:  { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  segTxt:        { fontSize: 12.5, fontWeight: '700', color: '#94A3B8' },
-  segTxtActive:  { color: '#0F172A' },
+  segBtnActive:  { backgroundColor: '#0F172A' },
+  segTxt:        { fontSize: 12.5, fontWeight: '700', color: '#64748B' },
+  segTxtActive:  { color: '#fff' },
   searchWrap:    { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, margin: 16, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0' },
   searchInput:   { flex: 1, paddingVertical: 10, paddingHorizontal: 8, fontSize: 14, color: '#0F172A' },
-  tradePillScroll: { marginBottom: 10 },
-  tradePill:       { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#F8FAFC' },
+  tradePillWrap:   { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 6, marginBottom: 10 },
+  tradePill:       { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 20, borderWidth: 1, borderColor: '#CBD5E1', paddingHorizontal: 12, paddingVertical: 5, backgroundColor: '#fff', height: 32 },
   tradePillActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  tradePillTxt:    { fontSize: 12.5, fontWeight: '700', color: '#475569' },
+  tradePillTxt:    { fontSize: 11.5, fontWeight: '700', color: '#475569' },
   tradePillTxtActive: { color: '#fff' },
   emptyState:    { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60, gap: 10 },
   emptyTitle:    { fontSize: 17, fontWeight: '800', color: '#0F172A' },
