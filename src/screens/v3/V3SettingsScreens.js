@@ -12,11 +12,22 @@ import {
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { MaterialIcons } from '@expo/vector-icons';
+import * as Updates from 'expo-updates';
 import { useAuth } from '../../context/AuthContext';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { fmtKES } from '../../data/v3SeedData';
 import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
 import V3TopBar from '../../components/V3TopBar';
+
+// ─── OTA build info (temp debug — remove after verification) ─────────────────
+let OTA_INFO = { updateId: null, embedded: true, channel: null };
+try {
+  OTA_INFO = {
+    updateId:  Updates.updateId   ?? null,
+    embedded:  Updates.isEmbeddedLaunch ?? true,
+    channel:   Updates.channel    ?? null,
+  };
+} catch (_) {}
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
@@ -208,6 +219,23 @@ export function V3SettingsHubScreen({ navigation }) {
           <MaterialIcons name="logout" size={18} color="#B91C1C" />
           <Text style={s.signOutTxt}>Sign Out</Text>
         </TouchableOpacity>
+
+        {/* ── OTA debug footer (temp — remove after verification) ── */}
+        <View style={s.otaFooter}>
+          <Text style={s.otaTitle}>OTA Bundle Info</Text>
+          <Text style={s.otaRow}>
+            <Text style={s.otaKey}>updateId  </Text>
+            {OTA_INFO.updateId ? OTA_INFO.updateId : '(embedded / none)'}
+          </Text>
+          <Text style={s.otaRow}>
+            <Text style={s.otaKey}>embedded  </Text>
+            {String(OTA_INFO.embedded)}
+          </Text>
+          <Text style={s.otaRow}>
+            <Text style={s.otaKey}>channel   </Text>
+            {OTA_INFO.channel ?? '(not set)'}
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -937,6 +965,12 @@ const s = StyleSheet.create({
 
   signOutBtn: { height: 46, borderRadius: 14, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   signOutTxt: { color: '#B91C1C', fontSize: 13, fontWeight: '800' },
+
+  // OTA debug footer
+  otaFooter: { marginTop: 8, padding: 12, backgroundColor: '#0F172A', borderRadius: 12, gap: 3 },
+  otaTitle:  { fontSize: 10, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 4 },
+  otaRow:    { fontSize: 10.5, color: '#CBD5E1', fontFamily: 'monospace' },
+  otaKey:    { fontWeight: '700', color: '#7DD3FC' },
 
   badgeWrap: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: '#D97706', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badgeTxt:  { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
