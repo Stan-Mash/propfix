@@ -98,7 +98,6 @@ export default function V3OverviewScreen({
         subtitle={userSubtitle}
         onMenu={onOpenMenu}
         onProfile={() => onNavigateDrawer?.('profile')}
-        onSettings={() => onNavigateDrawer?.('defaults')}
         profileInitial={initial}
         hasAlert
       />

@@ -13,7 +13,7 @@ import { StatusPill } from '../../components/V3Chrome';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
 import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
-import V3TopBar from '../../components/V3TopBar';
+import V3TopBar, { ScopePicker } from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 
@@ -23,6 +23,8 @@ export default function V3HomeScreen({ navigation }) {
   const [quickQuery, setQuickQuery] = useState('');
   const [exportsPayload, setExportsPayload] = useState(null);
   const [carouselIdx, setCarouselIdx] = useState(0);
+  const [scopePickerOpen, setScopePickerOpen] = useState(false);
+  const [activeScope, setActiveScope] = useState('all');
   const carouselRef = useRef(null);
 
   const {
@@ -79,7 +81,6 @@ export default function V3HomeScreen({ navigation }) {
           menuBadge={menuBadge}
           onMenuPress={() => setDrawerOpen(true)}
           onProfilePress={() => navigation.navigate('PersonalProfile')}
-          onSettingsPress={() => navigation.navigate('SettingsHub')}
         />
 
         <ScrollView contentContainerStyle={s.scroll}>
@@ -290,15 +291,32 @@ export default function V3HomeScreen({ navigation }) {
   const needsActionCount = pendingQuotes.length + warrantyAlerts.length + signOffRepairs.length;
   const menuBadge = needsActionCount;
 
+  const scopeScopes = [
+    { key: 'all', label: 'All properties' },
+    ...properties.map((p) => ({ key: p.id, label: p.name })),
+  ];
+  const activeScopeLabel =
+    activeScope === 'all'
+      ? 'All properties'
+      : (properties.find((p) => p.id === activeScope)?.name ?? 'All properties');
+
   return (
     <View style={s.root}>
       <V3TopBar
-        title={contacts.companyName || 'PropFix'}
-        subtitle={`${actorName} · ${role === 'landlord' ? 'Landlord' : 'Manager'}`}
+        scopeLabel={activeScopeLabel}
+        onScopePicker={() => setScopePickerOpen(true)}
         menuBadge={menuBadge}
         onMenuPress={() => setDrawerOpen(true)}
         onProfilePress={() => navigation.navigate('PersonalProfile')}
-        onSettingsPress={() => navigation.navigate('SettingsHub')}
+        onNotification={() => navigation.navigate('Activity')}
+        notifCount={needsActionCount}
+      />
+      <ScopePicker
+        visible={scopePickerOpen}
+        scopes={scopeScopes}
+        activeScope={activeScope}
+        onSelect={setActiveScope}
+        onClose={() => setScopePickerOpen(false)}
       />
 
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">

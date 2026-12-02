@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
   Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions,
@@ -57,7 +57,7 @@ function fmtDate(ts) {
   } catch { return ''; }
 }
 
-// ─── Media Grid ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ Media Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function MediaGrid({ items, onRemove, onPreview }) {
   if (!items || items.length === 0) return null;
   return (
@@ -101,7 +101,7 @@ const mg = StyleSheet.create({
   removeBtn:    { position: 'absolute', top: 5, right: 5, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
 });
 
-// ─── Lightbox ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Lightbox â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function Lightbox({ item, onClose }) {
   if (!item) return null;
   return (
@@ -118,7 +118,7 @@ function Lightbox({ item, onClose }) {
               {!!item.duration && (
                 <View style={lb.durBig}><Text style={lb.durBigTxt}>{item.duration}</Text></View>
               )}
-              <Text style={lb.videoNote}>Video preview · tap × to close</Text>
+              <Text style={lb.videoNote}>Video preview Â· tap Ã— to close</Text>
             </View>
           </View>
         ) : (
@@ -140,7 +140,7 @@ const lb = StyleSheet.create({
   videoNote:    { position: 'absolute', bottom: 14, left: 14, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
 });
 
-// ─── Media Normaliser ─────────────────────────────────────────────────────────
+// â”€â”€â”€ Media Normaliser â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function normalizeMedia(richArr, uriArr) {
   if (Array.isArray(richArr) && richArr.length > 0) {
     return richArr.map(m => ({
@@ -163,7 +163,7 @@ function normalizeMedia(richArr, uriArr) {
   return [];
 }
 
-// ─── Report Repair Sheet ──────────────────────────────────────────────────────
+// â”€â”€â”€ Report Repair Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId, prefillUnitCode }) {
   const [propId,       setPropId]       = useState(prefillPropertyId || '');
   const [unitCode,     setUnitCode]     = useState(prefillUnitCode || '');
@@ -278,7 +278,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={rr.body} keyboardShouldPersistTaps="handled">
 
-            {/* ── 1. PHOTOS & VIDEOS — at top as in Figma ── */}
+            {/* â”€â”€ 1. PHOTOS & VIDEOS â€” at top as in Figma â”€â”€ */}
             <View style={rr.mediaSection}>
               <View style={rr.mediaSectionHeader}>
                 <Text style={rr.mediaSectionTitle}>Photos & Videos ({media.length})</Text>
@@ -309,7 +309,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               </View>
             </View>
 
-            {/* ── 2. Property selector ── */}
+            {/* â”€â”€ 2. Property selector â”€â”€ */}
             <Text style={rr.label}>Property</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {properties.map(p => (
@@ -319,11 +319,11 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </ScrollView>
 
-            {/* ── 3. Unit / Area ── */}
+            {/* â”€â”€ 3. Unit / Area â”€â”€ */}
             <Text style={rr.label}>Unit / Area</Text>
             <TextInput style={rr.input} value={unitCode} onChangeText={setUnitCode} placeholder="e.g. A1, Roof, Common Area" placeholderTextColor="#94A3B8" />
 
-            {/* ── 4. Trade grid ── */}
+            {/* â”€â”€ 4. Trade grid â”€â”€ */}
             <Text style={rr.label}>Trade</Text>
             <View style={rr.tradeGrid}>
               {TRADES.map(t => (
@@ -334,7 +334,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </View>
 
-            {/* ── 5. Priority ── */}
+            {/* â”€â”€ 5. Priority â”€â”€ */}
             <Text style={rr.label}>Priority</Text>
             <View style={rr.pillRow}>
               {PRIORITIES.map(p => (
@@ -344,15 +344,15 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </View>
 
-            {/* ── 6. Issue title ── */}
+            {/* â”€â”€ 6. Issue title â”€â”€ */}
             <Text style={rr.label}>Issue Title *</Text>
             <TextInput style={rr.input} value={title} onChangeText={setTitle} placeholder="What is broken? (e.g. Leaking sink tap)" placeholderTextColor="#94A3B8" />
 
-            {/* ── 7. Description ── */}
+            {/* â”€â”€ 7. Description â”€â”€ */}
             <Text style={rr.label}>Description</Text>
             <TextInput style={[rr.input, { height: 72, textAlignVertical: 'top' }]} value={description} onChangeText={setDescription} placeholder="Short note on the issue..." placeholderTextColor="#94A3B8" multiline />
 
-            {/* ── 8. Cost bearer (hidden for caretaker) ── */}
+            {/* â”€â”€ 8. Cost bearer (hidden for caretaker) â”€â”€ */}
             {!isCaretaker && (
               <>
                 <Text style={rr.label}>Cost Bearer</Text>
@@ -366,7 +366,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               </>
             )}
 
-            {/* ── 9. Estimated cost ── */}
+            {/* â”€â”€ 9. Estimated cost â”€â”€ */}
             <Text style={rr.label}>Estimated Cost (KES)</Text>
             <TextInput
               style={rr.input}
@@ -377,7 +377,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               keyboardType="numeric"
             />
 
-            {/* ── 10. Submit ── */}
+            {/* â”€â”€ 10. Submit â”€â”€ */}
             <TouchableOpacity
               style={[rr.submitBtn, !title.trim() && rr.submitBtnDisabled]}
               onPress={handleSubmit}
@@ -415,7 +415,7 @@ const rr = StyleSheet.create({
   propPillActive:  { backgroundColor: '#0F172A', borderColor: '#0F172A' },
   propPillTxt:     { fontSize: 13, fontWeight: '600', color: '#475569' },
   propPillTxtActive: { color: '#fff' },
-  // Trade grid — compact h-9 buttons (3-col, 36px height) matching Figma
+  // Trade grid â€” compact h-9 buttons (3-col, 36px height) matching Figma
   tradeGrid:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   tradeTile:       { width: (SW - 32 - 16) / 3, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 5 },
   tradeTileActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
@@ -437,7 +437,7 @@ const rr = StyleSheet.create({
   submitTxt:         { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
 });
 
-// ─── Work Order Detail ────────────────────────────────────────────────────────
+// â”€â”€â”€ Work Order Detail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function WorkOrderDetail({ repair, onClose, navigation, ws }) {
   const [afterMedia,   setAfterMedia]   = useState(() => normalizeMedia(repair.afterMedia, repair.afterMediaUrls));
   const [lightboxItem, setLightboxItem] = useState(null);
@@ -453,7 +453,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
     q.repairId === repair.id
   );
 
-  // Vendor — prefer fields saved directly on repair, fall back to vendors directory
+  // Vendor â€” prefer fields saved directly on repair, fall back to vendors directory
   const vendor      = ws.vendors?.find(v => v.id === repair.vendorId);
   const vendorName  = repair.assignedVendor  || repair.vendorName  || vendor?.name;
   const vendorPhone = repair.assignedVendorPhone || repair.vendorPhone || vendor?.phone;
@@ -555,14 +555,13 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
         <View style={wd.root}>
           <V3TopBar
             title={repair.workOrderNo || 'Work Order'}
-            subtitle={repair.propertyName ? `${repair.propertyName} · ${repair.unitCode ? 'House ' + repair.unitCode : (repair.areaLabel || 'Common Area')}` : undefined}
+            subtitle={repair.propertyName ? `${repair.propertyName} Â· ${repair.unitCode ? 'House ' + repair.unitCode : (repair.areaLabel || 'Common Area')}` : undefined}
             showBack
             onBackPress={onClose}
-            onSettingsPress={() => navigation.navigate('SettingsHub')}
           />
           <ScrollView contentContainerStyle={wd.body}>
 
-            {/* ── Status card with 4-stage visual pipeline ── */}
+            {/* â”€â”€ Status card with 4-stage visual pipeline â”€â”€ */}
             <View style={wd.card}>
               <View style={wd.stageHeaderRow}>
                 <Text style={wd.cardSectionLabel}>Work Order Stage</Text>
@@ -589,7 +588,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
             </View>
 
-            {/* ── Warranty / Guarantee alert banner ── */}
+            {/* â”€â”€ Warranty / Guarantee alert banner â”€â”€ */}
             {!!repair.warrantyClaimAlert && (
               <View style={wd.warrantyAlert}>
                 <MaterialIcons name="warning" size={16} color="#DC2626" style={{ marginTop: 1 }} />
@@ -600,7 +599,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
             )}
 
-            {/* ── Step 1 — Problem Photos & Videos ── */}
+            {/* â”€â”€ Step 1 â€” Problem Photos & Videos â”€â”€ */}
             <View style={wd.card}>
               <View style={wd.stepLabelRow}>
                 <View>
@@ -625,7 +624,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
             </View>
 
-            {/* ── Step 2 — Assign Fundi ── */}
+            {/* â”€â”€ Step 2 â€” Assign Fundi â”€â”€ */}
             <View style={wd.card}>
               <Text style={wd.stepLabel}>2. Assigned Fundi / Technician</Text>
 
@@ -682,14 +681,14 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               )}
             </View>
 
-            {/* ── Step 3 — Quotation & Cost ── */}
+            {/* â”€â”€ Step 3 â€” Quotation & Cost â”€â”€ */}
             <View style={wd.card}>
               <View style={wd.cardRow}>
                 <Text style={wd.stepLabel}>3. Cost & Who Pays</Text>
                 <Text style={wd.costDisplay}>{fmtKES(repair.estimatedOrApprovedCost || 0)}</Text>
               </View>
 
-              {/* 3-button cost bearer selector — hidden for caretaker */}
+              {/* 3-button cost bearer selector â€” hidden for caretaker */}
               {!isCaretaker && (
                 <View style={wd.bearerRow}>
                   {BEARERS.map(opt => {
@@ -726,7 +725,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                       Quotation {linkedQuotation.refNumber || linkedQuotation.quoteNo || 'Quote'} ({linkedQuotation.status || 'pending'})
                     </Text>
                     <Text style={wd.linkedQuoteAmt}>
-                      {linkedQuotation.vendorName}{linkedQuotation.vendorName ? ' · ' : ''}{fmtKES(linkedQuotation.grandTotal || linkedQuotation.amount || 0)}
+                      {linkedQuotation.vendorName}{linkedQuotation.vendorName ? ' Â· ' : ''}{fmtKES(linkedQuotation.grandTotal || linkedQuotation.amount || 0)}
                     </Text>
                   </View>
                   <MaterialIcons name="chevron-right" size={20} color="#94A3B8" />
@@ -751,7 +750,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               )}
             </View>
 
-            {/* ── Step 4 — Completion Photos & Video ── */}
+            {/* â”€â”€ Step 4 â€” Completion Photos & Video â”€â”€ */}
             <View style={wd.card}>
               <View>
                 <Text style={wd.stepLabel}>4. Completion Photos & Video ({afterMedia.length})</Text>
@@ -786,7 +785,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                     id:    `demo_after_${Date.now()}`,
                     kind:  'photo',
                     url:   'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=700&q=80',
-                    label: 'Completed repair — after (Demo)',
+                    label: 'Completed repair â€” after (Demo)',
                   }])}
                 >
                   <MaterialIcons name="check-circle" size={16} color="#065F46" />
@@ -808,7 +807,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               )}
             </View>
 
-            {/* ── Step 5 — Site Updates / Progress Notes ── */}
+            {/* â”€â”€ Step 5 â€” Site Updates / Progress Notes â”€â”€ */}
             <View style={wd.card}>
               <Text style={wd.stepLabel}>Site Updates ({(repair.notes || []).length})</Text>
               {(repair.notes || []).map(n => (
@@ -940,7 +939,7 @@ const wd = StyleSheet.create({
   postBtnTxt:      { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
 });
 
-// ─── Main Screen ───────────────────────────────────────────────────────────────
+// â”€â”€â”€ Main Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function V3RepairsScreen({ navigation, route }) {
   const ws = useV3Workspace();
   const [drawerOpen,         setDrawerOpen]         = useState(false);
@@ -1036,7 +1035,7 @@ export default function V3RepairsScreen({ navigation, route }) {
           <View style={{ flex: 1 }}>
             <View style={li.topRow}>
               <Text style={li.woNo} numberOfLines={1}>
-                {item.workOrderNo || 'WO#---'} · {item.unitCode ? 'House ' + item.unitCode : (item.areaLabel || 'Site')}
+                {item.workOrderNo || 'WO#---'} Â· {item.unitCode ? 'House ' + item.unitCode : (item.areaLabel || 'Site')}
               </Text>
               {!!item.priority && (
                 <StatusPill label={item.priority} color={priorityColor(item.priority)} />
@@ -1044,7 +1043,7 @@ export default function V3RepairsScreen({ navigation, route }) {
             </View>
             <Text style={li.title} numberOfLines={2}>{item.title}</Text>
             <Text style={li.meta} numberOfLines={1}>
-              {item.propertyName || '—'} · {photoCount} photo{photoCount !== 1 ? 's' : ''}{videoCount > 0 ? `, ${videoCount} video` : ''}
+              {item.propertyName || 'â€”'} Â· {photoCount} photo{photoCount !== 1 ? 's' : ''}{videoCount > 0 ? `, ${videoCount} video` : ''}
             </Text>
           </View>
         </View>
@@ -1076,7 +1075,6 @@ export default function V3RepairsScreen({ navigation, route }) {
         subtitle={`${filtered.length} work order${filtered.length !== 1 ? 's' : ''}`}
         onMenuPress={() => setDrawerOpen(true)}
         menuBadge={actionCount}
-        onSettingsPress={() => navigation.navigate('SettingsHub')}
         rightAction={
           <TouchableOpacity style={s.addBtn} onPress={() => setReportSheetOpen(true)}>
             <MaterialIcons name="add" size={15} color="#FFFFFF" />

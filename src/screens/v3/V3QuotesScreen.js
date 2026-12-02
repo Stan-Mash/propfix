@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { StatusPill } from '../../components/V3Chrome';
 
-// ─── Inline Toast ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ Inline Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function Toast({ msg }) {
   if (!msg) return null;
   return (
@@ -53,13 +53,13 @@ export default function V3QuotesScreen({ route, navigation }) {
   const [qBearer, setQBearer] = useState('landlord_opex');
   const [linkedWorkOrderNo, setLinkedWorkOrderNo] = useState('');
 
-  // ── Toast helper ──────────────────────────────────────────────────────────
+  // â”€â”€ Toast helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2800);
   };
 
-  // ── onMarkSentToAccountant ────────────────────────────────────────────────
+  // â”€â”€ onMarkSentToAccountant â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const markSentToAccountant = (qid) => {
     ws.updateQuote(qid, {
       accountantStatus: 'sent_to_accountant',
@@ -67,7 +67,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     });
   };
 
-  // ── Open V3ExportsModal helper ────────────────────────────────────────────
+  // â”€â”€ Open V3ExportsModal helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const openVoucher = (q) => {
     setExportPayload({
       kind: 'accountant_voucher',
@@ -77,7 +77,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     });
   };
 
-  // ── Route param handling ──────────────────────────────────────────────────
+  // â”€â”€ Route param handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
     const params = route?.params || {};
 
@@ -104,7 +104,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     }
   }, [ws.properties]);
 
-  // ── Approve helper ────────────────────────────────────────────────────────
+  // â”€â”€ Approve helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const approve = (id) => {
     ws.updateQuote(id, {
       status: 'approved',
@@ -114,10 +114,10 @@ export default function V3QuotesScreen({ route, navigation }) {
     showToast('Quotation approved. Tap "To Accountant" to send the PDF voucher.');
   };
 
-  // ── Selected quote ────────────────────────────────────────────────────────
+  // â”€â”€ Selected quote â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const selected = ws.quotations.find((q) => q.id === selectedId);
 
-  // ── Counts ────────────────────────────────────────────────────────────────
+  // â”€â”€ Counts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const counts = {
     pending: ws.quotations.filter((q) => q.status === 'pending').length,
     approved: ws.quotations.filter((q) => q.status === 'approved').length,
@@ -126,7 +126,7 @@ export default function V3QuotesScreen({ route, navigation }) {
 
   const pendingBadge = counts.pending;
 
-  // ── Visible list ──────────────────────────────────────────────────────────
+  // â”€â”€ Visible list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const visible = ws.quotations
     .filter((q) => q.status === tab)
     .filter((q) => {
@@ -163,14 +163,13 @@ export default function V3QuotesScreen({ route, navigation }) {
         {/* W10: TopBar with refNumber, subtitle, PDF right action */}
         <V3TopBar
           title={selected.refNumber}
-          subtitle={`${selected.propertyName} · ${selected.unitOrArea}`}
+          subtitle={`${selected.propertyName} Â· ${selected.unitOrArea}`}
           showBack
           onBackPress={() => {
             setSelectedId(null);
             setRejectOpen(false);
             setRejectReason('');
           }}
-          onSettingsPress={() => navigation.navigate('SettingsHub')}
           rightAction={
             <TouchableOpacity
               style={s.btnDarkSmall}
@@ -198,7 +197,7 @@ export default function V3QuotesScreen({ route, navigation }) {
             {/* KRA eTIMS + Payment Schedule + Accountant Status badges */}
             <View style={s.pillsRow}>
               <StatusPill
-                label={selected.etimsReady ? `KRA eTIMS · ${selected.vendorKraPin}` : 'No eTIMS'}
+                label={selected.etimsReady ? `KRA eTIMS Â· ${selected.vendorKraPin}` : 'No eTIMS'}
                 tone={selected.etimsReady ? 'success' : 'warning'}
               />
               {!!selected.paymentSchedule && (
@@ -212,7 +211,7 @@ export default function V3QuotesScreen({ route, navigation }) {
             <Text style={[s.muted, { marginTop: 6 }]}>
               Fundi / Vendor:{' '}
               <Text style={{ fontWeight: '800', color: '#0F172A' }}>{selected.vendorName}</Text>
-              {' · '}{selected.vendorPaymentDetails}
+              {' Â· '}{selected.vendorPaymentDetails}
             </Text>
           </View>
 
@@ -239,7 +238,7 @@ export default function V3QuotesScreen({ route, navigation }) {
                         )}
                       </View>
                       <Text style={s.muted}>
-                        {bid.warrantyDays}-day guarantee ·{' '}
+                        {bid.warrantyDays}-day guarantee Â·{' '}
                         {bid.etimsReady ? `eTIMS (${bid.kraPin})` : 'No eTIMS'}
                       </Text>
                     </View>
@@ -278,7 +277,7 @@ export default function V3QuotesScreen({ route, navigation }) {
           <View style={s.boqWrap}>
             <View style={s.boqHeader}>
               <Text style={s.boqHeaderTxt}>
-                ITEMIZED BREAKDOWN · {selected.items.length} ITEMS
+                ITEMIZED BREAKDOWN Â· {selected.items.length} ITEMS
               </Text>
             </View>
             <View style={s.boqDivider} />
@@ -287,7 +286,7 @@ export default function V3QuotesScreen({ route, navigation }) {
                 <View style={{ flex: 1 }}>
                   <Text style={s.boqItemName}>{it.description}</Text>
                   <Text style={s.boqItemSub}>
-                    {it.qty} {it.unit} × {fmtKES(it.unitPrice)}
+                    {it.qty} {it.unit} Ã— {fmtKES(it.unitPrice)}
                   </Text>
                 </View>
                 <Text style={s.boqAmt}>{fmtKES(it.total)}</Text>
@@ -299,7 +298,7 @@ export default function V3QuotesScreen({ route, navigation }) {
             </View>
           </View>
 
-          {/* Approve / Decline (pending + landlord) — in body, 2-col */}
+          {/* Approve / Decline (pending + landlord) â€” in body, 2-col */}
           {selected.status === 'pending' && ws.role === 'landlord' && (
             <View style={s.approveRow}>
               <TouchableOpacity
@@ -378,7 +377,6 @@ export default function V3QuotesScreen({ route, navigation }) {
         subtitle="Fundi BoQs & Accountant Vouchers"
         onMenuPress={() => setDrawerOpen(true)}
         menuBadge={pendingBadge}
-        onSettingsPress={() => navigation.navigate('SettingsHub')}
         rightAction={
           <TouchableOpacity
             style={s.btnGreenSmall}
@@ -451,17 +449,17 @@ export default function V3QuotesScreen({ route, navigation }) {
             >
               {/* Ref + Amount */}
               <View style={s.rowBetween}>
-                <Text style={s.muted}>{q.refNumber} · {q.unitOrArea}</Text>
+                <Text style={s.muted}>{q.refNumber} Â· {q.unitOrArea}</Text>
                 <Text style={s.amount}>{fmtKES(q.grandTotal)}</Text>
               </View>
               {/* Title */}
               <Text style={s.cardTitle}>{q.title}</Text>
               {/* Vendor + Property */}
-              <Text style={s.muted}>{q.vendorName} · {q.propertyName}</Text>
+              <Text style={s.muted}>{q.vendorName} Â· {q.propertyName}</Text>
 
               {/* Action row */}
               <View style={s.cardActionRow}>
-                {/* W2: Quote PDF → opens V3ExportsModal */}
+                {/* W2: Quote PDF â†’ opens V3ExportsModal */}
                 <TouchableOpacity
                   style={s.graySmall}
                   onPress={(e) => {
@@ -486,7 +484,7 @@ export default function V3QuotesScreen({ route, navigation }) {
                     <Text style={s.btnGreenSmallTxt}>Approve</Text>
                   </TouchableOpacity>
                 ) : q.status === 'approved' ? (
-                  /* W4: To Accountant → V3ExportsModal */
+                  /* W4: To Accountant â†’ V3ExportsModal */
                   <TouchableOpacity
                     style={s.btnGreenSmall}
                     onPress={(e) => {
@@ -745,7 +743,7 @@ export default function V3QuotesScreen({ route, navigation }) {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Styles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F3F5F9' },
   scroll: { padding: 14, paddingBottom: 32, gap: 12 },

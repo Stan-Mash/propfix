@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -37,7 +37,7 @@ export default function LandlordDashboardV2({ navigation }) {
   }, 0);
   const budgetPct = budget > 0 ? Math.min(100, Math.round((repairSpend / budget) * 100)) : 0;
 
-  // Revenue metrics — actual logged payments vs expected rent this month
+  // Revenue metrics â€” actual logged payments vs expected rent this month
   const { totalBilled, totalCollected, collectionPct } = useMemo(() => {
     let billed = 0, collected = 0;
     properties.forEach(p => {
@@ -70,9 +70,8 @@ export default function LandlordDashboardV2({ navigation }) {
     <View style={s.root}>
       <V3TopBar
         title="Dashboard"
-        subtitle={`${userName} · Landlord`}
+        subtitle={`${userName} Â· Landlord`}
         onMenuPress={() => setDrawerOpen(true)}
-        onSettingsPress={() => navigation.navigate('SettingsHub')}
         onProfilePress={() => navigation.navigate('PersonalProfile')}
       />
 
@@ -82,7 +81,7 @@ export default function LandlordDashboardV2({ navigation }) {
         <View style={s.glassCard}>
           <View style={s.glassTop}>
             <View style={{ flex: 1 }}>
-              <Text style={s.glassLabel}>{MONTH_SHORT.toUpperCase()} {YEAR} · RENT COLLECTED</Text>
+              <Text style={s.glassLabel}>{MONTH_SHORT.toUpperCase()} {YEAR} Â· RENT COLLECTED</Text>
               <Text style={s.glassBig}>{fmtKES(totalCollected)}</Text>
               <Text style={s.glassSub}>of {fmtKES(totalBilled)} billed this month</Text>
             </View>

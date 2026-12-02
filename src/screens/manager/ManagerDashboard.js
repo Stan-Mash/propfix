@@ -52,7 +52,6 @@ export default function ManagerDashboard({ navigation }) {
         title="Dashboard"
         subtitle={userProfile?.name || 'Property Manager'}
         onMenuPress={() => setDrawerOpen(true)}
-        onSettingsPress={() => navigation.navigate('SettingsHub')}
         onProfilePress={() => navigation.navigate('PersonalProfile')}
       />
 

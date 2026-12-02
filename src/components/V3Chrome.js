@@ -4,12 +4,14 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, tabularNums } from '../theme';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const DRAWER_W = Math.min(SCREEN_W * 0.84, 308);
 
 // ─── V3 TOP BAR ──────────────────────────────────────────────────────────────
-export function V3TopBar({ title, subtitle, onMenu, onBack, onSettings, onProfile, profileInitial, right, hasAlert }) {
+// Settings gear removed in V4; onSettings accepted but unused for back-compat.
+export function V3TopBar({ title, subtitle, onMenu, onBack, onProfile, profileInitial, right, hasAlert }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[s.topBar, { paddingTop: insets.top + 10 }]}>
@@ -31,17 +33,9 @@ export function V3TopBar({ title, subtitle, onMenu, onBack, onSettings, onProfil
         </View>
         {right && <View style={s.topBarRight}>{right}</View>}
         {onProfile && !right && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TouchableOpacity style={s.avatarCircle} onPress={onProfile} hitSlop={8}>
-              <Text style={s.avatarText}>{profileInitial || 'S'}</Text>
-            </TouchableOpacity>
-            {onSettings && (
-              <TouchableOpacity style={s.iconBtn} onPress={onSettings} hitSlop={8}>
-                <Feather name="settings" size={17} color="#475569" />
-                {hasAlert && <View style={s.alertDot} />}
-              </TouchableOpacity>
-            )}
-          </View>
+          <TouchableOpacity style={s.avatarCircle} onPress={onProfile} hitSlop={8}>
+            <Text style={s.avatarText}>{profileInitial || 'S'}</Text>
+          </TouchableOpacity>
         )}
       </View>
     </View>
@@ -72,10 +66,10 @@ export function V3BottomBar({ activeTab, onTabPress, badges = {} }) {
           >
             {active && <View style={s.tabActiveLine} />}
             <View style={{ position: 'relative' }}>
-              <Feather name={tab.icon} size={20} color={active ? '#059669' : '#94A3B8'} />
+              <Feather name={tab.icon} size={20} color={active ? colors.emerald : '#94A3B8'} />
               {badges[tab.key] > 0 && (
                 <View style={s.badge}>
-                  <Text style={s.badgeText}>{badges[tab.key] > 9 ? '9+' : badges[tab.key]}</Text>
+                  <Text style={[s.badgeText, tabularNums]}>{badges[tab.key] > 9 ? '9+' : badges[tab.key]}</Text>
                 </View>
               )}
             </View>
@@ -155,7 +149,7 @@ export function V3SideDrawer({ visible, onClose, activeScreen, onNavigate, onSig
                   activeOpacity={0.7}
                 >
                   <View style={[s.drawerItemIcon, activeScreen === item.key && s.drawerItemIconActive]}>
-                    <Feather name={item.icon} size={15} color={activeScreen === item.key ? '#059669' : '#475569'} />
+                    <Feather name={item.icon} size={15} color={activeScreen === item.key ? colors.emerald : '#475569'} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[s.drawerItemText, activeScreen === item.key && s.drawerItemTextActive]}>
@@ -311,7 +305,7 @@ const s = StyleSheet.create({
   tabItemActive: { backgroundColor: 'rgba(15,23,42,0.05)' },
   tabActiveLine: {
     position: 'absolute', top: 0, left: 10, right: 10,
-    height: 2.5, borderRadius: 99, backgroundColor: '#059669',
+    height: 2.5, borderRadius: 99, backgroundColor: colors.emerald,
   },
   tabLabel: { fontSize: 10, fontWeight: '500', color: '#94A3B8' },
   tabLabelActive: { fontWeight: '800', color: '#0F172A' },
@@ -344,7 +338,7 @@ const s = StyleSheet.create({
   drawerName: { fontSize: 14, fontWeight: '700', color: '#fff' },
   drawerEmail: { fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 1 },
   drawerRoleLabel: { fontSize: 11, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
-  drawerEditLink: { color: '#34D399' },
+  drawerEditLink: { color: colors.emerald },
   drawerSection: { paddingHorizontal: 10, marginTop: 10 },
   drawerSectionTitle: {
     fontSize: 10, fontWeight: '800', color: '#94A3B8',
@@ -364,7 +358,7 @@ const s = StyleSheet.create({
   },
   drawerItemIconActive: { backgroundColor: '#ECFDF5' },
   drawerItemText: { fontSize: 13.5, fontWeight: '700', color: '#0F172A' },
-  drawerItemTextActive: { color: '#059669' },
+  drawerItemTextActive: { color: colors.emerald },
   drawerItemSub: { fontSize: 11, color: '#64748B', marginTop: 1 },
   drawerBadge: {
     minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
