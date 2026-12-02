@@ -42,3 +42,4 @@ yarn-error.*
 
 # Figma reference files (source of truth, never commit)
 _figma_v3_ref/
+_figma_v4_ref/
