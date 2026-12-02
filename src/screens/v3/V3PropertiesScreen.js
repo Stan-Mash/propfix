@@ -210,7 +210,7 @@ export default function V3PropertiesScreen({ navigation }) {
       <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
         <V3TopBar
           title={selectedProp.name}
-          subtitle={`Officer: ${selectedProp.fieldOfficerName || 'â€"'} Â· Paybill ${selectedProp.collectionPaybill || 'â€"'}`}
+          subtitle={`Officer: ${selectedProp.fieldOfficerName || '—'} · Paybill ${selectedProp.collectionPaybill || '—'}`}
           showBack
           onBackPress={() => { setSelectedPropId(null); setPropSubTab('houses'); setHouseSearch(''); }}
           rightAction={
@@ -249,10 +249,10 @@ export default function V3PropertiesScreen({ navigation }) {
               <View style={{ position: 'absolute', bottom: 10, left: 14, right: 14, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <View style={{ flex: 1, marginRight: 8 }}>
                   <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#34D399', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                    Field Officer: {selectedProp.fieldOfficerName || 'â€"'}
+                    Field Officer: {selectedProp.fieldOfficerName || '—'}
                   </Text>
                   <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF', marginTop: 1 }} numberOfLines={1}>
-                    {selectedProp.managingAgentName || 'â€"'}
+                    {selectedProp.managingAgentName || '—'}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -279,7 +279,7 @@ export default function V3PropertiesScreen({ navigation }) {
               <Text style={{ fontSize: 11.5, color: '#475569', flex: 1 }}>
                 Main Meter + Tanker:{' '}
                 <Text style={{ fontWeight: '700', color: '#0F172A' }}>{totalSupply} units</Text>
-                {' Â· '}Houses:{' '}
+                {' · '}Houses:{' '}
                 <Text style={{ fontWeight: '700', color: '#059669' }}>{subSum} units</Text>
               </Text>
               <TouchableOpacity
@@ -337,9 +337,9 @@ export default function V3PropertiesScreen({ navigation }) {
                           <StatusPill label={evLabel} tone={evTone} />
                           <Text style={{ fontSize: 11, fontWeight: '700', color: '#64748B' }}>House {ev.unitCode}</Text>
                         </View>
-                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>{ev.tenantName} Â· {ev.propertyName}</Text>
+                        <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>{ev.tenantName} · {ev.propertyName}</Text>
                         <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                          Effective: <Text style={{ fontWeight: '700' }}>{ev.effectiveDate}</Text> Â· Meter:{' '}
+                          Effective: <Text style={{ fontWeight: '700' }}>{ev.effectiveDate}</Text> · Meter:{' '}
                           <Text style={{ fontWeight: '700' }}>{ev.waterReadingUnits} units</Text>
                         </Text>
                         {ev.notes ? <Text style={{ fontSize: 11, color: '#475569', marginTop: 4 }}>{ev.notes}</Text> : null}
@@ -372,7 +372,7 @@ export default function V3PropertiesScreen({ navigation }) {
                   <View>
                     <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>November 2026 (Current Cycle)</Text>
                     <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                      Water: <Text style={{ fontWeight: '700' }}>{subSum} units</Text> Â· {allPropUnits.filter((u) => u.occupancy !== 'vacant').length} occupied houses
+                      Water: <Text style={{ fontWeight: '700' }}>{subSum} units</Text> · {allPropUnits.filter((u) => u.occupancy !== 'vacant').length} occupied houses
                     </Text>
                   </View>
                   <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#059669' }}>
@@ -406,7 +406,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <View>
                         <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>{run.period}</Text>
-                        <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Saved {run.savedAt} Â· Sent to {run.fieldOfficerName}</Text>
+                        <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Saved {run.savedAt} · Sent to {run.fieldOfficerName}</Text>
                       </View>
                       <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#0F172A' }}>{fmtKES(totalKes)}</Text>
                     </View>
@@ -491,7 +491,7 @@ export default function V3PropertiesScreen({ navigation }) {
                             <StatusPill label={occLabel} tone={occTone} />
                           </View>
                           <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
-                            {u.tierName} Â· {u.floorLabel || 'Main Wing'} Â· Tap for history â†&apos;
+                            {u.tierName} · {u.floorLabel || 'Main Wing'} · Tap for history →
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
@@ -584,7 +584,7 @@ export default function V3PropertiesScreen({ navigation }) {
                   <View>
                     <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase' }}>House Charges</Text>
                     <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>
-                      House {billablesUnit.unitCode} Â· {billablesUnit.tierName}
+                      House {billablesUnit.unitCode} · {billablesUnit.tierName}
                     </Text>
                   </View>
                   <TouchableOpacity onPress={() => setBillablesUnitId(null)} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }}>
@@ -1413,7 +1413,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
                       <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>{t.name}</Text>
                         <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                          {t.count} houses Â· {fmtKES(t.baseRentRef || 0)}/mo
+                          {t.count} houses · {fmtKES(t.baseRentRef || 0)}/mo
                         </Text>
                       </View>
                       {/* Count stepper */}
@@ -1497,13 +1497,13 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
                   {[
                     ['Building', name || 'Lavington Gardens Apartments'],
                     ['Code', prefix || 'LVP'],
-                    ['Location', location || 'â€"'],
-                    ['Field Officer', officerName || 'â€"'],
-                    ['Paybill', paybill || 'â€"'],
+                    ['Location', location || '—'],
+                    ['Field Officer', officerName || '—'],
+                    ['Paybill', paybill || '—'],
                     ['Water Rate', `KES ${waterRate}/unit`],
                     ['Total Houses', `${totalUnits}`],
-                    ['Manager', managerName || 'â€"'],
-                    ['Caretaker', caretakerName || 'â€"'],
+                    ['Manager', managerName || '—'],
+                    ['Caretaker', caretakerName || '—'],
                   ].map(([lbl, val]) => (
                     <View key={lbl} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
                       <Text style={{ fontSize: 13, color: '#64748B' }}>{lbl}</Text>

@@ -101,7 +101,7 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
       <strong>House ${unit.unitCode} (${unit.tierName})</strong> · Tenant: <strong>${
     unit.tenantName || 'Tenant'
   }</strong><br/>
-      Water Meter: Prev <strong>${unit.waterPrev}</strong> -> Now <strong>${
+      Water Meter: Prev <strong>${unit.waterPrev}</strong> → Now <strong>${
     unit.waterCurr
   }</strong> = <strong>${b.waterUsed} units</strong> @ KES ${b.waterRate}/unit
       · <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:${unit.meterPhotoVerified ? '#D1FAE5' : '#FEF3C7'};color:${unit.meterPhotoVerified ? '#065F46' : '#92400E'};font-weight:700;">${unit.meterPhotoVerified ? 'Meter Photo Checked' : 'Recorded on Site'}</span>
@@ -199,7 +199,7 @@ export async function shareSavedUnitBillPdf(run, bill) {
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:32px;">
     <h1 style="margin:0;">${run.propertyName} · ${run.period}</h1>
     <p style="color:#475569;">House ${bill.unitCode} (${bill.tierName}) · Tenant: <strong>${bill.tenantName}</strong> · Account: <strong>${bill.accountCode}</strong></p>
-    <p>Water: Prev ${bill.waterPrev} -> Now ${bill.waterCurr} = <strong>${bill.waterUsed} units</strong> @ KES ${bill.waterRate}</p>
+    <p>Water: Prev ${bill.waterPrev} → Now ${bill.waterCurr} = <strong>${bill.waterUsed} units</strong> @ KES ${bill.waterRate}</p>
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
       <tr><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;">Water Charge</td><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;">${fmtKES(
         bill.waterCharge
@@ -524,7 +524,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
         `<tr>
           <td style="padding:6px;border-bottom:1px solid #E2E8F0;font-weight:700;">${u.unitCode}</td>
           <td style="padding:6px;border-bottom:1px solid #E2E8F0;">${u.tenantName || 'Vacant'}</td>
-          <td style="padding:6px;border-bottom:1px solid #E2E8F0;text-align:right;">${u.waterPrev}->${u.waterCurr} (${b.waterUsed}u)</td>
+          <td style="padding:6px;border-bottom:1px solid #E2E8F0;text-align:right;">${u.waterPrev}→${u.waterCurr} (${b.waterUsed}u)</td>
           <td style="padding:6px;border-bottom:1px solid #E2E8F0;text-align:right;">${b.waterCharge.toLocaleString()}</td>
           <td style="padding:6px;border-bottom:1px solid #E2E8F0;text-align:right;">${(
             b.fixedBillablesTotal +

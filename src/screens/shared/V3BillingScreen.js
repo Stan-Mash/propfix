@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { V3TopBar, StatusPill, fmtKES } from '../../components/V3Chrome';
+import V3SideDrawer from '../../components/V3SideDrawer';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling } from '../../data/v3SeedData';
 import { shareFieldOfficerHandoffPdf } from '../../utils/v3Exports';
@@ -180,8 +181,8 @@ function BillThread({ prop, units, amount, month, handoffStatus, onBack }) {
             <Text style={s.composerActionText}>Take Photo</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.composerActionBtn}>
-            <Feather name="mic" size={15} color="#52606D" />
-            <Text style={s.composerActionText}>Record Voice</Text>
+            <Feather name="video" size={15} color="#52606D" />
+            <Text style={s.composerActionText}>Record Video</Text>
           </TouchableOpacity>
           <Text style={s.composerMentionHint}>Record-attached</Text>
         </View>
@@ -191,7 +192,7 @@ function BillThread({ prop, units, amount, month, handoffStatus, onBack }) {
 }
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
-export default function V3BillingScreen({ role, profile, onOpenMenu }) {
+export default function V3BillingScreen({ navigation }) {
   const ws = useV3Workspace();
   const properties = useMemo(() => ws?.properties || [], [ws?.properties]);
   const allUnits = useMemo(() => ws?.units || ws?.allUnits || [], [ws?.units, ws?.allUnits]);
@@ -202,6 +203,7 @@ export default function V3BillingScreen({ role, profile, onOpenMenu }) {
   const [query, setQuery] = useState('');
   const [threadPropId, setThreadPropId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const month = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
 
@@ -295,7 +297,7 @@ export default function V3BillingScreen({ role, profile, onOpenMenu }) {
       <V3TopBar
         title="Bill handoffs"
         subtitle={`${month} · ${properties.length} properties`}
-        onMenu={onOpenMenu}
+        onMenu={() => setDrawerOpen(true)}
         right={
           <TouchableOpacity
             style={s.exportBtn}
@@ -480,6 +482,8 @@ export default function V3BillingScreen({ role, profile, onOpenMenu }) {
           </View>
         )}
       </ScrollView>
+
+      <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
     </View>
   );
 }

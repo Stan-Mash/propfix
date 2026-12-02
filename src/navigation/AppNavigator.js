@@ -22,7 +22,7 @@ import PersonalProfileScreen from '../screens/shared/PersonalProfileScreen';
 import V3HomeScreen from '../screens/v3/V3HomeScreen';
 import V3RepairsScreen from '../screens/v3/V3RepairsScreen';
 import V3QuotesScreen from '../screens/v3/V3QuotesScreen';
-import V3BillingScreen from '../screens/v3/V3BillingScreen';
+import V3BillingScreen from '../screens/shared/V3BillingScreen';
 import V3PropertiesScreen from '../screens/v3/V3PropertiesScreen';
 import V3TenantOverviewScreen from '../screens/v3/V3TenantOverviewScreen';
 import V3FieldOfficerPackScreen from '../screens/v3/V3FieldOfficerPackScreen';

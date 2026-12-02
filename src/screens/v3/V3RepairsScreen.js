@@ -24,6 +24,17 @@ const TRADES = [
   { key: 'Mechanical', label: 'Mechanical', icon: 'settings' },
 ];
 
+const TRADE_QUICK_PICKS = {
+  Plumbing:    ['Leaking tap', 'Blocked drain', 'Burst pipe', 'No hot water', 'Toilet flush broken'],
+  Electrical:  ['Power outage', 'Faulty socket', 'Broken switch', 'No lighting', 'Circuit trip'],
+  Masonry:     ['Cracked wall', 'Broken tiles', 'Leaking roof', 'Door frame damage', 'Floor crack'],
+  Carpentry:   ['Broken door', 'Damaged cabinet', 'Broken window frame', 'Missing lock', 'Broken shelf'],
+  Painting:    ['Paint peeling', 'Wall staining', 'Damp patches', 'Mould on wall', 'Fading paint'],
+  Mechanical:  ['Gate not working', 'Pump failure', 'Boiler fault', 'Generator issue', 'Lift fault'],
+};
+
+const COMMON_UNIT_AREAS = ['Roof', 'Common Area', 'Parking', 'Corridor', 'Staircase', 'Garden'];
+
 const PRIORITIES = ['Routine', 'Urgent', 'Emergency'];
 const BEARERS = [
   { key: 'landlord_opex',  label: 'Landlord' },
@@ -119,7 +130,7 @@ function Lightbox({ item, onClose }) {
               {!!item.duration && (
                 <View style={lb.durBig}><Text style={lb.durBigTxt}>{item.duration}</Text></View>
               )}
-              <Text style={lb.videoNote}>Video preview Â· tap Ã— to close</Text>
+              <Text style={lb.videoNote}>Video preview · tap × to close</Text>
             </View>
           </View>
         ) : (
@@ -200,9 +211,9 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
       const cp = await ImagePicker.requestCameraPermissionsAsync();
       if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access.'); return; }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 });
-    } else if (mode === 'voice') {
+    } else if (mode === 'video-camera') {
       const cp = await ImagePicker.requestCameraPermissionsAsync();
-      if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access to record voice.'); return; }
+      if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access to record video.'); return; }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Videos, quality: 0.8, videoMaxDuration: 120 });
     } else if (mode === 'video') {
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Videos, quality: 0.8 });
@@ -298,9 +309,9 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
                   <MaterialIcons name="camera-alt" size={18} color="#0D6E4F" />
                   <Text style={rr.mediaBtnTxt}>Take Photo</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('voice')}>
-                  <MaterialIcons name="mic" size={18} color="#0D6E4F" />
-                  <Text style={rr.mediaBtnTxt}>Record Voice</Text>
+                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('video-camera')}>
+                  <MaterialIcons name="videocam" size={18} color="#0D6E4F" />
+                  <Text style={rr.mediaBtnTxt}>Record Video</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('photo')}>
                   <MaterialIcons name="photo-library" size={18} color="#64748B" />
@@ -322,6 +333,22 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
             {/* â"€â"€ 3. Unit / Area â"€â"€ */}
             <Text style={rr.label}>Unit / Area</Text>
             <TextInput style={rr.input} value={unitCode} onChangeText={setUnitCode} placeholder="e.g. A1, Roof, Common Area" placeholderTextColor="#94A3B8" />
+            {(() => {
+              const propUnits = propId
+                ? (ws.units || []).filter(u => u.propertyId === propId).map(u => u.unitCode).filter(Boolean)
+                : [];
+              const chips = [...new Set([...propUnits, ...COMMON_UNIT_AREAS])];
+              if (!chips.length) return null;
+              return (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={rr.quickChipsScroll} contentContainerStyle={rr.quickChipsRow}>
+                  {chips.map(c => (
+                    <TouchableOpacity key={c} style={[rr.quickChip, unitCode === c && rr.quickChipActive]} onPress={() => setUnitCode(c)} activeOpacity={0.7}>
+                      <Text style={[rr.quickChipTxt, unitCode === c && rr.quickChipTxtActive]}>{c}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              );
+            })()}
 
             {/* â"€â"€ 4. Trade grid â"€â"€ */}
             <Text style={rr.label}>Trade</Text>
@@ -346,6 +373,19 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 
             {/* â"€â"€ 6. Issue title â"€â"€ */}
             <Text style={rr.label}>Issue Title *</Text>
+            {(() => {
+              const picks = trade ? (TRADE_QUICK_PICKS[trade] || []) : [];
+              if (!picks.length) return null;
+              return (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={rr.quickChipsScroll} contentContainerStyle={rr.quickChipsRow}>
+                  {picks.map(p => (
+                    <TouchableOpacity key={p} style={[rr.quickChip, title === p && rr.quickChipActive]} onPress={() => setTitle(p)} activeOpacity={0.7}>
+                      <Text style={[rr.quickChipTxt, title === p && rr.quickChipTxtActive]}>{p}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              );
+            })()}
             <TextInput style={rr.input} value={title} onChangeText={setTitle} placeholder="What is broken? (e.g. Leaking sink tap)" placeholderTextColor="#94A3B8" />
 
             {/* â"€â"€ 7. Description â"€â"€ */}
@@ -435,6 +475,13 @@ const rr = StyleSheet.create({
   submitBtn:         { backgroundColor: '#0D6E4F', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
   submitBtnDisabled: { backgroundColor: '#94A3B8' },
   submitTxt:         { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  // Quick-pick chips (unit picker + issue title)
+  quickChipsScroll:  { marginBottom: 10, marginTop: -6 },
+  quickChipsRow:     { flexDirection: 'row', gap: 6, paddingHorizontal: 0 },
+  quickChip:         { borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#F8FAFC' },
+  quickChipActive:   { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
+  quickChipTxt:      { fontSize: 12, fontWeight: '600', color: '#475569' },
+  quickChipTxtActive: { color: '#FFFFFF' },
 });
 
 // â"€â"€â"€ Work Order Detail â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
@@ -556,7 +603,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
         <View style={wd.root}>
           <V3TopBar
             title={repair.workOrderNo || 'Work Order'}
-            subtitle={repair.propertyName ? `${repair.propertyName} Â· ${repair.unitCode ? 'House ' + repair.unitCode : (repair.areaLabel || 'Common Area')}` : undefined}
+            subtitle={repair.propertyName ? `${repair.propertyName} · ${repair.unitCode ? 'House ' + repair.unitCode : (repair.areaLabel || 'Common Area')}` : undefined}
             showBack
             onBackPress={onClose}
           />
@@ -726,7 +773,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                       Quotation {linkedQuotation.refNumber || linkedQuotation.quoteNo || 'Quote'} ({linkedQuotation.status || 'pending'})
                     </Text>
                     <Text style={wd.linkedQuoteAmt}>
-                      {linkedQuotation.vendorName}{linkedQuotation.vendorName ? ' Â· ' : ''}{fmtKES(linkedQuotation.grandTotal || linkedQuotation.amount || 0)}
+                      {linkedQuotation.vendorName}{linkedQuotation.vendorName ? ' · ' : ''}{fmtKES(linkedQuotation.grandTotal || linkedQuotation.amount || 0)}
                     </Text>
                   </View>
                   <MaterialIcons name="chevron-right" size={20} color="#94A3B8" />
@@ -786,7 +833,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                     id:    `demo_after_${Date.now()}`,
                     kind:  'photo',
                     url:   'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=700&q=80',
-                    label: 'Completed repair â€" after (Demo)',
+                    label: 'Completed repair — after (Demo)',
                   }])}
                 >
                   <MaterialIcons name="check-circle" size={16} color="#065F46" />
@@ -879,13 +926,13 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                     if (!r.canceled && r.assets?.[0]) {
                       const uri = r.assets[0].uri;
                       ws.updateRepair(repair.id, {
-                        notes: [...(repair.notes || []), { id: `nt_${Date.now()}`, author: ws.actorName || 'Manager', text: 'Voice/video update', time: 'Just now', mediaUri: uri }],
+                        notes: [...(repair.notes || []), { id: `nt_${Date.now()}`, author: ws.actorName || 'Manager', text: 'Video update', time: 'Just now', mediaUri: uri }],
                       });
                     }
                   }}
                 >
-                  <MaterialIcons name="mic" size={15} color="#0D6E4F" />
-                  <Text style={wd.threadMediaBtnTxt}>Record Voice</Text>
+                  <MaterialIcons name="videocam" size={15} color="#0D6E4F" />
+                  <Text style={wd.threadMediaBtnTxt}>Record Video</Text>
                 </TouchableOpacity>
               </View>
 

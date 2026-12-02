@@ -85,7 +85,7 @@ export default function CaretakerDashboard({ navigation }) {
       photoUri: qPhoto.uri, recommended: false,
     });
     setQuoteTicket(null);
-    setFlash(`Quote saved for ${unitLabel(t)} Â· ${t.title || t.category}. Sent to the manager for review.`);
+    setFlash(`Quote saved for ${unitLabel(t)} · ${t.title || t.category}. Sent to the manager for review.`);
     await logAudit({ userId: userProfile?.uid, role: userProfile?.role, action: 'ADD_QUOTATION', entityId: t.id, data: { total: qTotal } });
   };
 
@@ -104,7 +104,7 @@ export default function CaretakerDashboard({ navigation }) {
     <View style={s.root}>
       <V3TopBar
         title="My Site"
-        subtitle={`${site.name} Â· ${userProfile?.name || 'Caretaker'}`}
+        subtitle={`${site.name} · ${userProfile?.name || 'Caretaker'}`}
         onMenuPress={() => setDrawerOpen(true)}
         onProfilePress={() => navigation.navigate('PersonalProfile')}
       />
@@ -119,7 +119,7 @@ export default function CaretakerDashboard({ navigation }) {
           <MaterialIcons name="add-a-photo" size={24} color="#fff" />
           <View style={{ flex: 1 }}>
             <Text style={s.reportTxt}>Report New Damage</Text>
-            <Text style={s.reportSub}>Photo / Video Â· {site.name}</Text>
+            <Text style={s.reportSub}>Photo / Video · {site.name}</Text>
           </View>
           <MaterialIcons name="chevron-right" size={24} color="rgba(255,255,255,0.8)" />
         </TouchableOpacity>
@@ -150,7 +150,7 @@ export default function CaretakerDashboard({ navigation }) {
           return (
             <View key={t.id} style={s.task}>
               <TaskChip icon="request-quote" label="Upload Quote" color={accent.info} />
-              <Text style={s.taskTitle}>{unitLabel(t)} Â· {t.title || t.category}</Text>
+              <Text style={s.taskTitle}>{unitLabel(t)} · {t.title || t.category}</Text>
               <View style={s.statusRow}>
                 <MaterialIcons name="info" size={16} color={colors.warningMid} />
                 <Text style={s.statusTxt}>Needs {ORDINAL[have] || 'another'} Local Quote</Text>
@@ -172,9 +172,9 @@ export default function CaretakerDashboard({ navigation }) {
           return (
             <View key={t.id} style={s.task}>
               <TaskChip icon="handyman" label="Mark Work Done" color={colors.successMid} />
-              <Text style={s.taskTitle}>{unitLabel(t)} Â· {t.title || t.category}</Text>
+              <Text style={s.taskTitle}>{unitLabel(t)} · {t.title || t.category}</Text>
               <Text style={s.taskLine}>
-                Assigned: {rname}{rid ? ` (#${rid})` : ''}{t.expectedCompletion ? ` Â· Due: ${fmtDay(t.expectedCompletion, false)}` : ''}
+                Assigned: {rname}{rid ? ` (#${rid})` : ''}{t.expectedCompletion ? ` · Due: ${fmtDay(t.expectedCompletion, false)}` : ''}
               </Text>
               <TouchableOpacity style={[s.taskBtn, { backgroundColor: colors.successMid }]} onPress={() => openDone(t)} activeOpacity={0.85}>
                 <MaterialIcons name="photo-camera" size={20} color="#fff" />
@@ -188,7 +188,7 @@ export default function CaretakerDashboard({ navigation }) {
         {moveOutTasks.map(u => (
           <View key={u.id} style={s.task}>
             <TaskChip icon="assignment" label="Move-Out Inspection" color={colors.warningMid} />
-            <Text style={s.taskTitle}>Unit {u.unit} Â· {u.tenant || 'Tenant'} (Vacating)</Text>
+            <Text style={s.taskTitle}>Unit {u.unit} · {u.tenant || 'Tenant'} (Vacating)</Text>
             <Text style={s.taskLine}>Check the unit and record any damage before the deposit is refunded.</Text>
             <TouchableOpacity style={[s.taskBtn, { backgroundColor: colors.warningMid }]} onPress={() => navigation.navigate('MoveOutInspection', { propertyId: site.id, unitId: u.unit })} activeOpacity={0.85}>
               <MaterialIcons name="assignment" size={20} color="#fff" />
@@ -213,7 +213,7 @@ export default function CaretakerDashboard({ navigation }) {
         {quoteTicket && (
           <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
             <Text style={s.sheetTitle}>Attach Quote</Text>
-            <Text style={s.sheetSub}>{unitLabel(quoteTicket)} Â· {quoteTicket.title || quoteTicket.category}</Text>
+            <Text style={s.sheetSub}>{unitLabel(quoteTicket)} · {quoteTicket.title || quoteTicket.category}</Text>
 
             <PhotoPicker label="Take Photo of Written Quote" variant="button" value={qPhoto} onChange={(p) => { setQPhoto(p); setQError(''); }} propertyName={site.name} unitLabel={unitLabel(quoteTicket)} />
 
@@ -247,7 +247,7 @@ export default function CaretakerDashboard({ navigation }) {
         {doneTicket && (
           <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
             <Text style={s.sheetTitle}>Mark Work Done</Text>
-            <Text style={s.sheetSub}>{unitLabel(doneTicket)} Â· {doneTicket.title || doneTicket.category}</Text>
+            <Text style={s.sheetSub}>{unitLabel(doneTicket)} · {doneTicket.title || doneTicket.category}</Text>
 
             <PhotoPicker label="Take 'After' Photo" variant="button" value={afterPhoto} onChange={setAfterPhoto} propertyName={site.name} unitLabel={unitLabel(doneTicket)} />
             <Text style={s.taskLine}>The photo goes to the manager, who signs off the repair before the contractor is paid.</Text>

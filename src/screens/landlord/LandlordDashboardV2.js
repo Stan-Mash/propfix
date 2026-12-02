@@ -70,7 +70,7 @@ export default function LandlordDashboardV2({ navigation }) {
     <View style={s.root}>
       <V3TopBar
         title="Dashboard"
-        subtitle={`${userName} Â· Landlord`}
+        subtitle={`${userName} · Landlord`}
         onMenuPress={() => setDrawerOpen(true)}
         onProfilePress={() => navigation.navigate('PersonalProfile')}
       />
@@ -81,7 +81,7 @@ export default function LandlordDashboardV2({ navigation }) {
         <View style={s.glassCard}>
           <View style={s.glassTop}>
             <View style={{ flex: 1 }}>
-              <Text style={s.glassLabel}>{MONTH_SHORT.toUpperCase()} {YEAR} Â· RENT COLLECTED</Text>
+              <Text style={s.glassLabel}>{MONTH_SHORT.toUpperCase()} {YEAR} · RENT COLLECTED</Text>
               <Text style={s.glassBig}>{fmtKES(totalCollected)}</Text>
               <Text style={s.glassSub}>of {fmtKES(totalBilled)} billed this month</Text>
             </View>
