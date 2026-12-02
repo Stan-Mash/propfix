@@ -11,8 +11,9 @@ import { fmtKES } from '../../data/v3SeedData';
 import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
 import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
+import { tabularNums } from '../../theme';
 
-const { width: SW } = Dimensions.get('window');
+const { width: SW, height: SH } = Dimensions.get('window');
 
 const TRADES = [
   { key: 'Plumbing',   label: 'Plumbing',   icon: 'opacity' },
@@ -57,7 +58,7 @@ function fmtDate(ts) {
   } catch { return ''; }
 }
 
-// â”€â”€â”€ Media Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Media Grid â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 function MediaGrid({ items, onRemove, onPreview }) {
   if (!items || items.length === 0) return null;
   return (
@@ -101,7 +102,7 @@ const mg = StyleSheet.create({
   removeBtn:    { position: 'absolute', top: 5, right: 5, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
 });
 
-// â”€â”€â”€ Lightbox â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Lightbox â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 function Lightbox({ item, onClose }) {
   if (!item) return null;
   return (
@@ -140,7 +141,7 @@ const lb = StyleSheet.create({
   videoNote:    { position: 'absolute', bottom: 14, left: 14, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
 });
 
-// â”€â”€â”€ Media Normaliser â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Media Normaliser â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 function normalizeMedia(richArr, uriArr) {
   if (Array.isArray(richArr) && richArr.length > 0) {
     return richArr.map(m => ({
@@ -163,7 +164,7 @@ function normalizeMedia(richArr, uriArr) {
   return [];
 }
 
-// â”€â”€â”€ Report Repair Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Report Repair Sheet â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId, prefillUnitCode }) {
   const [propId,       setPropId]       = useState(prefillPropertyId || '');
   const [unitCode,     setUnitCode]     = useState(prefillUnitCode || '');
@@ -199,6 +200,10 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
       const cp = await ImagePicker.requestCameraPermissionsAsync();
       if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access.'); return; }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 });
+    } else if (mode === 'voice') {
+      const cp = await ImagePicker.requestCameraPermissionsAsync();
+      if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access to record voice.'); return; }
+      result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Videos, quality: 0.8, videoMaxDuration: 120 });
     } else if (mode === 'video') {
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Videos, quality: 0.8 });
     } else {
@@ -262,8 +267,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 
   return (
     <>
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-        <TouchableOpacity style={rr.backdrop} activeOpacity={1} onPress={onClose} />
+      <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
         <View style={rr.sheet}>
           {/* Header */}
           <View style={rr.header}>
@@ -278,7 +282,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={rr.body} keyboardShouldPersistTaps="handled">
 
-            {/* â”€â”€ 1. PHOTOS & VIDEOS â€” at top as in Figma â”€â”€ */}
+            {/* â"€â"€ 1. PHOTOS & VIDEOS â€" at top as in Figma â"€â"€ */}
             <View style={rr.mediaSection}>
               <View style={rr.mediaSectionHeader}>
                 <Text style={rr.mediaSectionTitle}>Photos & Videos ({media.length})</Text>
@@ -290,26 +294,22 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
                 </View>
               )}
               <View style={rr.mediaBtns}>
+                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('camera')}>
+                  <MaterialIcons name="camera-alt" size={18} color="#0D6E4F" />
+                  <Text style={rr.mediaBtnTxt}>Take Photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('voice')}>
+                  <MaterialIcons name="mic" size={18} color="#0D6E4F" />
+                  <Text style={rr.mediaBtnTxt}>Record Voice</Text>
+                </TouchableOpacity>
                 <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('photo')}>
-                  <MaterialIcons name="photo-library" size={18} color="#059669" />
-                  <Text style={rr.mediaBtnTxt}>+ Photo</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={rr.mediaBtn} onPress={() => pickMedia('video')}>
-                  <MaterialIcons name="videocam" size={18} color="#1D4ED8" />
-                  <Text style={rr.mediaBtnTxt}>+ Video</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={rr.mediaBtnDemo} onPress={() => setMedia(prev => [...prev, {
-                  uri: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=700&q=80',
-                  type: 'video',
-                  duration: '0:14',
-                }])}>
-                  <MaterialIcons name="play-circle-outline" size={18} color="#1D4ED8" />
-                  <Text style={rr.mediaBtnDemoTxt}>Demo Video</Text>
+                  <MaterialIcons name="photo-library" size={18} color="#64748B" />
+                  <Text style={rr.mediaBtnTxt}>+ Gallery</Text>
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* â”€â”€ 2. Property selector â”€â”€ */}
+            {/* â"€â"€ 2. Property selector â"€â"€ */}
             <Text style={rr.label}>Property</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
               {properties.map(p => (
@@ -319,11 +319,11 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </ScrollView>
 
-            {/* â”€â”€ 3. Unit / Area â”€â”€ */}
+            {/* â"€â"€ 3. Unit / Area â"€â"€ */}
             <Text style={rr.label}>Unit / Area</Text>
             <TextInput style={rr.input} value={unitCode} onChangeText={setUnitCode} placeholder="e.g. A1, Roof, Common Area" placeholderTextColor="#94A3B8" />
 
-            {/* â”€â”€ 4. Trade grid â”€â”€ */}
+            {/* â"€â"€ 4. Trade grid â"€â"€ */}
             <Text style={rr.label}>Trade</Text>
             <View style={rr.tradeGrid}>
               {TRADES.map(t => (
@@ -334,7 +334,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </View>
 
-            {/* â”€â”€ 5. Priority â”€â”€ */}
+            {/* â"€â"€ 5. Priority â"€â"€ */}
             <Text style={rr.label}>Priority</Text>
             <View style={rr.pillRow}>
               {PRIORITIES.map(p => (
@@ -344,15 +344,15 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               ))}
             </View>
 
-            {/* â”€â”€ 6. Issue title â”€â”€ */}
+            {/* â"€â"€ 6. Issue title â"€â"€ */}
             <Text style={rr.label}>Issue Title *</Text>
             <TextInput style={rr.input} value={title} onChangeText={setTitle} placeholder="What is broken? (e.g. Leaking sink tap)" placeholderTextColor="#94A3B8" />
 
-            {/* â”€â”€ 7. Description â”€â”€ */}
+            {/* â"€â"€ 7. Description â"€â"€ */}
             <Text style={rr.label}>Description</Text>
             <TextInput style={[rr.input, { height: 72, textAlignVertical: 'top' }]} value={description} onChangeText={setDescription} placeholder="Short note on the issue..." placeholderTextColor="#94A3B8" multiline />
 
-            {/* â”€â”€ 8. Cost bearer (hidden for caretaker) â”€â”€ */}
+            {/* â"€â"€ 8. Cost bearer (hidden for caretaker) â"€â"€ */}
             {!isCaretaker && (
               <>
                 <Text style={rr.label}>Cost Bearer</Text>
@@ -366,7 +366,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               </>
             )}
 
-            {/* â”€â”€ 9. Estimated cost â”€â”€ */}
+            {/* â"€â"€ 9. Estimated cost â"€â"€ */}
             <Text style={rr.label}>Estimated Cost (KES)</Text>
             <TextInput
               style={rr.input}
@@ -377,7 +377,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
               keyboardType="numeric"
             />
 
-            {/* â”€â”€ 10. Submit â”€â”€ */}
+            {/* â"€â"€ 10. Submit â"€â"€ */}
             <TouchableOpacity
               style={[rr.submitBtn, !title.trim() && rr.submitBtnDisabled]}
               onPress={handleSubmit}
@@ -397,9 +397,9 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
 
 const rr = StyleSheet.create({
   backdrop:          { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet:             { position: 'absolute', bottom: 0, left: 0, right: 0, maxHeight: '92%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  sheet:             { height: SH, backgroundColor: '#fff' },
   header:            { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
-  newLabel:          { fontSize: 10.5, fontWeight: '700', color: '#059669', textTransform: 'uppercase', marginBottom: 2 },
+  newLabel:          { fontSize: 10.5, fontWeight: '700', color: '#0D6E4F', textTransform: 'uppercase', marginBottom: 2 },
   sheetTitle:        { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   closeBtn:          { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   body:              { padding: 16, paddingBottom: 32 },
@@ -412,18 +412,18 @@ const rr = StyleSheet.create({
   mediaSectionHint:   { fontSize: 11, color: '#64748B' },
   // Property pills
   propPill:        { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 7, marginRight: 8, backgroundColor: '#F8FAFC' },
-  propPillActive:  { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  propPillActive:  { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
   propPillTxt:     { fontSize: 13, fontWeight: '600', color: '#475569' },
   propPillTxtActive: { color: '#fff' },
-  // Trade grid â€” compact h-9 buttons (3-col, 36px height) matching Figma
+  // Trade grid â€" compact h-9 buttons (3-col, 36px height) matching Figma
   tradeGrid:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   tradeTile:       { width: (SW - 32 - 16) / 3, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 5 },
-  tradeTileActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  tradeTileActive: { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
   tradeTileLabel:  { fontSize: 11, fontWeight: '700', color: '#475569' },
   // Pills
   pillRow:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   optPill:      { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#F8FAFC' },
-  optPillActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  optPillActive: { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
   optPillTxt:   { fontSize: 13, fontWeight: '600', color: '#475569' },
   // Media buttons
   mediaBtns:        { flexDirection: 'row', gap: 8 },
@@ -432,17 +432,18 @@ const rr = StyleSheet.create({
   mediaBtnDemo:     { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' },
   mediaBtnDemoTxt:  { fontSize: 12, fontWeight: '600', color: '#1D4ED8' },
   // Submit
-  submitBtn:         { backgroundColor: '#059669', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  submitBtn:         { backgroundColor: '#0D6E4F', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
   submitBtnDisabled: { backgroundColor: '#94A3B8' },
   submitTxt:         { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
 });
 
-// â”€â”€â”€ Work Order Detail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Work Order Detail â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 function WorkOrderDetail({ repair, onClose, navigation, ws }) {
   const [afterMedia,   setAfterMedia]   = useState(() => normalizeMedia(repair.afterMedia, repair.afterMediaUrls));
   const [lightboxItem, setLightboxItem] = useState(null);
   const [approving,    setApproving]    = useState(false);
   const [noteText,     setNoteText]     = useState('');
+  const [mentionQuery, setMentionQuery] = useState(null);
 
   const isCaretaker = ws.role === 'caretaker';
   const trade       = TRADES.find(t => t.key === repair.trade) || TRADES[0];
@@ -453,7 +454,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
     q.repairId === repair.id
   );
 
-  // Vendor â€” prefer fields saved directly on repair, fall back to vendors directory
+  // Vendor â€" prefer fields saved directly on repair, fall back to vendors directory
   const vendor      = ws.vendors?.find(v => v.id === repair.vendorId);
   const vendorName  = repair.assignedVendor  || repair.vendorName  || vendor?.name;
   const vendorPhone = repair.assignedVendorPhone || repair.vendorPhone || vendor?.phone;
@@ -561,7 +562,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
           />
           <ScrollView contentContainerStyle={wd.body}>
 
-            {/* â”€â”€ Status card with 4-stage visual pipeline â”€â”€ */}
+            {/* â"€â"€ Status card with 4-stage visual pipeline â"€â"€ */}
             <View style={wd.card}>
               <View style={wd.stageHeaderRow}>
                 <Text style={wd.cardSectionLabel}>Work Order Stage</Text>
@@ -588,7 +589,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
             </View>
 
-            {/* â”€â”€ Warranty / Guarantee alert banner â”€â”€ */}
+            {/* â"€â"€ Warranty / Guarantee alert banner â"€â"€ */}
             {!!repair.warrantyClaimAlert && (
               <View style={wd.warrantyAlert}>
                 <MaterialIcons name="warning" size={16} color="#DC2626" style={{ marginTop: 1 }} />
@@ -599,7 +600,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
             )}
 
-            {/* â”€â”€ Step 1 â€” Problem Photos & Videos â”€â”€ */}
+            {/* â"€â"€ Step 1 â€" Problem Photos & Videos â"€â"€ */}
             <View style={wd.card}>
               <View style={wd.stepLabelRow}>
                 <View>
@@ -624,7 +625,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               </View>
             </View>
 
-            {/* â”€â”€ Step 2 â€” Assign Fundi â”€â”€ */}
+            {/* â"€â"€ Step 2 â€" Assign Fundi â"€â"€ */}
             <View style={wd.card}>
               <Text style={wd.stepLabel}>2. Assigned Fundi / Technician</Text>
 
@@ -681,14 +682,14 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               )}
             </View>
 
-            {/* â”€â”€ Step 3 â€” Quotation & Cost â”€â”€ */}
+            {/* â"€â"€ Step 3 â€" Quotation & Cost â"€â"€ */}
             <View style={wd.card}>
               <View style={wd.cardRow}>
                 <Text style={wd.stepLabel}>3. Cost & Who Pays</Text>
                 <Text style={wd.costDisplay}>{fmtKES(repair.estimatedOrApprovedCost || 0)}</Text>
               </View>
 
-              {/* 3-button cost bearer selector â€” hidden for caretaker */}
+              {/* 3-button cost bearer selector â€" hidden for caretaker */}
               {!isCaretaker && (
                 <View style={wd.bearerRow}>
                   {BEARERS.map(opt => {
@@ -750,7 +751,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               )}
             </View>
 
-            {/* â”€â”€ Step 4 â€” Completion Photos & Video â”€â”€ */}
+            {/* â"€â"€ Step 4 â€" Completion Photos & Video â"€â"€ */}
             <View style={wd.card}>
               <View>
                 <Text style={wd.stepLabel}>4. Completion Photos & Video ({afterMedia.length})</Text>
@@ -785,7 +786,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                     id:    `demo_after_${Date.now()}`,
                     kind:  'photo',
                     url:   'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=700&q=80',
-                    label: 'Completed repair â€” after (Demo)',
+                    label: 'Completed repair â€" after (Demo)',
                   }])}
                 >
                   <MaterialIcons name="check-circle" size={16} color="#065F46" />
@@ -807,7 +808,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               )}
             </View>
 
-            {/* â”€â”€ Step 5 â€” Site Updates / Progress Notes â”€â”€ */}
+            {/* â"€â"€ Step 5 â€" Site Updates / Progress Thread â"€â"€ */}
             <View style={wd.card}>
               <Text style={wd.stepLabel}>Site Updates ({(repair.notes || []).length})</Text>
               {(repair.notes || []).map(n => (
@@ -817,16 +818,95 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                     <Text style={wd.noteTime}>{n.time}</Text>
                   </View>
                   <Text style={wd.noteBody}>{n.text}</Text>
+                  {!!n.mediaUri && (
+                    <Image source={{ uri: n.mediaUri }} style={wd.noteThumb} resizeMode="cover" />
+                  )}
                 </View>
               ))}
+
+              {/* @mention suggestion panel */}
+              {mentionQuery !== null && (
+                <View style={wd.mentionPanel}>
+                  {(ws.workers || [])
+                    .filter(w => !mentionQuery || w.name.toLowerCase().startsWith(mentionQuery.toLowerCase()))
+                    .slice(0, 4)
+                    .map(w => (
+                      <TouchableOpacity
+                        key={w.id}
+                        style={wd.mentionItem}
+                        onPress={() => {
+                          setNoteText(t => t.replace(/@\w*$/, `@${w.name} `));
+                          setMentionQuery(null);
+                        }}
+                      >
+                        <Text style={wd.mentionItemTxt}>{w.name}</Text>
+                        <Text style={wd.mentionItemRole}>{w.role || 'Caretaker'}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  {(ws.workers || []).length === 0 && (
+                    <View style={wd.mentionItem}>
+                      <Text style={wd.mentionItemRole}>No caretakers on record</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              {/* Thread media capture */}
+              <View style={wd.threadMediaRow}>
+                <TouchableOpacity
+                  style={wd.threadMediaBtn}
+                  onPress={async () => {
+                    const cp = await ImagePicker.requestCameraPermissionsAsync();
+                    if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access.'); return; }
+                    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8 });
+                    if (!r.canceled && r.assets?.[0]) {
+                      const uri = r.assets[0].uri;
+                      ws.updateRepair(repair.id, {
+                        notes: [...(repair.notes || []), { id: `nt_${Date.now()}`, author: ws.actorName || 'Manager', text: 'Photo update', time: 'Just now', mediaUri: uri }],
+                      });
+                    }
+                  }}
+                >
+                  <MaterialIcons name="camera-alt" size={15} color="#0D6E4F" />
+                  <Text style={wd.threadMediaBtnTxt}>Take Photo</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={wd.threadMediaBtn}
+                  onPress={async () => {
+                    const cp = await ImagePicker.requestCameraPermissionsAsync();
+                    if (!cp.granted) { Alert.alert('Permission needed', 'Allow camera access.'); return; }
+                    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Videos, quality: 0.8, videoMaxDuration: 60 });
+                    if (!r.canceled && r.assets?.[0]) {
+                      const uri = r.assets[0].uri;
+                      ws.updateRepair(repair.id, {
+                        notes: [...(repair.notes || []), { id: `nt_${Date.now()}`, author: ws.actorName || 'Manager', text: 'Voice/video update', time: 'Just now', mediaUri: uri }],
+                      });
+                    }
+                  }}
+                >
+                  <MaterialIcons name="mic" size={15} color="#0D6E4F" />
+                  <Text style={wd.threadMediaBtnTxt}>Record Voice</Text>
+                </TouchableOpacity>
+              </View>
+
               <View style={wd.noteInputRow}>
                 <TextInput
                   style={wd.noteInput}
                   value={noteText}
-                  onChangeText={setNoteText}
-                  placeholder="Write a quick update..."
+                  onChangeText={(text) => {
+                    setNoteText(text);
+                    const match = text.match(/@(\w*)$/);
+                    setMentionQuery(match ? match[1] : null);
+                  }}
+                  placeholder="Update or @mention caretaker / field officer..."
                   placeholderTextColor="#94A3B8"
                 />
+                <TouchableOpacity
+                  style={wd.atBtn}
+                  onPress={() => { setNoteText(t => t + '@'); setMentionQuery(''); }}
+                >
+                  <Text style={wd.atBtnTxt}>@</Text>
+                </TouchableOpacity>
                 <TouchableOpacity
                   style={[wd.postBtn, !noteText.trim() && wd.postBtnDisabled]}
                   disabled={!noteText.trim()}
@@ -843,6 +923,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                       ],
                     });
                     setNoteText('');
+                    setMentionQuery(null);
                   }}
                 >
                   <Text style={wd.postBtnTxt}>Post</Text>
@@ -878,7 +959,7 @@ const wd = StyleSheet.create({
   // 4-stage pipeline
   pipelineRow:         { flexDirection: 'row', gap: 6, marginBottom: 14 },
   pipelineStep:        { flex: 1, paddingVertical: 8, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5F9' },
-  pipelineStepActive:  { backgroundColor: '#059669' },
+  pipelineStepActive:  { backgroundColor: '#0D6E4F' },
   pipelineStepTxt:     { fontSize: 10, fontWeight: '800', color: '#94A3B8', textAlign: 'center' },
   pipelineStepTxtActive: { color: '#FFFFFF' },
   // Warranty alert
@@ -902,10 +983,10 @@ const wd = StyleSheet.create({
   vendorChip:  { borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#F8FAFC' },
   vendorChipTxt: { fontSize: 12.5, fontWeight: '700', color: '#0F172A' },
   // Cost section
-  costDisplay:      { fontSize: 15, fontWeight: '800', color: '#059669' },
+  costDisplay:      { fontSize: 15, fontWeight: '800', color: '#0D6E4F' },
   bearerRow:        { flexDirection: 'row', gap: 8, marginBottom: 12 },
   bearerBtn:        { flex: 1, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', alignItems: 'center' },
-  bearerBtnActive:  { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  bearerBtnActive:  { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
   bearerBtnTxt:     { fontSize: 12, fontWeight: '700', color: '#475569' },
   bearerBtnTxtActive: { color: '#FFFFFF' },
   // Linked quote
@@ -923,7 +1004,7 @@ const wd = StyleSheet.create({
   afterMediaBtnTxt: { fontSize: 12, fontWeight: '600', color: '#0F172A' },
   snapDemoBtn:     { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
   snapDemoBtnTxt:  { fontSize: 11, fontWeight: '700', color: '#065F46' },
-  approveBtn:        { backgroundColor: '#059669', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  approveBtn:        { backgroundColor: '#0D6E4F', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   approveBtnDisabled: { backgroundColor: '#94A3B8' },
   approveBtnTxt:     { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
   // Notes
@@ -934,12 +1015,24 @@ const wd = StyleSheet.create({
   noteBody:     { fontSize: 12.5, color: '#0F172A', lineHeight: 18 },
   noteInputRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   noteInput:    { flex: 1, height: 40, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, paddingHorizontal: 12, fontSize: 13, color: '#0F172A' },
+  noteThumb:    { width: '100%', height: 120, borderRadius: 8, marginTop: 6 },
   postBtn:         { height: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
   postBtnDisabled: { backgroundColor: '#CBD5E1' },
   postBtnTxt:      { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
+  // Thread media row
+  threadMediaRow:    { flexDirection: 'row', gap: 8, marginBottom: 8, marginTop: 4 },
+  threadMediaBtn:    { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 36, borderRadius: 10, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  threadMediaBtnTxt: { fontSize: 11.5, fontWeight: '700', color: '#0D6E4F' },
+  // @mention
+  atBtn:          { width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
+  atBtnTxt:       { fontSize: 14, fontWeight: '800', color: '#475569' },
+  mentionPanel:   { backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 6, overflow: 'hidden' },
+  mentionItem:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  mentionItemTxt: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  mentionItemRole:{ fontSize: 11, color: '#64748B' },
 });
 
-// â”€â”€â”€ Main Screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Main Screen â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 export default function V3RepairsScreen({ navigation, route }) {
   const ws = useV3Workspace();
   const [drawerOpen,         setDrawerOpen]         = useState(false);
@@ -967,6 +1060,9 @@ export default function V3RepairsScreen({ navigation, route }) {
   }, [route?.params?.repairId, route?.params?.openNew]);
 
   const repairs = ws.repairs || [];
+
+  const landlordOpexKES = repairs.filter(r => r.costBearer === 'landlord_opex').reduce((sum, r) => sum + (r.estimatedOrApprovedCost || 0), 0);
+  const tenantRechargeKES = repairs.filter(r => r.costBearer === 'tenant_recharge' || r.costBearer === 'bill_tenant').reduce((sum, r) => sum + (r.estimatedOrApprovedCost || 0), 0);
 
   // 'closed' treated as legacy alias for 'resolved'
   const ACTION_STATUSES   = ['reported', 'quoted', 'pending_signoff'];
@@ -1043,7 +1139,7 @@ export default function V3RepairsScreen({ navigation, route }) {
             </View>
             <Text style={li.title} numberOfLines={2}>{item.title}</Text>
             <Text style={li.meta} numberOfLines={1}>
-              {item.propertyName || 'â€”'} Â· {photoCount} photo{photoCount !== 1 ? 's' : ''}{videoCount > 0 ? `, ${videoCount} video` : ''}
+              {item.propertyName || 'â€"'} Â· {photoCount} photo{photoCount !== 1 ? 's' : ''}{videoCount > 0 ? `, ${videoCount} video` : ''}
             </Text>
           </View>
         </View>
@@ -1082,6 +1178,18 @@ export default function V3RepairsScreen({ navigation, route }) {
           </TouchableOpacity>
         }
       />
+
+      {(landlordOpexKES > 0 || tenantRechargeKES > 0) && (
+        <View style={s.costBearerBar}>
+          <Text style={s.costBearerTxt}>
+            <Text style={s.costBearerLabel}>Landlord OpEx </Text>
+            <Text style={[s.costBearerAmt, tabularNums]}>{fmtKES(landlordOpexKES)}</Text>
+            <Text style={s.costBearerSep}>{'  ·  '}</Text>
+            <Text style={s.costBearerLabel}>Tenant Recharge </Text>
+            <Text style={[s.costBearerAmt, tabularNums]}>{fmtKES(tenantRechargeKES)}</Text>
+          </Text>
+        </View>
+      )}
 
       <View style={s.segmentWrap}>
         {[
@@ -1168,7 +1276,7 @@ const li = StyleSheet.create({
   cardRow:      { flexDirection: 'row', gap: 12, marginBottom: 12 },
   thumb:        { width: 64, height: 64, borderRadius: 10, overflow: 'hidden', backgroundColor: '#F1F5F9' },
   thumbImg:     { width: '100%', height: '100%' },
-  videoBadge:   { position: 'absolute', bottom: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
+  videoBadge:   { position: 'absolute', bottom: 4, right: 4, width: 20, height: 20, borderRadius: 10, backgroundColor: '#0D6E4F', alignItems: 'center', justifyContent: 'center' },
   thumbEmpty:   { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
   topRow:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 },
   woNo:         { fontSize: 10.5, fontWeight: '700', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.4, flex: 1, marginRight: 6 },
@@ -1187,23 +1295,29 @@ const li = StyleSheet.create({
 
 const s = StyleSheet.create({
   root:          { flex: 1, backgroundColor: '#F8FAFC' },
-  addBtn:        { height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#059669', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  addBtn:        { height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#0D6E4F', flexDirection: 'row', alignItems: 'center', gap: 4 },
   addBtnTxt:     { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
   segmentWrap:   { flexDirection: 'row', backgroundColor: '#F1F5F9', margin: 16, marginBottom: 0, borderRadius: 12, padding: 3 },
   segBtn:        { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
-  segBtnActive:  { backgroundColor: '#0F172A' },
+  segBtnActive:  { backgroundColor: '#0D6E4F' },
   segTxt:        { fontSize: 12.5, fontWeight: '700', color: '#64748B' },
   segTxtActive:  { color: '#fff' },
   searchWrap:    { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, margin: 16, marginBottom: 10, borderWidth: 1, borderColor: '#E2E8F0' },
   searchInput:   { flex: 1, paddingVertical: 10, paddingHorizontal: 8, fontSize: 14, color: '#0F172A' },
   tradePillWrap:   { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, gap: 6, marginBottom: 10 },
   tradePill:       { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 20, borderWidth: 1, borderColor: '#CBD5E1', paddingHorizontal: 12, paddingVertical: 5, backgroundColor: '#fff', height: 32 },
-  tradePillActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  tradePillActive: { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
   tradePillTxt:    { fontSize: 11.5, fontWeight: '700', color: '#475569' },
   tradePillTxtActive: { color: '#fff' },
   emptyState:    { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60, gap: 10 },
   emptyTitle:    { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   emptySubtitle: { fontSize: 13.5, color: '#64748B', textAlign: 'center', paddingHorizontal: 24 },
-  emptyBtn:      { marginTop: 8, backgroundColor: '#0F172A', borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
+  emptyBtn:      { marginTop: 8, backgroundColor: '#0D6E4F', borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 },
   emptyBtnTxt:   { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  // Cost Bearer summary bar
+  costBearerBar:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#ECFDF5', borderBottomWidth: 1, borderBottomColor: '#A7F3D0', paddingVertical: 7, paddingHorizontal: 16 },
+  costBearerTxt:  { fontSize: 12, color: '#065F46' },
+  costBearerLabel:{ fontWeight: '600', color: '#065F46' },
+  costBearerAmt:  { fontWeight: '800', color: '#0D6E4F' },
+  costBearerSep:  { color: '#A7F3D0' },
 });

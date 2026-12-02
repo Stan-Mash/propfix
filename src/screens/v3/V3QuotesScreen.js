@@ -7,6 +7,7 @@ import {
   TextInput,
   Modal,
   StyleSheet,
+  Dimensions,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
@@ -15,8 +16,22 @@ import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { StatusPill } from '../../components/V3Chrome';
+import { tabularNums } from '../../theme';
 
-// â”€â”€â”€ Inline Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const { height: SH } = Dimensions.get('window');
+
+const AVATAR_COLORS = ['#0D6E4F', '#B45309', '#1E40AF', '#7C3AED', '#BE185D', '#065F46', '#92400E'];
+function InitialsAvatar({ name, size = 34 }) {
+  const initials = (name || '?').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const colorIdx = [...(name || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR_COLORS.length;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: AVATAR_COLORS[colorIdx], alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#fff', fontSize: size * 0.38, fontWeight: '800' }}>{initials}</Text>
+    </View>
+  );
+}
+
+// â"€â"€â"€ Inline Toast â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 function Toast({ msg }) {
   if (!msg) return null;
   return (
@@ -53,13 +68,13 @@ export default function V3QuotesScreen({ route, navigation }) {
   const [qBearer, setQBearer] = useState('landlord_opex');
   const [linkedWorkOrderNo, setLinkedWorkOrderNo] = useState('');
 
-  // â”€â”€ Toast helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Toast helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2800);
   };
 
-  // â”€â”€ onMarkSentToAccountant â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ onMarkSentToAccountant â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const markSentToAccountant = (qid) => {
     ws.updateQuote(qid, {
       accountantStatus: 'sent_to_accountant',
@@ -67,7 +82,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     });
   };
 
-  // â”€â”€ Open V3ExportsModal helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Open V3ExportsModal helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const openVoucher = (q) => {
     setExportPayload({
       kind: 'accountant_voucher',
@@ -77,7 +92,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     });
   };
 
-  // â”€â”€ Route param handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Route param handling â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   useEffect(() => {
     const params = route?.params || {};
 
@@ -104,7 +119,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     }
   }, [ws.properties]);
 
-  // â”€â”€ Approve helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Approve helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const approve = (id) => {
     ws.updateQuote(id, {
       status: 'approved',
@@ -114,10 +129,10 @@ export default function V3QuotesScreen({ route, navigation }) {
     showToast('Quotation approved. Tap "To Accountant" to send the PDF voucher.');
   };
 
-  // â”€â”€ Selected quote â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Selected quote â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const selected = ws.quotations.find((q) => q.id === selectedId);
 
-  // â”€â”€ Counts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Counts â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const counts = {
     pending: ws.quotations.filter((q) => q.status === 'pending').length,
     approved: ws.quotations.filter((q) => q.status === 'approved').length,
@@ -125,8 +140,9 @@ export default function V3QuotesScreen({ route, navigation }) {
   };
 
   const pendingBadge = counts.pending;
+  const pendingExposure = ws.quotations.filter(q => q.status === 'pending').reduce((sum, q) => sum + (q.grandTotal || 0), 0);
 
-  // â”€â”€ Visible list â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Visible list â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const visible = ws.quotations
     .filter((q) => q.status === tab)
     .filter((q) => {
@@ -298,7 +314,7 @@ export default function V3QuotesScreen({ route, navigation }) {
             </View>
           </View>
 
-          {/* Approve / Decline (pending + landlord) â€” in body, 2-col */}
+          {/* Approve / Decline (pending + landlord) â€" in body, 2-col */}
           {selected.status === 'pending' && ws.role === 'landlord' && (
             <View style={s.approveRow}>
               <TouchableOpacity
@@ -402,6 +418,13 @@ export default function V3QuotesScreen({ route, navigation }) {
 
       <Toast msg={toast} />
 
+      {pendingExposure > 0 && (
+        <View style={s.exposureBar}>
+          <Text style={s.exposureLabel}>PENDING QUOTE EXPOSURE</Text>
+          <Text style={[s.exposureAmt, tabularNums]}>{fmtKES(pendingExposure)}</Text>
+        </View>
+      )}
+
       <ScrollView contentContainerStyle={s.scroll}>
         {/* Segment tabs */}
         <View style={s.segBar}>
@@ -440,94 +463,116 @@ export default function V3QuotesScreen({ route, navigation }) {
             <Text style={s.emptyTitle}>No {tab} quotes</Text>
           </View>
         ) : (
-          visible.map((q) => (
-            <TouchableOpacity
-              key={q.id}
-              style={s.card}
-              onPress={() => setSelectedId(q.id)}
-              activeOpacity={0.85}
-            >
-              {/* Ref + Amount */}
-              <View style={s.rowBetween}>
-                <Text style={s.muted}>{q.refNumber} Â· {q.unitOrArea}</Text>
-                <Text style={s.amount}>{fmtKES(q.grandTotal)}</Text>
-              </View>
-              {/* Title */}
-              <Text style={s.cardTitle}>{q.title}</Text>
-              {/* Vendor + Property */}
-              <Text style={s.muted}>{q.vendorName} Â· {q.propertyName}</Text>
+          visible.map((q) => {
+            const statusLabel =
+              q.status === 'pending'  ? 'Pending Approval' :
+              q.status === 'approved' ? 'Approved' :
+              'Revision Requested';
+            const statusTone =
+              q.status === 'approved' ? 'success' :
+              q.status === 'rejected' ? 'warning' : 'warning';
+            return (
+              <TouchableOpacity
+                key={q.id}
+                style={s.card}
+                onPress={() => setSelectedId(q.id)}
+                activeOpacity={0.85}
+              >
+                {/* Vendor avatar + ref + amount */}
+                <View style={s.rowBetween}>
+                  <View style={s.cardVendorRow}>
+                    <InitialsAvatar name={q.vendorName} size={34} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.muted} numberOfLines={1}>{q.refNumber} · {q.unitOrArea}</Text>
+                      <Text style={s.vendorName} numberOfLines={1}>{q.vendorName}</Text>
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                    <Text style={[s.amount, tabularNums]}>{fmtKES(q.grandTotal)}</Text>
+                    <StatusPill label={statusLabel} tone={statusTone} />
+                  </View>
+                </View>
+                {/* Title */}
+                <Text style={s.cardTitle} numberOfLines={2}>{q.title}</Text>
+                {/* Property */}
+                <Text style={s.muted}>{q.propertyName}</Text>
 
-              {/* Action row */}
-              <View style={s.cardActionRow}>
-                {/* W2: Quote PDF â†’ opens V3ExportsModal */}
-                <TouchableOpacity
-                  style={s.graySmall}
-                  onPress={(e) => {
-                    e.stopPropagation?.();
-                    openVoucher(q);
-                  }}
-                >
-                  <MaterialIcons name="description" size={14} color="#475569" />
-                  <Text style={s.graySmallTxt}>Quote PDF</Text>
-                </TouchableOpacity>
+                {/* Action row */}
+                <View style={s.cardActionRow}>
+                  <TouchableOpacity
+                    style={s.graySmall}
+                    onPress={(e) => { e.stopPropagation?.(); openVoucher(q); }}
+                  >
+                    <MaterialIcons name="description" size={14} color="#475569" />
+                    <Text style={s.graySmallTxt}>Quote PDF</Text>
+                  </TouchableOpacity>
 
-                {q.status === 'pending' && ws.role === 'landlord' ? (
-                  /* W3: Approve on card */
-                  <TouchableOpacity
-                    style={s.btnGreenSmall}
-                    onPress={(e) => {
-                      e.stopPropagation?.();
-                      approve(q.id);
-                    }}
-                  >
-                    <MaterialIcons name="check" size={14} color="#FFFFFF" />
-                    <Text style={s.btnGreenSmallTxt}>Approve</Text>
-                  </TouchableOpacity>
-                ) : q.status === 'approved' ? (
-                  /* W4: To Accountant â†’ V3ExportsModal */
-                  <TouchableOpacity
-                    style={s.btnGreenSmall}
-                    onPress={(e) => {
-                      e.stopPropagation?.();
-                      openVoucher(q);
-                    }}
-                  >
-                    <MaterialIcons name="send" size={14} color="#FFFFFF" />
-                    <Text style={s.btnGreenSmallTxt}>To Accountant</Text>
-                  </TouchableOpacity>
-                ) : (
-                  /* W5: Details -> for rejected */
-                  <TouchableOpacity
-                    onPress={() => setSelectedId(q.id)}
-                    style={s.detailsLink}
-                  >
-                    <Text style={s.detailsLinkTxt}>Details</Text>
-                    <MaterialIcons name="chevron-right" size={14} color="#64748B" />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </TouchableOpacity>
-          ))
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    {q.status === 'pending' && ws.role === 'landlord' && (
+                      <TouchableOpacity
+                        style={s.btnGreenSmall}
+                        onPress={(e) => { e.stopPropagation?.(); approve(q.id); }}
+                      >
+                        <MaterialIcons name="check" size={14} color="#FFFFFF" />
+                        <Text style={s.btnGreenSmallTxt}>Approve</Text>
+                      </TouchableOpacity>
+                    )}
+                    {q.status === 'pending' && ws.role === 'landlord' && (
+                      <TouchableOpacity
+                        style={s.btnWarnSmall}
+                        onPress={(e) => {
+                          e.stopPropagation?.();
+                          ws.updateQuote(q.id, { status: 'rejected', rejectionReason: 'Please revise and resubmit.' });
+                          showToast('Revision requested.');
+                        }}
+                      >
+                        <Text style={s.btnWarnSmallTxt}>Review</Text>
+                      </TouchableOpacity>
+                    )}
+                    {q.status === 'pending' && (
+                      <TouchableOpacity
+                        style={s.graySmall}
+                        onPress={(e) => { e.stopPropagation?.(); setSelectedId(q.id); }}
+                      >
+                        <MaterialIcons name="chat-bubble-outline" size={13} color="#475569" />
+                        <Text style={s.graySmallTxt}>Ask</Text>
+                      </TouchableOpacity>
+                    )}
+                    {q.status === 'approved' && (
+                      <TouchableOpacity
+                        style={s.btnGreenSmall}
+                        onPress={(e) => { e.stopPropagation?.(); openVoucher(q); }}
+                      >
+                        <MaterialIcons name="send" size={14} color="#FFFFFF" />
+                        <Text style={s.btnGreenSmallTxt}>To Accountant</Text>
+                      </TouchableOpacity>
+                    )}
+                    {q.status === 'rejected' && (
+                      <TouchableOpacity
+                        onPress={() => setSelectedId(q.id)}
+                        style={s.detailsLink}
+                      >
+                        <Text style={s.detailsLinkTxt}>Details</Text>
+                        <MaterialIcons name="chevron-right" size={14} color="#64748B" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
         )}
       </ScrollView>
 
-      {/* New Quote Bottom Sheet */}
+      {/* New Quote Full-Screen Modal */}
       <Modal
         visible={newOpen}
         animationType="slide"
-        transparent
         onRequestClose={() => setNewOpen(false)}
       >
-        <TouchableOpacity
-          style={s.sheetBackdrop}
-          activeOpacity={1}
-          onPress={() => setNewOpen(false)}
+        <View
+          style={s.sheetContainer}
         >
-          <TouchableOpacity
-            style={s.sheetContainer}
-            activeOpacity={1}
-            onPress={() => {}}
-          >
             {/* Sheet header */}
             <View style={s.sheetHeader}>
               <View>
@@ -724,8 +769,7 @@ export default function V3QuotesScreen({ route, navigation }) {
 
               <View style={{ height: 20 }} />
             </ScrollView>
-          </TouchableOpacity>
-        </TouchableOpacity>
+        </View>
       </Modal>
 
       {/* V3ExportsModal */}
@@ -743,7 +787,7 @@ export default function V3QuotesScreen({ route, navigation }) {
   );
 }
 
-// â”€â”€â”€ Styles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â"€â"€â"€ Styles â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F3F5F9' },
   scroll: { padding: 14, paddingBottom: 32, gap: 12 },
@@ -775,7 +819,7 @@ const s = StyleSheet.create({
     gap: 4,
   },
   segBtn: { flex: 1, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segBtnActive: { backgroundColor: '#0F172A' },
+  segBtnActive: { backgroundColor: '#0D6E4F' },
   segTxt: { fontSize: 11.5, fontWeight: '800', color: '#64748B' },
   segTxtActive: { color: '#FFFFFF' },
 
@@ -897,7 +941,7 @@ const s = StyleSheet.create({
   btnGreen: {
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#059669',
+    backgroundColor: '#0D6E4F',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -920,7 +964,7 @@ const s = StyleSheet.create({
     height: 36,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: '#059669',
+    backgroundColor: '#0D6E4F',
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -963,20 +1007,6 @@ const s = StyleSheet.create({
     color: '#0F172A',
   },
 
-  // Bottom sheet
-  sheetBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(10,17,30,0.65)',
-    justifyContent: 'flex-end',
-  },
-  sheetContainer: {
-    maxHeight: '90%',
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: 'hidden',
-  },
   sheetHeader: {
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -987,7 +1017,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     flexShrink: 0,
   },
-  sheetEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#059669', textTransform: 'uppercase' },
+  sheetEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#0D6E4F', textTransform: 'uppercase' },
   sheetTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 1 },
   sheetClose: {
     width: 32,
@@ -1035,5 +1065,40 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxActive: { backgroundColor: '#059669', borderColor: '#059669' },
+  checkboxActive: { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
+
+  // Full-screen modal
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(10,17,30,0.65)',
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    height: SH,
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+  },
+
+  // Pending exposure bar
+  exposureBar:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FEF3C7', borderBottomWidth: 1, borderBottomColor: '#FCD34D', paddingHorizontal: 16, paddingVertical: 8 },
+  exposureLabel: { fontSize: 10, fontWeight: '800', color: '#B45309', letterSpacing: 0.6, textTransform: 'uppercase', flex: 1 },
+  exposureAmt:   { fontSize: 15, fontWeight: '800', color: '#B45309' },
+
+  // Card vendor row
+  cardVendorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, marginRight: 8 },
+  vendorName:    { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+
+  // Review / Revision Requested button
+  btnWarnSmall: {
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnWarnSmallTxt: { color: '#B45309', fontSize: 11.5, fontWeight: '800' },
 });
