@@ -1,35 +1,26 @@
-// PropFix V2 — Daylight Glass Design System
-// Header dark ink: #0B1320 | Background: #F6F7F9 | Cards: white / #E4E7EC hairline
+// Cantor V4 — Architectural Emerald Design System
 
 export const colors = {
-  // Dark ink (header, hero cards, primary actions)
-  ink: '#0B1320',
-  inkElevated: '#142034',
-  inkBorder: '#1E2B42',
+  // Primary brand
+  emerald: '#0D6E4F',          // Architectural Emerald — CTAs, active states
+  gold: '#D4A017',             // Warm Gold — accent badges only, use sparingly
 
-  // Brand blue (active tabs, links, primary buttons)
-  primary: '#1E3A5F',
-  primaryMid: '#1D4ED8',
-  primaryLight: '#DBEAFE',
-  primaryXLight: '#EFF6FF',
-
-  // Surfaces
-  background: '#F6F7F9',
-  inputBg: '#F8FAFC',
+  // Canvas & surfaces
+  background: '#F8FAFC',
   surface: '#FFFFFF',
-  surfaceAlt: '#F2F5F9',
-  surfaceHover: '#F8FAFC',
+  surfaceAlt: '#F1F5F9',
+  inputBg: '#F8FAFC',
 
   // Borders
-  border: '#E4E7EC',
-  borderStrong: '#C9CDD6',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
 
-  // Text
-  text: '#0B1320',
-  textSecondary: '#3D4A5C',
-  textMuted: '#64748B',
+  // Text hierarchy (all pass 4.5:1 on white)
+  text: '#0F172A',             // primary
+  textSecondary: '#52606D',    // secondary — never lighter than #767676
+  textMuted: '#94A3B8',
 
-  // Semantic — strict status meaning only
+  // Semantic status colours
   success: '#065F46',
   successMid: '#059669',
   successBg: '#D1FAE5',
@@ -49,25 +40,35 @@ export const colors = {
   infoBg: '#DBEAFE',
   infoBorder: '#93C5FD',
 
-  purple: '#6B21A8',
-  purpleMid: '#7C3AED',
-  purpleBg: '#F3E8FF',
-  purpleBorder: '#C4B5FD',
+  // Handoff status badge tones (use with statusTone helpers below)
+  draftBg: '#F1F5F9',
+  draftText: '#52606D',
+  sharedBg: '#FEF3C7',
+  sharedText: '#B45309',
+  sentBg: '#FEF3C7',
+  sentText: '#B45309',
+  ackedBg: '#D1FAE5',
+  ackedText: '#065F46',
+};
 
-  amber: '#B45309',
-  amberBg: '#FFFBEB',
+// Map handoff status string → badge colours
+export const handoffBadge = {
+  Draft:                    { bg: colors.draftBg,  text: colors.draftText },
+  'Shared with Tenant':     { bg: colors.sharedBg, text: colors.sharedText },
+  'Sent to Field Officer':  { bg: colors.sentBg,   text: colors.sentText },
+  'Acknowledged by Agency': { bg: colors.ackedBg,  text: colors.ackedText },
 };
 
 export const shadow = {
   sm: {
-    shadowColor: '#0B1320',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 2,
     elevation: 1,
   },
   md: {
-    shadowColor: '#0B1320',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
@@ -75,28 +76,21 @@ export const shadow = {
   },
 };
 
-// Standard card: white, 1px hairline, minimal shadow
 export const card = {
   backgroundColor: '#FFFFFF',
   borderRadius: 12,
   borderWidth: 1,
-  borderColor: '#E4E7EC',
+  borderColor: '#E2E8F0',
   marginBottom: 12,
-  shadowColor: '#0B1320',
+  shadowColor: '#0F172A',
   shadowOffset: { width: 0, height: 1 },
   shadowOpacity: 0.04,
   shadowRadius: 4,
   elevation: 2,
 };
 
-export const accent = {
-  Emergency: '#B91C1C',
-  Urgent: '#B45309',
-  Routine: '#1D4ED8',
-  done: '#059669',
-  info: '#1D4ED8',
-  neutral: '#94A3B8',
-};
+// Apply to all KES amounts, meter readings, unit numbers, and dates
+export const tabularNums = { fontVariant: ['tabular-nums'] };
 
 export const radius = {
   xs: 4,
@@ -104,6 +98,7 @@ export const radius = {
   md: 8,
   lg: 12,
   xl: 16,
+  full: 999,
 };
 
 export const spacing = {

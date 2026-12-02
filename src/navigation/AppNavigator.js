@@ -12,6 +12,7 @@ import { PortfolioProvider } from '../context/PortfolioContext';
 import { TicketsProvider } from '../context/TicketsContext';
 import { V3WorkspaceProvider, useV3Workspace } from '../context/V3WorkspaceContext';
 
+import SplashScreen from '../screens/auth/SplashScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import CompleteProfileScreen from '../screens/auth/CompleteProfileScreen';
@@ -49,7 +50,7 @@ function V3MainTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#059669',
+        tabBarActiveTintColor: '#0D6E4F',
         tabBarInactiveTintColor: '#64748B',
         tabBarLabelStyle: { fontSize: 10.5, fontWeight: '800' },
         tabBarStyle: {
@@ -114,8 +115,8 @@ export default function AppNavigator() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F3F5F9' }}>
-        <ActivityIndicator size="large" color="#059669" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
+        <ActivityIndicator size="large" color="#0D6E4F" />
       </View>
     );
   }
@@ -130,6 +131,7 @@ export default function AppNavigator() {
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 {!user ? (
                   <>
+                    <Stack.Screen name="Splash" component={SplashScreen} />
                     <Stack.Screen name="Login" component={LoginScreen} />
                     <Stack.Screen name="Register" component={RegisterScreen} />
                   </>

@@ -8,7 +8,7 @@ import {
   signInWithCredential,
   sendPasswordResetEmail,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 const AuthContext = createContext({});
@@ -105,6 +105,42 @@ export const AuthProvider = ({ children }) => {
 
   const resetPassword = (email) => sendPasswordResetEmail(auth, email);
 
+  // Phone + PIN sign-in for caretakers.
+  // Looks up a user document by `phone` field, verifies the PIN stored as `pin`,
+  // then signs in using the user's Firebase Auth email (or system email derived
+  // from phone). Landlords/managers reset PINs directly in the Drawer → Workers.
+  const loginWithPhone = async (phoneE164, pin) => {
+    const q = query(collection(db, 'users'), where('phone', '==', phoneE164));
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      const err = new Error('Phone number not registered.');
+      err.code = 'auth/phone-not-found';
+      throw err;
+    }
+    const profileData = snap.docs[0].data();
+    if (profileData.active === false) {
+      const err = new Error('Your account is inactive. Contact the landlord to activate it.');
+      err.code = 'auth/account-inactive';
+      throw err;
+    }
+    if (profileData.pin !== pin) {
+      const err = new Error('Incorrect PIN.');
+      err.code = 'auth/wrong-pin';
+      throw err;
+    }
+    // Sign in via Firebase Auth using the account email stored on the profile.
+    const authEmail = profileData.email;
+    if (!authEmail) {
+      const err = new Error('Account not fully set up. Ask your landlord to complete your worker profile.');
+      err.code = 'auth/no-email';
+      throw err;
+    }
+    // The PIN is used as the Firebase Auth password for phone-only accounts.
+    const result = await signInWithEmailAndPassword(auth, authEmail, pin);
+    setUserProfile(profileData);
+    return { user: result.user, profile: profileData };
+  };
+
   const logout = async () => {
     try {
       if (GoogleSignin) await GoogleSignin.signOut().catch(() => {});
@@ -116,7 +152,7 @@ export const AuthProvider = ({ children }) => {
   const workspaceId = userProfile?.workspaceId || user?.uid || null;
 
   return (
-    <AuthContext.Provider value={{ user, userProfile, setUserProfile, workspaceId, loading, login, register, googleSignIn, logout, resetPassword }}>
+    <AuthContext.Provider value={{ user, userProfile, setUserProfile, workspaceId, loading, login, loginWithPhone, register, googleSignIn, logout, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );
