@@ -87,9 +87,9 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:32px;">
     <div style="border-bottom:3px solid #0F172A;padding-bottom:14px;display:flex;justify-content:space-between;">
       <div>
-        <div style="font-size:11px;font-weight:800;color:#059669;letter-spacing:1px;">${property.billingMode === 'include_base_rent' ? 'MONTHLY RENT & UTILITY BILL' : 'MONTHLY WATER & SERVICE CHARGES BILL'}</div>
+        <div style="font-size:11px;font-weight:800;color:#0D6E4F;letter-spacing:1px;">UTILITY HANDOFF SUMMARY</div>
         <h1 style="margin:4px 0;font-size:22px;">${property.name}</h1>
-        <div style="font-size:12px;color:#475569;">Invoiced & Collected by ${property.managingAgentName}</div>
+        <div style="font-size:12px;color:#475569;">Managed by ${property.managingAgentName}</div>
       </div>
       <div style="text-align:right;">
         <div style="font-size:11px;color:#64748B;">AMOUNT DUE</div>
@@ -253,14 +253,14 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #FFFFFF; color: #0F172A; padding: 28px 32px; }
     .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 14px; border-bottom: 1.5px solid #E2E8F0; }
-    .eyebrow { font-size: 9px; font-weight: 800; color: #059669; letter-spacing: 1px; text-transform: uppercase; line-height: 1.4; }
+    .eyebrow { font-size: 9px; font-weight: 800; color: #0D6E4F; letter-spacing: 1px; text-transform: uppercase; line-height: 1.4; }
     .prop-name { font-size: 22px; font-weight: 800; margin: 6px 0 4px; }
     .attn { font-size: 11px; color: #475569; }
     .amount-col { text-align: right; }
     .kes-label { font-size: 10px; color: #475569; }
     .amount { font-size: 22px; font-weight: 800; }
-    .paybill-label { font-size: 9px; color: #059669; font-weight: 700; margin-top: 4px; }
-    .paybill-num { font-size: 13px; font-weight: 800; color: #059669; }
+    .paybill-label { font-size: 9px; color: #0D6E4F; font-weight: 700; margin-top: 4px; }
+    .paybill-num { font-size: 13px; font-weight: 800; color: #0D6E4F; }
     .meta-row { display: flex; gap: 0; border-bottom: 1.5px solid #E2E8F0; padding: 12px 0; }
     .meta-cell { flex: 1; }
     .meta-label { font-size: 8px; color: #94A3B8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -270,7 +270,7 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
     thead th { padding: 7px 8px; font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
     thead th:last-child, thead th:nth-child(4), thead th:nth-child(5), thead th:nth-child(6) { text-align: right; }
     thead th:nth-child(3) { text-align: center; }
-    .total-row td { background: #F0FDF4; color: #059669; font-weight: 800; font-size: 11px; padding: 8px 8px; }
+    .total-row td { background: #F0FDF4; color: #0D6E4F; font-weight: 800; font-size: 11px; padding: 8px 8px; }
     .footer-recon { display: flex; justify-content: space-between; padding-top: 10px; font-size: 10.5px; color: #475569; }
     .footer-recon strong { color: #0F172A; }
   </style>
@@ -371,14 +371,14 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #FFFFFF; color: #0F172A; padding: 28px 32px; }
       .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 14px; border-bottom: 1.5px solid #E2E8F0; }
-      .eyebrow { font-size: 9px; font-weight: 800; color: #059669; letter-spacing: 1px; text-transform: uppercase; line-height: 1.4; }
+      .eyebrow { font-size: 9px; font-weight: 800; color: #0D6E4F; letter-spacing: 1px; text-transform: uppercase; line-height: 1.4; }
       .prop-name { font-size: 22px; font-weight: 800; margin: 6px 0 4px; }
       .attn { font-size: 11px; color: #475569; }
       .amount-col { text-align: right; }
       .kes-label { font-size: 10px; color: #475569; }
       .amount { font-size: 22px; font-weight: 800; }
-      .paybill-label { font-size: 9px; color: #059669; font-weight: 700; margin-top: 4px; }
-      .paybill-num { font-size: 13px; font-weight: 800; color: #059669; }
+      .paybill-label { font-size: 9px; color: #0D6E4F; font-weight: 700; margin-top: 4px; }
+      .paybill-num { font-size: 13px; font-weight: 800; color: #0D6E4F; }
       .meta-row { display: flex; gap: 0; border-bottom: 1.5px solid #E2E8F0; padding: 12px 0; }
       .meta-cell { flex: 1; }
       .meta-label { font-size: 8px; color: #94A3B8; font-weight: 700; text-transform: uppercase; }
@@ -388,7 +388,7 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
       thead th { padding: 7px 8px; font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
       thead th:last-child, thead th:nth-child(4), thead th:nth-child(5), thead th:nth-child(6) { text-align: right; }
       thead th:nth-child(3) { text-align: center; }
-      .total-row td { background: #F0FDF4; color: #059669; font-weight: 800; font-size: 11px; padding: 8px 8px; }
+      .total-row td { background: #F0FDF4; color: #0D6E4F; font-weight: 800; font-size: 11px; padding: 8px 8px; }
       .footer-recon { display: flex; justify-content: space-between; padding-top: 10px; font-size: 10.5px; color: #475569; }
       .footer-recon strong { color: #0F172A; }
     </style>
@@ -540,7 +540,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:28px;">
     <div style="border-bottom:3px solid #0F172A;padding-bottom:12px;">
-      <div style="font-size:11px;font-weight:800;color:#059669;">MONTHLY FIELD OFFICER BILLING HANDOFF SHEET</div>
+      <div style="font-size:11px;font-weight:800;color:#0D6E4F;">MONTHLY FIELD OFFICER BILLING HANDOFF SHEET</div>
       <h1 style="margin:4px 0;font-size:20px;">${property.name} · ${period}</h1>
       <div style="font-size:12px;color:#475569;">Attention Field Officer: <strong>${property.fieldOfficerName}</strong> (${property.managingAgentName}) · Paybill ${property.collectionPaybill}</div>
     </div>
@@ -557,7 +557,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
       </thead>
       <tbody>${trs}</tbody>
     </table>
-    <div style="margin-top:16px;padding:12px;background:#ECFDF5;border:1px solid #059669;border-radius:8px;display:flex;justify-content:space-between;font-weight:800;">
+    <div style="margin-top:16px;padding:12px;background:#ECFDF5;border:1px solid #0D6E4F;border-radius:8px;display:flex;justify-content:space-between;font-weight:800;">
       <span>Total Water: ${totalUnits} units</span>
       <span>Total to Invoice Tenants: ${fmtKES(grandTotal)}</span>
     </div>
@@ -570,6 +570,13 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
 export async function shareSavedBuildingRunWhatsApp(run) {
   const totalUnitsUsed = run.unitBills.reduce((s, b) => s + b.waterUsed, 0);
   const grandRunKes = run.unitBills.reduce((s, b) => s + b.totalBill, 0);
+  const handoffStatus = run.acknowledgedByAgency
+    ? 'Acknowledged by Agency'
+    : run.sentToOfficer
+    ? 'Sent to Field Officer'
+    : run.sentToAllTenants
+    ? 'Shared with Tenant'
+    : 'Draft';
   const trs = run.unitBills.map((b) => {
     const other = (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0) + (b.baseRentIncluded || 0);
     return `<tr>
@@ -584,9 +591,10 @@ export async function shareSavedBuildingRunWhatsApp(run) {
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:28px;">
     <div style="border-bottom:3px solid #0F172A;padding-bottom:12px;">
-      <div style="font-size:9px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:1px;">ARCHIVED BUILDING BILLS SUMMARY (${(run.period || '').toUpperCase()})</div>
+      <div style="font-size:9px;font-weight:800;color:#0D6E4F;text-transform:uppercase;letter-spacing:1px;">ARCHIVED BUILDING BILLS SUMMARY (${(run.period || '').toUpperCase()})</div>
       <h1 style="margin:4px 0;font-size:20px;">${run.propertyName}</h1>
       <div style="font-size:11px;color:#475569;">Field Officer: <strong>${run.fieldOfficerName}</strong> · Saved ${run.savedAt || ''}</div>
+      <div style="margin-top:6px;display:inline-block;font-size:9px;font-weight:800;padding:2px 8px;border-radius:4px;background:#ECFDF5;color:#0D6E4F;border:1px solid #A7F3D0;text-transform:uppercase;letter-spacing:0.5px;">Handoff Status: ${handoffStatus}</div>
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;">
       <thead><tr style="background:#0F172A;color:#FFF;">
@@ -627,9 +635,16 @@ export async function shareSavedBuildingRunWhatsApp(run) {
 
 // 7. Saved Building Run — Export Historical CSV
 export async function exportSavedBuildingRunCsv(run) {
-  const header = ['Property', 'Period', 'Field Officer', 'Account Code', 'House', 'Tenant', 'Prev Water (units)', 'Curr Water (units)', 'Water Used (units)', 'Water KES', 'Electricity KES', 'Service & Garbage KES', 'Parking KES', 'Repair Charge KES', 'Total Bill KES'];
+  const runHandoffStatus = run.acknowledgedByAgency
+    ? 'Acknowledged by Agency'
+    : run.sentToOfficer
+    ? 'Sent to Field Officer'
+    : run.sentToAllTenants
+    ? 'Shared with Tenant'
+    : 'Draft';
+  const header = ['Property', 'Period', 'Handoff Status', 'Field Officer', 'Account Code', 'House', 'Tenant', 'Prev Water (units)', 'Curr Water (units)', 'Water Used (units)', 'Water KES', 'Electricity KES', 'Service & Garbage KES', 'Parking KES', 'Repair Charge KES', 'Total Bill KES'];
   const rows = (run.unitBills || []).map((b) => [
-    run.propertyName, run.period, run.fieldOfficerName, b.accountCode, b.unitCode, b.tenantName,
+    run.propertyName, run.period, runHandoffStatus, run.fieldOfficerName, b.accountCode, b.unitCode, b.tenantName,
     String(b.waterPrev), String(b.waterCurr), String(b.waterUsed), String(b.waterCharge),
     String(b.powerCharge || 0), String(b.garbageAndServiceCharge || 0), String(b.parkingCharge || 0),
     String(b.tenantRepairCharge || 0), String(b.totalBill),
@@ -709,7 +724,7 @@ export function buildOccupancyHtml(ev) {
       : 'TENANT MOVE-OUT & CLOSING METER HANDOVER';
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:32px;">
-    <div style="font-size:11px;font-weight:800;color:#059669;">${title}</div>
+    <div style="font-size:11px;font-weight:800;color:#0D6E4F;">${title}</div>
     <h1 style="margin:6px 0;">${ev.propertyName} · House ${ev.unitCode}</h1>
     <p>Attention Field Officer: <strong>${ev.fieldOfficerName}</strong></p>
     <div style="padding:14px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;line-height:1.7;">
@@ -759,7 +774,7 @@ export async function shareAccountantVoucherPdf(quotation, contacts) {
       </div>
       <div style="text-align:right;">
         <div style="font-size:20px;font-weight:800;">${fmtKES(quotation.grandTotal)}</div>
-        <div style="font-size:11px;color:#059669;font-weight:700;">${quotation.status.toUpperCase()}</div>
+        <div style="font-size:11px;color:#0D6E4F;font-weight:700;">${quotation.status.toUpperCase()}</div>
       </div>
     </div>
     <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
