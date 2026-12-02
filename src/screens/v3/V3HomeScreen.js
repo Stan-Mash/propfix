@@ -17,6 +17,143 @@ import V3TopBar, { ScopePicker } from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 
+// ---- ACTIVITY INBOX ----
+const INBOX_TABS = ['Needs Action', 'Messages', 'Agency Handoffs'];
+
+function ActivityInboxView({ onBack, unreadCount }) {
+  const [activeTab, setActiveTab] = useState('Needs Action');
+
+  const content = {
+    'Needs Action': [
+      {
+        icon: 'description',
+        title: 'Quote approval overdue',
+        body: 'Maple Court pump repair has waited 3 days.',
+        meta: 'KES 18,500 · 24 min ago',
+        urgent: true,
+      },
+      {
+        icon: 'warning',
+        title: 'Officer acknowledgement overdue',
+        body: 'Riverside June water handoff is still unconfirmed.',
+        meta: 'Westlands Agency · 2h ago',
+        urgent: true,
+      },
+    ],
+    Messages: [
+      {
+        icon: 'photo-camera',
+        title: 'Sarah K. sent photo proof',
+        body: 'Leak isolated at Riverside House, Unit 3A.',
+        meta: 'Caretaker reply · 10:24 AM',
+        urgent: false,
+      },
+      {
+        icon: 'mic',
+        title: 'David M. sent a voice reply',
+        body: '0:38 voice note on the Maple Court pump.',
+        meta: 'Caretaker reply · 9:05 AM',
+        urgent: false,
+      },
+      {
+        icon: 'chat',
+        title: '@James mentioned by Anne',
+        body: 'Please confirm the selected roofing contractor.',
+        meta: 'Greenview Agency · Yesterday',
+        urgent: false,
+      },
+    ],
+    'Agency Handoffs': [
+      {
+        icon: 'receipt-long',
+        title: 'Acknowledged by Agency',
+        body: 'Maple Court June electricity handoff.',
+        meta: 'Metro PM · Today, 11:42 AM',
+        urgent: false,
+      },
+      {
+        icon: 'schedule',
+        title: 'Acknowledgement overdue',
+        body: 'Riverside water handoff sent 2 days ago.',
+        meta: 'Westlands Agency · Follow up',
+        urgent: true,
+      },
+    ],
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Inbox header */}
+      <View style={s.inboxHeader}>
+        <TouchableOpacity
+          style={s.inboxBackBtn}
+          onPress={onBack}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <MaterialIcons name="arrow-back" size={22} color="#0F172A" />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={s.inboxEyebrow}>NOTIFICATIONS</Text>
+          <Text style={s.inboxTitle}>Activity Inbox</Text>
+        </View>
+        {unreadCount > 0 && (
+          <View style={s.inboxUnreadPill}>
+            <Text style={s.inboxUnreadTxt}>{unreadCount} unread</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Tabs */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.inboxTabsRow}
+      >
+        {INBOX_TABS.map((tab) => (
+          <TouchableOpacity
+            key={tab}
+            style={[s.inboxTab, activeTab === tab && s.inboxTabActive]}
+            onPress={() => setActiveTab(tab)}
+          >
+            <Text style={[s.inboxTabTxt, activeTab === tab && s.inboxTabTxtActive]}>
+              {tab}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {/* Items */}
+      <ScrollView contentContainerStyle={{ padding: 14, gap: 10 }}>
+        {(content[activeTab] || []).map((item) => (
+          <TouchableOpacity key={item.title} style={s.inboxItem} activeOpacity={0.85}>
+            <View
+              style={[
+                s.inboxItemIcon,
+                item.urgent && { backgroundColor: '#FEE2E2' },
+              ]}
+            >
+              <MaterialIcons
+                name={item.icon}
+                size={20}
+                color={item.urgent ? '#B91C1C' : '#475569'}
+              />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={s.rowGap}>
+                <Text style={[s.inboxItemTitle, { flex: 1 }]}>{item.title}</Text>
+                {item.urgent && <View style={s.unreadDot} />}
+              </View>
+              <Text style={s.inboxItemBody}>{item.body}</Text>
+              <Text style={s.inboxItemMeta}>{item.meta}</Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={18} color="#94A3B8" />
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function V3HomeScreen({ navigation }) {
   const ws = useV3Workspace();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -25,6 +162,8 @@ export default function V3HomeScreen({ navigation }) {
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [scopePickerOpen, setScopePickerOpen] = useState(false);
   const [activeScope, setActiveScope] = useState('all');
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [alertFilter, setAlertFilter] = useState('All');
   const carouselRef = useRef(null);
 
   const {
@@ -291,6 +430,21 @@ export default function V3HomeScreen({ navigation }) {
   const needsActionCount = pendingQuotes.length + warrantyAlerts.length + signOffRepairs.length;
   const menuBadge = needsActionCount;
 
+  // Open repairs count for portfolio health
+  const openRepairsCount = repairs.filter((r) => r.status !== 'resolved').length;
+  const repeatFaultCount = repairs.filter((r) => r.isRepeatFault).length;
+
+  // Alert items with filter-type tagging
+  const allAlertItems = [
+    ...pendingQuotes.map((q) => ({ ...q, _alertType: 'Quotes' })),
+    ...signOffRepairs.map((r) => ({ ...r, _alertType: 'Sign-Offs' })),
+    ...warrantyAlerts.map((r) => ({ ...r, _alertType: 'Late Handoffs' })),
+  ];
+  const visibleAlerts =
+    alertFilter === 'All'
+      ? allAlertItems
+      : allAlertItems.filter((item) => item._alertType === alertFilter);
+
   const scopeScopes = [
     { key: 'all', label: 'All properties' },
     ...properties.map((p) => ({ key: p.id, label: p.name })),
@@ -300,6 +454,16 @@ export default function V3HomeScreen({ navigation }) {
       ? 'All properties'
       : (properties.find((p) => p.id === activeScope)?.name ?? 'All properties');
 
+  // Map cycleStatus → V4 handoff status label + tone
+  const handoffStatusLabel = (cycleStatus) => {
+    switch (cycleStatus) {
+      case 'acknowledged_by_agency': return { label: 'Acknowledged by Agency', tone: 'success' };
+      case 'exported_to_agent': return { label: 'Sent to Field Officer', tone: 'success' };
+      case 'shared_with_tenant': return { label: 'Shared with Tenant', tone: 'warning' };
+      default: return { label: 'Draft', tone: 'neutral' };
+    }
+  };
+
   return (
     <View style={s.root}>
       <V3TopBar
@@ -308,7 +472,7 @@ export default function V3HomeScreen({ navigation }) {
         menuBadge={menuBadge}
         onMenuPress={() => setDrawerOpen(true)}
         onProfilePress={() => navigation.navigate('PersonalProfile')}
-        onNotification={() => navigation.navigate('Activity')}
+        onNotification={() => setInboxOpen(true)}
         notifCount={needsActionCount}
       />
       <ScopePicker
@@ -319,507 +483,659 @@ export default function V3HomeScreen({ navigation }) {
         onClose={() => setScopePickerOpen(false)}
       />
 
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
-        {/* Quick Find */}
-        <View style={s.searchBox}>
-          <MaterialIcons name="search" size={19} color="#64748B" />
-          <TextInput
-            style={s.searchInput}
-            value={quickQuery}
-            onChangeText={setQuickQuery}
-            placeholder="Quick find tenant or house (Call, WhatsApp, PDF)..."
-            placeholderTextColor="#94A3B8"
-          />
-          {!!quickQuery && (
-            <TouchableOpacity onPress={() => setQuickQuery('')}>
-              <MaterialIcons name="close" size={18} color="#64748B" />
-            </TouchableOpacity>
-          )}
-        </View>
+      {/* Activity Inbox overlay */}
+      {inboxOpen ? (
+        <ActivityInboxView onBack={() => setInboxOpen(false)} unreadCount={needsActionCount} />
+      ) : (
+        <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+          {/* Quick Find / Scope Bar */}
+          <View style={s.searchBox}>
+            <MaterialIcons name="search" size={19} color="#64748B" />
+            <TextInput
+              style={s.searchInput}
+              value={quickQuery}
+              onChangeText={setQuickQuery}
+              placeholder="Quick find tenant or house (Call, WhatsApp, PDF)..."
+              placeholderTextColor="#94A3B8"
+            />
+            {!!quickQuery && (
+              <TouchableOpacity onPress={() => setQuickQuery('')}>
+                <MaterialIcons name="close" size={18} color="#64748B" />
+              </TouchableOpacity>
+            )}
+          </View>
 
-        {quickQuery.trim() !== '' && (
-          <View style={s.card}>
-            {matchedUnits.length === 0 ? (
-              <Text style={[s.muted, { textAlign: 'center', paddingVertical: 8 }]}>
-                No matching tenant or house found.
-              </Text>
-            ) : (
-              matchedUnits.map((u) => {
-                const prop = properties.find((p) => p.id === u.propertyId);
-                if (!prop) return null;
-                const b = computeV3UnitBilling(u, prop, repairs);
-                const hasPhone = !!u.tenantPhone;
-                return (
-                  <View key={u.id} style={s.searchResultItem}>
-                    <View style={s.rowBetween}>
-                      <TouchableOpacity
-                        style={{ flex: 1 }}
-                        onPress={() => navigation.navigate('TenantOverview', { unitId: u.id })}
-                      >
-                        <Text style={s.cardTitle}>
-                          House {u.unitCode} · {u.tenantName || 'Vacant'}
+          {quickQuery.trim() !== '' && (
+            <View style={s.card}>
+              {matchedUnits.length === 0 ? (
+                <Text style={[s.muted, { textAlign: 'center', paddingVertical: 8 }]}>
+                  No matching tenant or house found.
+                </Text>
+              ) : (
+                matchedUnits.map((u) => {
+                  const prop = properties.find((p) => p.id === u.propertyId);
+                  if (!prop) return null;
+                  const b = computeV3UnitBilling(u, prop, repairs);
+                  const hasPhone = !!u.tenantPhone;
+                  return (
+                    <View key={u.id} style={s.searchResultItem}>
+                      <View style={s.rowBetween}>
+                        <TouchableOpacity
+                          style={{ flex: 1 }}
+                          onPress={() => navigation.navigate('TenantOverview', { unitId: u.id })}
+                        >
+                          <Text style={s.cardTitle}>
+                            House {u.unitCode} · {u.tenantName || 'Vacant'}
+                          </Text>
+                          <Text style={{ fontSize: 11, color: '#1D4ED8', fontWeight: '700' }}>
+                            {prop.name} · Tap for Tenant & Billing History →
+                          </Text>
+                        </TouchableOpacity>
+                        <Text style={[s.cardTitle, { fontVariant: ['tabular-nums'] }]}>
+                          {fmtKES(b.totalBillable)}
                         </Text>
-                        <Text style={{ fontSize: 11, color: '#1D4ED8', fontWeight: '700' }}>
-                          {prop.name} · Tap for Tenant & Billing History →
-                        </Text>
-                      </TouchableOpacity>
-                      <Text style={[s.cardTitle, { fontVariant: ['tabular-nums'] }]}>
-                        {fmtKES(b.totalBillable)}
-                      </Text>
+                      </View>
+                      <View style={[s.rowGap, { marginTop: 8 }]}>
+                        <TouchableOpacity
+                          style={[s.chipBlue, hasPhone ? null : { opacity: 0.4 }]}
+                          onPress={() => hasPhone && dialPhone(u.tenantPhone, u.tenantName)}
+                          activeOpacity={hasPhone ? 0.75 : 1}
+                        >
+                          <MaterialIcons name="phone" size={13} color="#1D4ED8" />
+                          <Text style={s.chipBlueTxt}>Call</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[s.chipGreen, hasPhone ? null : { opacity: 0.4 }]}
+                          onPress={() =>
+                            hasPhone &&
+                            openWhatsApp(
+                              u.tenantPhone,
+                              `Hello ${u.tenantName}, regarding House ${u.unitCode}:`
+                            )
+                          }
+                          activeOpacity={hasPhone ? 0.75 : 1}
+                        >
+                          <MaterialIcons name="chat" size={13} color="#065F46" />
+                          <Text style={s.chipGreenTxt}>WhatsApp</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={s.chipDark}
+                          onPress={() =>
+                            setExportsPayload({
+                              kind: 'tenant_slip',
+                              property: prop,
+                              unit: u,
+                              repairs,
+                              period,
+                              contacts,
+                              onMarkedShared: (uid) => updateUnit(uid, { tenantSlipShared: true }),
+                            })
+                          }
+                        >
+                          <MaterialIcons name="description" size={13} color="#FFFFFF" />
+                          <Text style={s.chipDarkTxt}>Bill PDF</Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
+                  );
+                })
+              )}
+            </View>
+          )}
+
+          {/* Dark Architectural Emerald Hero Card */}
+          <View style={s.heroCard}>
+            <View style={s.rowBetween}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.heroEyebrow}>APPROVED REPAIRS SPEND · NOV 2026</Text>
+                <Text style={s.heroBig}>{fmtKES(approvedSpend)}</Text>
+                <Text style={s.heroSub}>Monthly repair budget: {fmtKES(budget)}</Text>
+              </View>
+              <View style={s.pctPill}>
+                <Text style={s.pctPillTxt}>{budgetPct}%</Text>
+              </View>
+            </View>
+            <View style={s.progressTrack}>
+              <View
+                style={[
+                  s.progressFill,
+                  { width: `${budgetPct}%`, backgroundColor: budgetPct > 85 ? '#EF4444' : '#10B981' },
+                ]}
+              />
+            </View>
+            <View style={s.heroMetrics}>
+              <TouchableOpacity onPress={() => navigation.navigate('QuotesTab')}>
+                <Text style={s.mLabel}>Pending Quotes</Text>
+                <Text style={[s.mVal, { color: '#FBBF24' }]}>{fmtKES(pendingQuotesTotal)}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => navigation.navigate('QuotesTab')}>
+                <Text style={s.mLabel}>With Accountant</Text>
+                <Text style={[s.mVal, { color: '#93C5FD' }]}>{fmtKES(sentToAccountantTotal)}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ alignItems: 'flex-end' }}
+                onPress={() => navigation.navigate('Bills', { openRepo: true })}
+              >
+                <Text style={s.mLabel}>Bills Archive</Text>
+                <Text style={[s.mVal, { color: '#34D399' }]}>View Past →</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Quick Actions */}
+          <View style={s.quickGrid}>
+            {[
+              {
+                label: 'Report Repair',
+                icon: 'photo-camera',
+                tint: '#059669',
+                onPress: () => navigation.navigate('Maintenance', { openNew: true }),
+              },
+              {
+                label: 'New Quote',
+                icon: 'description',
+                tint: '#1D4ED8',
+                onPress: () => navigation.navigate('QuotesTab', { openNew: true }),
+              },
+              {
+                label: 'Water & Bills',
+                icon: 'receipt-long',
+                tint: '#0D6E4F',
+                onPress: () => navigation.navigate('Bills'),
+              },
+              {
+                label: 'Properties',
+                icon: 'domain',
+                tint: '#B45309',
+                onPress: () => navigation.navigate('Portfolio'),
+              },
+            ].map((a) => (
+              <TouchableOpacity key={a.label} style={s.quickTile} onPress={a.onPress}>
+                <View style={s.quickIconWrap}>
+                  <MaterialIcons name={a.icon} size={20} color={a.tint} />
+                </View>
+                <Text style={s.quickLabel}>{a.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Needs Your Action — Priority Queue */}
+          {needsActionCount > 0 && (
+            <View style={{ gap: 10 }}>
+              <View style={s.secHeader}>
+                <View>
+                  <Text style={[s.secHeading, { letterSpacing: 0.5 }]}>PRIORITY QUEUE</Text>
+                  <Text style={[s.cardTitle, { fontSize: 15 }]}>
+                    Needs Your Action
+                    {'  '}
+                    <Text style={s.queueCountBadge}>{needsActionCount}</Text>
+                  </Text>
+                </View>
+              </View>
+
+              {/* Filter chips */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {['All', 'Quotes', 'Sign-Offs', 'Late Handoffs'].map((f) => (
+                  <TouchableOpacity
+                    key={f}
+                    style={[s.filterChip, alertFilter === f && s.filterChipActive]}
+                    onPress={() => setAlertFilter(f)}
+                  >
+                    <Text style={[s.filterChipTxt, alertFilter === f && s.filterChipTxtActive]}>
+                      {f}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              {/* Alert cards */}
+              {visibleAlerts.map((item) => {
+                const isQuote = item._alertType === 'Quotes';
+                const isSignOff = item._alertType === 'Sign-Offs';
+                const isLateHandoff = item._alertType === 'Late Handoffs';
+
+                const costBearer =
+                  item.costBearer === 'tenant_recharge' ? 'Tenant Recharge' : 'Landlord OpEx';
+                const costBearerTone = item.costBearer === 'tenant_recharge' ? 'tenant' : 'landlord';
+                const hasPhotos = (item.photos || []).length > 0 || (item.afterPhotos || []).length > 0;
+                const slaLabel = isLateHandoff
+                  ? 'Overdue'
+                  : isSignOff
+                  ? 'Needs Sign-Off'
+                  : 'Approve Quote';
+                const slaOverdue = isLateHandoff;
+
+                return (
+                  <View key={item.id} style={s.actionCard}>
+                    {/* Top row: photo proof + details + SLA */}
+                    <View style={[s.rowGap, { alignItems: 'flex-start', gap: 10 }]}>
+                      {hasPhotos ? (
+                        <View style={s.photoProofThumb}>
+                          <MaterialIcons name="photo-camera" size={18} color="#64748B" />
+                        </View>
+                      ) : (
+                        <View style={[s.photoProofThumb, { backgroundColor: '#F1F5F9' }]}>
+                          <MaterialIcons name="handyman" size={18} color="#94A3B8" />
+                        </View>
+                      )}
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.muted} numberOfLines={1}>
+                          {item.propertyName || (isQuote ? item.vendorName : '')}
+                        </Text>
+                        <Text style={s.cardTitle} numberOfLines={2}>
+                          {item.title || item.jobDescription || item.issueDescription || item.description || (isQuote ? 'Quote' : 'Repair')}
+                        </Text>
+                        {isQuote && (
+                          <Text style={[s.muted, { marginTop: 2 }]}>
+                            <Text style={s.valBold}>{fmtKES(Number(item.grandTotal) || 0)}</Text>
+                            {item.refNumber ? ` · ${item.refNumber}` : ''}
+                          </Text>
+                        )}
+                      </View>
+                      <View
+                        style={[
+                          s.slaBadge,
+                          slaOverdue && { backgroundColor: '#FEE2E2' },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            s.slaTxt,
+                            slaOverdue && { color: '#B91C1C' },
+                          ]}
+                        >
+                          {slaLabel}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Meta row: cost bearer + photo proof indicator */}
                     <View style={[s.rowGap, { marginTop: 8 }]}>
-                      <TouchableOpacity
-                        style={[s.chipBlue, hasPhone ? null : { opacity: 0.4 }]}
-                        onPress={() => hasPhone && dialPhone(u.tenantPhone, u.tenantName)}
-                        activeOpacity={hasPhone ? 0.75 : 1}
+                      <View
+                        style={[
+                          s.costBearerBadge,
+                          costBearerTone === 'tenant' && { backgroundColor: '#FEF3C7' },
+                        ]}
                       >
-                        <MaterialIcons name="phone" size={13} color="#1D4ED8" />
-                        <Text style={s.chipBlueTxt}>Call</Text>
+                        <Text
+                          style={[
+                            s.costBearerTxt,
+                            costBearerTone === 'tenant' && { color: '#92400E' },
+                          ]}
+                        >
+                          {costBearer}
+                        </Text>
+                      </View>
+                      {hasPhotos && (
+                        <View style={s.rowGap}>
+                          <MaterialIcons name="photo-camera" size={12} color="#64748B" />
+                          <Text style={[s.muted, { marginTop: 0, fontSize: 11 }]}>Photo proof</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {/* Action buttons */}
+                    <View style={[s.rowGap, { marginTop: 10, gap: 8 }]}>
+                      {isQuote && (
+                        <TouchableOpacity
+                          style={s.approveBtn}
+                          onPress={() => navigation.navigate('QuotesTab', { quoteId: item.id })}
+                        >
+                          <MaterialIcons name="check" size={14} color="#FFFFFF" />
+                          <Text style={s.approveBtnTxt}>Approve</Text>
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity
+                        style={s.reviewBtn}
+                        onPress={() =>
+                          isQuote
+                            ? navigation.navigate('QuotesTab', { quoteId: item.id })
+                            : navigation.navigate('Maintenance', { repairId: item.id })
+                        }
+                      >
+                        <Text style={s.reviewBtnText}>Review</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={[s.chipGreen, hasPhone ? null : { opacity: 0.4 }]}
+                        style={s.askBtn}
                         onPress={() =>
-                          hasPhone &&
-                          openWhatsApp(
-                            u.tenantPhone,
-                            `Hello ${u.tenantName}, regarding House ${u.unitCode}:`
-                          )
-                        }
-                        activeOpacity={hasPhone ? 0.75 : 1}
-                      >
-                        <MaterialIcons name="chat" size={13} color="#065F46" />
-                        <Text style={s.chipGreenTxt}>WhatsApp</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={s.chipDark}
-                        onPress={() =>
-                          setExportsPayload({
-                            kind: 'tenant_slip',
-                            property: prop,
-                            unit: u,
-                            repairs,
-                            period,
-                            contacts,
-                            onMarkedShared: (uid) => updateUnit(uid, { tenantSlipShared: true }),
-                          })
+                          isQuote
+                            ? navigation.navigate('QuotesTab', { quoteId: item.id })
+                            : navigation.navigate('Maintenance', { repairId: item.id })
                         }
                       >
-                        <MaterialIcons name="description" size={13} color="#FFFFFF" />
-                        <Text style={s.chipDarkTxt}>Bill PDF</Text>
+                        <Text style={s.askBtnTxt}>Ask</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
                 );
-              })
-            )}
-          </View>
-        )}
-
-        {/* Executive Spend Hero */}
-        <View style={s.obsidian}>
-          <View style={s.rowBetween}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.obsEyebrow}>APPROVED REPAIRS SPEND · NOV 2026</Text>
-              <Text style={s.obsBig}>{fmtKES(approvedSpend)}</Text>
-              <Text style={s.obsSub}>Monthly repair budget: {fmtKES(budget)}</Text>
+              })}
             </View>
-            <View style={s.pctPill}>
-              <Text style={s.pctPillTxt}>{budgetPct}% used</Text>
-            </View>
-          </View>
-          <View style={s.progressTrack}>
-            <View
-              style={[
-                s.progressFill,
-                { width: `${budgetPct}%`, backgroundColor: budgetPct > 85 ? '#EF4444' : '#10B981' },
-              ]}
-            />
-          </View>
-          <View style={s.obsMetrics}>
-            <TouchableOpacity onPress={() => navigation.navigate('QuotesTab')}>
-              <Text style={s.mLabel}>Pending Quotes</Text>
-              <Text style={[s.mVal, { color: '#FBBF24' }]}>{fmtKES(pendingQuotesTotal)}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => navigation.navigate('QuotesTab')}>
-              <Text style={s.mLabel}>With Accountant</Text>
-              <Text style={[s.mVal, { color: '#93C5FD' }]}>{fmtKES(sentToAccountantTotal)}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={{ alignItems: 'flex-end' }}
-              onPress={() => navigation.navigate('Bills', { openRepo: true })}
-            >
-              <Text style={s.mLabel}>Bills Archive</Text>
-              <Text style={[s.mVal, { color: '#34D399' }]}>View Past →</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+          )}
 
-        {/* 4 Quick Actions */}
-        <View style={s.quickGrid}>
-          {[
-            {
-              label: 'New Repair',
-              icon: 'photo-camera',
-              tint: '#059669',
-              onPress: () => navigation.navigate('Maintenance', { openNew: true }),
-            },
-            {
-              label: 'New Quote',
-              icon: 'description',
-              tint: '#1D4ED8',
-              onPress: () => navigation.navigate('QuotesTab', { openNew: true }),
-            },
-            {
-              label: 'All Bills',
-              icon: 'receipt-long',
-              tint: '#0F172A',
-              onPress: () => navigation.navigate('Bills', { openRepo: true }),
-            },
-            {
-              label: 'Add Property',
-              icon: 'domain-add',
-              tint: '#B45309',
-              onPress: () => navigation.navigate('Portfolio', { openWizard: true }),
-            },
-          ].map((a) => (
-            <TouchableOpacity key={a.label} style={s.quickTile} onPress={a.onPress}>
-              <View style={s.quickIconWrap}>
-                <MaterialIcons name={a.icon} size={20} color={a.tint} />
-              </View>
-              <Text style={s.quickLabel}>{a.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Monthly Bills -> Field Officer */}
-        {properties.length > 0 && (
-          <View style={{ gap: 8 }}>
-            <View style={s.secHeader}>
-              <Text style={s.secHeading}>MONTHLY BILLS → FIELD OFFICER</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Bills')}>
-                <Text style={s.linkTxt}>All Houses</Text>
-              </TouchableOpacity>
-            </View>
-            {properties.map((prop) => {
-              const pUnits = units.filter((u) => u.propertyId === prop.id);
-              const total = pUnits.reduce(
-                (sum, u) => sum + computeV3UnitBilling(u, prop, repairs).totalBillable,
-                0
-              );
-              const exported = prop.cycleStatus === 'exported_to_agent';
-              return (
-                <View key={prop.id} style={[s.card, s.rowBetween, { alignItems: 'center' }]}>
-                  <View style={{ flex: 1, marginRight: 12 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>
-                        {prop.name}
-                      </Text>
-                      <StatusPill
-                        label={exported ? 'Sent' : 'Ready'}
-                        tone={exported ? 'success' : 'warning'}
-                        dot
-                      />
-                    </View>
-                    <Text style={s.muted} numberOfLines={1}>
-                      {'Officer: '}
-                      <Text style={s.valBold}>{prop.fieldOfficerName}</Text>
-                      {'  ·  '}
-                      <Text style={s.valGreen}>{fmtKES(total)}</Text>
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={s.pdfGreenBtn}
-                    onPress={() =>
-                      setExportsPayload({
-                        kind: 'mgmt_excel',
-                        property: prop,
-                        units: pUnits,
-                        repairs,
-                        period,
-                        contacts,
-                        onMarkedExported: (pid) =>
-                          updateProperty(pid, { cycleStatus: 'exported_to_agent', lastExportedAt: 'Just now' }),
-                      })
-                    }
-                  >
-                    <MaterialIcons name="grid-on" size={15} color="#FFFFFF" />
-                    <Text style={s.pdfGreenBtnTxt}>PDF & Excel</Text>
-                  </TouchableOpacity>
+          {/* Monthly Bills -> Field Officer */}
+          {properties.length > 0 && (
+            <View style={{ gap: 8 }}>
+              <View style={s.secHeader}>
+                <View>
+                  <Text style={s.secHeading}>MONTHLY UTILITIES</Text>
+                  <Text style={[s.cardTitle, { fontSize: 15 }]}>Monthly Bills → Field Officer</Text>
                 </View>
-              );
-            })}
-          </View>
-        )}
-
-        {/* Tenant Vacate Notices & Move-Ins */}
-        {occupancyEvents.length > 0 && (
-          <View style={{ gap: 8 }}>
-            <Text style={s.secHeading}>
-              TENANT VACATE NOTICES & MOVE-INS ({occupancyEvents.length})
-            </Text>
-            {occupancyEvents.slice(0, 3).map((ev) => {
-              const isMovein = ev.type === 'move_in';
-              const isMovedOut = ev.type === 'moved_out';
-              const typeLabel = isMovein ? 'New Move-In' : isMovedOut ? 'Moved Out' : 'Vacate Notice';
-              const tone = isMovein ? 'success' : isMovedOut ? 'danger' : 'warning';
-              return (
-                <View key={ev.id} style={s.card}>
-                  <TouchableOpacity
-                    style={[s.rowBetween, { marginBottom: 7 }]}
-                    onPress={() => navigation.navigate('TenantOverview', { unitId: ev.unitId })}
-                    activeOpacity={0.8}
-                  >
-                    <View style={s.rowGap}>
-                      <StatusPill label={typeLabel} tone={tone} dot />
-                      <Text style={s.houseChipTxt}>House {ev.unitCode}</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Bills')}>
+                  <Text style={s.linkTxt}>View all</Text>
+                </TouchableOpacity>
+              </View>
+              {properties.map((prop) => {
+                const pUnits = units.filter((u) => u.propertyId === prop.id);
+                const total = pUnits.reduce(
+                  (sum, u) => sum + computeV3UnitBilling(u, prop, repairs).totalBillable,
+                  0
+                );
+                const { label: statusLabel, tone: statusTone } = handoffStatusLabel(prop.cycleStatus);
+                return (
+                  <View key={prop.id} style={[s.card, s.rowBetween, { alignItems: 'center' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, marginRight: 12 }}>
+                      <View style={[s.iconCircle, { backgroundColor: '#F0FDF4' }]}>
+                        <MaterialIcons name="domain" size={20} color="#059669" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                          <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={1}>
+                            {prop.name}
+                          </Text>
+                          <StatusPill
+                            label={statusLabel}
+                            tone={statusTone}
+                            dot
+                          />
+                        </View>
+                        <Text style={s.muted} numberOfLines={1}>
+                          {'Officer: '}
+                          <Text style={s.valBold}>{prop.fieldOfficerName}</Text>
+                          {'  ·  '}
+                          <Text style={s.valGreen}>{fmtKES(total)}</Text>
+                        </Text>
+                      </View>
                     </View>
-                    <MaterialIcons name="chevron-right" size={18} color="#94A3B8" />
-                  </TouchableOpacity>
-
-                  <Text style={s.cardTitle} numberOfLines={1}>
-                    {ev.tenantName} · {ev.propertyName}
-                  </Text>
-                  <Text style={[s.muted, { marginTop: 4 }]}>
-                    {'Date: '}
-                    <Text style={s.valBold}>{ev.effectiveDate}</Text>
-                    {'  ·  Water: '}
-                    <Text style={s.valBold}>{ev.waterReadingUnits}</Text>
-                    {' units'}
-                    {ev.recordedBy ? '  ·  By ' + ev.recordedBy.split(' ')[0] : ''}
-                  </Text>
-
-                  <View
-                    style={[
-                      s.rowBetween,
-                      { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#E2E8F0' },
-                    ]}
-                  >
-                    <Text style={s.muted}>
-                      {'Officer: '}
-                      <Text style={s.valBold}>{ev.fieldOfficerName}</Text>
-                      {ev.sentToOfficer ? ' (Informed)' : ' (Pending)'}
-                    </Text>
                     <TouchableOpacity
-                      style={[
-                        ev.sentToOfficer ? s.viewSlipBtn : s.btnGreenSmall,
-                        { flexDirection: 'row', alignItems: 'center', gap: 4 },
-                      ]}
+                      style={s.pdfGreenBtn}
                       onPress={() =>
                         setExportsPayload({
-                          kind: 'occupancy_notice',
-                          event: ev,
-                          onMarkedSentToOfficer: markOccupancySent,
+                          kind: 'mgmt_excel',
+                          property: prop,
+                          units: pUnits,
+                          repairs,
+                          period,
+                          contacts,
+                          onMarkedExported: (pid) =>
+                            updateProperty(pid, { cycleStatus: 'exported_to_agent', lastExportedAt: 'Just now' }),
                         })
                       }
                     >
-                      <MaterialIcons
-                        name="chat"
-                        size={14}
-                        color={ev.sentToOfficer ? '#0F172A' : '#FFFFFF'}
-                      />
-                      <Text style={ev.sentToOfficer ? s.viewSlipBtnTxt : s.btnGreenSmallTxt}>
-                        {ev.sentToOfficer ? 'View Slip' : 'Notify Officer'}
-                      </Text>
+                      <MaterialIcons name="grid-on" size={15} color="#FFFFFF" />
+                      <Text style={s.pdfGreenBtnTxt}>PDF & Excel</Text>
                     </TouchableOpacity>
                   </View>
-                </View>
-              );
-            })}
-          </View>
-        )}
-
-        {/* Needs Your Action */}
-        {needsActionCount > 0 && (
-          <View style={{ gap: 8 }}>
-            <Text style={s.secHeading}>NEEDS YOUR ACTION ({needsActionCount})</Text>
-
-            {pendingQuotes.map((q) => (
-              <TouchableOpacity
-                key={q.id}
-                style={s.card}
-                onPress={() => navigation.navigate('QuotesTab', { quoteId: q.id })}
-                activeOpacity={0.85}
-              >
-                <View style={[s.rowGap, { marginBottom: 7 }]}>
-                  <StatusPill label="Approve Quote" tone="warning" dot />
-                  <Text style={s.refNumTxt}>{q.refNumber}</Text>
-                </View>
-                <View style={s.rowBetween}>
-                  <Text style={[s.cardTitle, { flex: 1, marginRight: 10 }]} numberOfLines={2}>
-                    {q.title || q.jobDescription || 'Quote'}
-                  </Text>
-                  <View style={s.reviewBtn}>
-                    <Text style={s.reviewBtnText}>Review</Text>
-                  </View>
-                </View>
-                <Text style={[s.muted, { marginTop: 4 }]}>
-                  {fmtKES(Number(q.grandTotal) || 0)} · {q.vendorName}
-                </Text>
-              </TouchableOpacity>
-            ))}
-
-            {warrantyAlerts.map((r) => (
-              <TouchableOpacity
-                key={r.id}
-                style={s.card}
-                onPress={() => navigation.navigate('Maintenance', { repairId: r.id })}
-                activeOpacity={0.85}
-              >
-                <View style={[s.rowGap, { marginBottom: 7 }]}>
-                  <StatusPill label="Warranty Alert" tone="warning" dot />
-                </View>
-                <View style={s.rowBetween}>
-                  <Text style={[s.cardTitle, { flex: 1, marginRight: 10 }]} numberOfLines={2}>
-                    {r.title || r.issueDescription || r.description || 'Warranty Issue'}
-                  </Text>
-                  <MaterialIcons name="chevron-right" size={20} color="#64748B" />
-                </View>
-                <Text style={[s.muted, { marginTop: 4 }]}>
-                  {r.propertyName || ''} · Warranty claim raised
-                </Text>
-              </TouchableOpacity>
-            ))}
-
-            {signOffRepairs.map((r) => (
-              <TouchableOpacity
-                key={r.id}
-                style={s.card}
-                onPress={() => navigation.navigate('Maintenance', { repairId: r.id })}
-                activeOpacity={0.85}
-              >
-                <View style={[s.rowGap, { marginBottom: 7 }]}>
-                  <StatusPill label="After-Photo Ready" tone="info" dot />
-                </View>
-                <View style={s.rowBetween}>
-                  <Text style={[s.cardTitle, { flex: 1, marginRight: 10 }]} numberOfLines={2}>
-                    {r.title || r.issueDescription || r.description || 'Repair'}
-                  </Text>
-                  <MaterialIcons name="chevron-right" size={20} color="#64748B" />
-                </View>
-                <Text style={[s.muted, { marginTop: 4 }]}>
-                  {r.propertyName || ''} · Check photos & close job
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {/* Properties Carousel */}
-        <View style={{ gap: 8, paddingBottom: 8 }}>
-          <View style={s.secHeader}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={s.secHeading}>PROPERTIES ({properties.length})</Text>
-              {properties.length > 1 && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <TouchableOpacity
-                    style={s.navArrow}
-                    onPress={() => scrollCarousel(carouselIdx - 1)}
-                  >
-                    <MaterialIcons name="chevron-left" size={16} color="#0F172A" />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={s.navArrow}
-                    onPress={() => scrollCarousel(carouselIdx + 1)}
-                  >
-                    <MaterialIcons name="chevron-right" size={16} color="#0F172A" />
-                  </TouchableOpacity>
-                </View>
-              )}
+                );
+              })}
             </View>
-            <TouchableOpacity onPress={() => navigation.navigate('Portfolio')}>
-              <Text style={s.linkTxt}>See all</Text>
-            </TouchableOpacity>
-          </View>
+          )}
 
-          {properties.length === 0 ? (
-            <View style={[s.card, { alignItems: 'center', paddingVertical: 24 }]}>
-              <MaterialIcons name="domain" size={28} color="#64748B" />
-              <Text style={[s.cardTitle, { marginTop: 8 }]}>No buildings added yet</Text>
-              <TouchableOpacity
-                style={[s.btnGreen, { marginTop: 12, paddingHorizontal: 20 }]}
-                onPress={() => navigation.navigate('Portfolio', { openWizard: true })}
-              >
-                <Text style={s.btnGreenTxt}>+ Add First Property</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <ScrollView
-              ref={carouselRef}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12 }}
-              onScroll={(e) => {
-                const next = Math.round(e.nativeEvent.contentOffset.x / 288);
-                if (next !== carouselIdx) {
-                  setCarouselIdx(Math.max(0, Math.min(properties.length - 1, next)));
-                }
-              }}
-              scrollEventThrottle={16}
-            >
-              {properties.map((p) => {
-                const pUnits = units.filter((u) => u.propertyId === p.id);
-                const pRepairCount = repairs.filter(
-                  (r) => r.propertyId === p.id && r.status !== 'resolved'
-                ).length;
+          {/* Tenant Vacate Notices & Move-Ins */}
+          {occupancyEvents.length > 0 && (
+            <View style={{ gap: 8 }}>
+              <View style={s.secHeader}>
+                <View>
+                  <Text style={s.secHeading}>TENANCY OPERATIONS</Text>
+                  <Text style={[s.cardTitle, { fontSize: 15 }]}>
+                    Tenant Vacate Notices & Move-Ins
+                    {'  '}
+                    <Text style={s.queueCountBadge}>{occupancyEvents.length}</Text>
+                  </Text>
+                </View>
+              </View>
+              {occupancyEvents.slice(0, 3).map((ev) => {
+                const isMovein = ev.type === 'move_in';
+                const isMovedOut = ev.type === 'moved_out';
+                const typeLabel = isMovein ? 'New Move-In' : isMovedOut ? 'Moved Out' : 'Vacate Notice';
+                const tone = isMovein ? 'success' : isMovedOut ? 'danger' : 'warning';
                 return (
-                  <TouchableOpacity
-                    key={p.id}
-                    style={s.propCard}
-                    activeOpacity={0.9}
-                    onPress={() => navigation.navigate('Portfolio', { propId: p.id })}
-                  >
-                    <ImageBackground source={{ uri: p.image }} style={s.propImg} resizeMode="cover">
-                      <View style={s.propOverlay}>
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                          }}
-                        >
-                          <View style={s.propBadge}>
-                            <Text style={s.propBadgeTxt}>
-                              Officer: {(p.fieldOfficerName || 'Officer').split(' ')[0]}
-                            </Text>
-                          </View>
-                          {pRepairCount > 0 && (
-                            <View style={s.propRepairBadge}>
-                              <Text style={s.propRepairBadgeTxt}>
-                                {pRepairCount} repair{pRepairCount !== 1 ? 's' : ''}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                        <View style={s.propBottomBox}>
-                          <Text style={s.propName} numberOfLines={1}>
-                            {p.name}
-                          </Text>
+                  <View key={ev.id} style={s.card}>
+                    <TouchableOpacity
+                      style={[s.rowBetween, { marginBottom: 7 }]}
+                      onPress={() => navigation.navigate('TenantOverview', { unitId: ev.unitId })}
+                      activeOpacity={0.8}
+                    >
+                      <View style={s.rowGap}>
+                        <StatusPill label={typeLabel} tone={tone} dot />
+                        <Text style={s.houseChipTxt}>House {ev.unitCode}</Text>
+                      </View>
+                      <MaterialIcons name="chevron-right" size={18} color="#94A3B8" />
+                    </TouchableOpacity>
+
+                    <Text style={s.cardTitle} numberOfLines={1}>
+                      {ev.tenantName} · {ev.propertyName}
+                    </Text>
+                    <Text style={[s.muted, { marginTop: 4 }]}>
+                      {'Date: '}
+                      <Text style={s.valBold}>{ev.effectiveDate}</Text>
+                      {'  ·  Water: '}
+                      <Text style={s.valBold}>{ev.waterReadingUnits}</Text>
+                      {' units'}
+                      {ev.recordedBy ? '  ·  By ' + ev.recordedBy.split(' ')[0] : ''}
+                    </Text>
+
+                    <View
+                      style={[
+                        s.rowBetween,
+                        { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#E2E8F0' },
+                      ]}
+                    >
+                      <Text style={s.muted}>
+                        {'Officer: '}
+                        <Text style={s.valBold}>{ev.fieldOfficerName}</Text>
+                        {ev.sentToOfficer ? ' (Informed)' : ' (Pending)'}
+                      </Text>
+                      <TouchableOpacity
+                        style={[
+                          ev.sentToOfficer ? s.viewSlipBtn : s.btnGreenSmall,
+                          { flexDirection: 'row', alignItems: 'center', gap: 4 },
+                        ]}
+                        onPress={() =>
+                          setExportsPayload({
+                            kind: 'occupancy_notice',
+                            event: ev,
+                            onMarkedSentToOfficer: markOccupancySent,
+                          })
+                        }
+                      >
+                        <MaterialIcons
+                          name="chat"
+                          size={14}
+                          color={ev.sentToOfficer ? '#0F172A' : '#FFFFFF'}
+                        />
+                        <Text style={ev.sentToOfficer ? s.viewSlipBtnTxt : s.btnGreenSmallTxt}>
+                          {ev.sentToOfficer ? 'View Slip' : 'Notify Officer'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Portfolio Health */}
+          <View style={{ gap: 10 }}>
+            <View>
+              <Text style={s.secHeading}>PORTFOLIO HEALTH</Text>
+              <Text style={[s.cardTitle, { fontSize: 15 }]}>Across all properties</Text>
+            </View>
+            <View style={s.healthGrid}>
+              <TouchableOpacity
+                style={s.healthTile}
+                onPress={() => navigation.navigate('Maintenance')}
+              >
+                <View style={[s.healthIcon, { backgroundColor: '#FEF3C7' }]}>
+                  <MaterialIcons name="handyman" size={18} color="#B45309" />
+                </View>
+                <Text style={s.healthVal}>{openRepairsCount}</Text>
+                <Text style={s.healthLbl}>Open Repairs</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={s.healthTile}
+                onPress={() => navigation.navigate('QuotesTab')}
+              >
+                <View style={[s.healthIcon, { backgroundColor: '#EFF6FF' }]}>
+                  <MaterialIcons name="description" size={18} color="#1D4ED8" />
+                </View>
+                <Text style={s.healthVal}>{fmtKES(pendingQuotesTotal)}</Text>
+                <Text style={s.healthLbl}>Pending Quote Exposure</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={s.healthTile}
+                onPress={() => navigation.navigate('Maintenance')}
+              >
+                <View
+                  style={[
+                    s.healthIcon,
+                    { backgroundColor: repeatFaultCount > 0 ? '#FEE2E2' : '#F1F5F9' },
+                  ]}
+                >
+                  <MaterialIcons
+                    name="warning"
+                    size={18}
+                    color={repeatFaultCount > 0 ? '#B91C1C' : '#94A3B8'}
+                  />
+                </View>
+                <Text style={[s.healthVal, repeatFaultCount > 0 && { color: '#B91C1C' }]}>
+                  {repeatFaultCount}
+                </Text>
+                <Text style={s.healthLbl}>Repeat-Fault Warnings</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Properties Carousel */}
+          <View style={{ gap: 8, paddingBottom: 8 }}>
+            <View style={s.secHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={s.secHeading}>PROPERTIES ({properties.length})</Text>
+                {properties.length > 1 && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <TouchableOpacity
+                      style={s.navArrow}
+                      onPress={() => scrollCarousel(carouselIdx - 1)}
+                    >
+                      <MaterialIcons name="chevron-left" size={16} color="#0F172A" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={s.navArrow}
+                      onPress={() => scrollCarousel(carouselIdx + 1)}
+                    >
+                      <MaterialIcons name="chevron-right" size={16} color="#0F172A" />
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+              <TouchableOpacity onPress={() => navigation.navigate('Portfolio')}>
+                <Text style={s.linkTxt}>See all</Text>
+              </TouchableOpacity>
+            </View>
+
+            {properties.length === 0 ? (
+              <View style={[s.card, { alignItems: 'center', paddingVertical: 24 }]}>
+                <MaterialIcons name="domain" size={28} color="#64748B" />
+                <Text style={[s.cardTitle, { marginTop: 8 }]}>No buildings added yet</Text>
+                <TouchableOpacity
+                  style={[s.btnGreen, { marginTop: 12, paddingHorizontal: 20 }]}
+                  onPress={() => navigation.navigate('Portfolio', { openWizard: true })}
+                >
+                  <Text style={s.btnGreenTxt}>+ Add First Property</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <ScrollView
+                ref={carouselRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 12 }}
+                onScroll={(e) => {
+                  const next = Math.round(e.nativeEvent.contentOffset.x / 288);
+                  if (next !== carouselIdx) {
+                    setCarouselIdx(Math.max(0, Math.min(properties.length - 1, next)));
+                  }
+                }}
+                scrollEventThrottle={16}
+              >
+                {properties.map((p) => {
+                  const pUnits = units.filter((u) => u.propertyId === p.id);
+                  const pRepairCount = repairs.filter(
+                    (r) => r.propertyId === p.id && r.status !== 'resolved'
+                  ).length;
+                  return (
+                    <TouchableOpacity
+                      key={p.id}
+                      style={s.propCard}
+                      activeOpacity={0.9}
+                      onPress={() => navigation.navigate('Portfolio', { propId: p.id })}
+                    >
+                      <ImageBackground source={{ uri: p.image }} style={s.propImg} resizeMode="cover">
+                        <View style={s.propOverlay}>
                           <View
                             style={{
                               flexDirection: 'row',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              marginTop: 3,
                             }}
                           >
-                            <Text style={s.propMeta} numberOfLines={1}>
-                              {pUnits.length} houses · Caretaker:{' '}
-                              {(p.caretakerName || 'Site').split(' ')[0]}
-                            </Text>
-                            {p.codePrefix && (
-                              <Text style={s.propCodeTxt}>{p.codePrefix}</Text>
+                            <View style={s.propBadge}>
+                              <Text style={s.propBadgeTxt}>
+                                Officer: {(p.fieldOfficerName || 'Officer').split(' ')[0]}
+                              </Text>
+                            </View>
+                            {pRepairCount > 0 && (
+                              <View style={s.propRepairBadge}>
+                                <Text style={s.propRepairBadgeTxt}>
+                                  {pRepairCount} repair{pRepairCount !== 1 ? 's' : ''}
+                                </Text>
+                              </View>
                             )}
                           </View>
+                          <View style={s.propBottomBox}>
+                            <Text style={s.propName} numberOfLines={1}>
+                              {p.name}
+                            </Text>
+                            <View
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                marginTop: 3,
+                              }}
+                            >
+                              <Text style={s.propMeta} numberOfLines={1}>
+                                {pUnits.length} houses · Caretaker:{' '}
+                                {(p.caretakerName || 'Site').split(' ')[0]}
+                              </Text>
+                              {p.codePrefix && (
+                                <Text style={s.propCodeTxt}>{p.codePrefix}</Text>
+                              )}
+                            </View>
+                          </View>
                         </View>
-                      </View>
-                    </ImageBackground>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          )}
-        </View>
-      </ScrollView>
+                      </ImageBackground>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </View>
+        </ScrollView>
+      )}
 
       <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
       <V3ExportsModal payload={exportsPayload} onClose={() => setExportsPayload(null)} />
@@ -828,8 +1144,10 @@ export default function V3HomeScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F3F5F9' },
+  root: { flex: 1, backgroundColor: '#F8FAFC' },
   scroll: { padding: 14, paddingBottom: 32, gap: 14 },
+
+  // Search
   searchBox: {
     height: 46,
     borderRadius: 16,
@@ -847,40 +1165,36 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
   },
-  obsidian: { backgroundColor: '#0B1526', borderRadius: 22, padding: 16, gap: 12 },
-  obsEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#34D399', letterSpacing: 0.8 },
-  obsTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
-  obsBig: {
+
+  // Hero Card — Architectural Emerald
+  heroCard: {
+    backgroundColor: '#0D6E4F',
+    borderRadius: 22,
+    padding: 16,
+    gap: 12,
+  },
+  heroEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#34D399', letterSpacing: 0.8 },
+  heroBig: {
     fontSize: 26,
     fontWeight: '800',
     color: '#FFFFFF',
     marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
-  obsSub: { fontSize: 11.5, color: '#CBD5E1' },
-  pctPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  pctPillTxt: { fontSize: 11.5, fontWeight: '800', color: '#34D399' },
-  progressTrack: {
-    height: 9,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    overflow: 'hidden',
-  },
-  progressFill: { height: '100%', borderRadius: 99 },
-  obsMetrics: {
+  heroSub: { fontSize: 11.5, color: 'rgba(255,255,255,0.75)' },
+  heroMetrics: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.12)',
+    borderTopColor: 'rgba(255,255,255,0.18)',
   },
-  mLabel: { fontSize: 10.5, color: '#94A3B8', fontWeight: '600' },
-  mVal: { fontSize: 13, fontWeight: '800', marginTop: 2, fontVariant: ['tabular-nums'] },
+
+  // Caretaker dark card
+  obsidian: { backgroundColor: '#0B1526', borderRadius: 22, padding: 16, gap: 12 },
+  obsEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#34D399', letterSpacing: 0.8 },
+  obsTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
+  obsSub: { fontSize: 11.5, color: '#CBD5E1' },
   obsFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -898,6 +1212,26 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   obsSmallBtnTxt: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
+
+  // Shared progress
+  pctPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  pctPillTxt: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
+  progressTrack: {
+    height: 9,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    overflow: 'hidden',
+  },
+  progressFill: { height: '100%', borderRadius: 99 },
+  mLabel: { fontSize: 10.5, color: 'rgba(255,255,255,0.65)', fontWeight: '600' },
+  mVal: { fontSize: 13, fontWeight: '800', marginTop: 2, fontVariant: ['tabular-nums'] },
+
+  // Quick Actions
   quickGrid: { flexDirection: 'row', gap: 8 },
   quickTile: {
     flex: 1,
@@ -917,14 +1251,131 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quickLabel: { fontSize: 11, fontWeight: '800', color: '#0F172A' },
+  quickLabel: { fontSize: 10.5, fontWeight: '800', color: '#0F172A', textAlign: 'center' },
+
+  // Filter chips
+  filterChip: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 99,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterChipActive: { backgroundColor: '#0D6E4F', borderColor: '#0D6E4F' },
+  filterChipTxt: { fontSize: 12.5, fontWeight: '700', color: '#475569' },
+  filterChipTxtActive: { color: '#FFFFFF' },
+
+  // Action card (Needs Your Action)
+  actionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  photoProofThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slaBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#FEF3C7',
+    alignSelf: 'flex-start',
+  },
+  slaTxt: { fontSize: 10.5, fontWeight: '800', color: '#B45309' },
+  costBearerBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+  },
+  costBearerTxt: { fontSize: 10.5, fontWeight: '700', color: '#475569' },
+  approveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: '#0D6E4F',
+  },
+  approveBtnTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  reviewBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewBtnText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
+  askBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  askBtnTxt: { fontSize: 12, fontWeight: '700', color: '#475569' },
+
+  // Portfolio Health
+  healthGrid: { flexDirection: 'row', gap: 8 },
+  healthTile: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  healthIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  healthVal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+  },
+  healthLbl: { fontSize: 10, fontWeight: '600', color: '#64748B', textAlign: 'center', lineHeight: 13 },
+
+  // Queue count badge (inline text badge)
+  queueCountBadge: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+
+  // Section headers
   secHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   secHeading: { fontSize: 11.5, fontWeight: '800', color: '#475569', letterSpacing: 0.6 },
-  linkTxt: { fontSize: 12, fontWeight: '800', color: '#059669' },
+  linkTxt: { fontSize: 12, fontWeight: '800', color: '#0D6E4F' },
+
+  // Cards
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
@@ -951,6 +1402,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   unitBadgeTxt: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+
+  // Buttons
   btnGreen: {
     height: 44,
     borderRadius: 12,
@@ -980,6 +1433,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   btnGreenSmallTxt: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
+
+  // Chips
   chipBlue: {
     flex: 1,
     height: 36,
@@ -1030,6 +1485,8 @@ const s = StyleSheet.create({
     gap: 4,
   },
   chipAmberTxt: { color: '#92400E', fontSize: 11.5, fontWeight: '800' },
+
+  // Property carousel
   propCard: { width: 276, height: 170, borderRadius: 20, overflow: 'hidden', backgroundColor: '#0F172A' },
   propImg: { flex: 1 },
   propOverlay: {
@@ -1066,10 +1523,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  valBold: { fontWeight: '800', color: '#0F172A' },
-  valGreen: { fontWeight: '800', color: '#059669' },
-  houseChipTxt: { fontSize: 11.5, fontWeight: '700', color: '#475569' },
-  refNumTxt: { fontSize: 11.5, fontWeight: '700', color: '#475569' },
+
+  // PDF/Export button
   pdfGreenBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1091,6 +1546,85 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   viewSlipBtnTxt: { color: '#0F172A', fontSize: 11.5, fontWeight: '800' },
-  reviewBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: '#0F172A' },
-  reviewBtnText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
+
+  // Value text
+  valBold: { fontWeight: '800', color: '#0F172A' },
+  valGreen: { fontWeight: '800', color: '#059669' },
+  houseChipTxt: { fontSize: 11.5, fontWeight: '700', color: '#475569' },
+
+  // Activity Inbox
+  inboxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  inboxBackBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inboxEyebrow: { fontSize: 10.5, fontWeight: '800', color: '#0D6E4F', letterSpacing: 0.6 },
+  inboxTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  inboxUnreadPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: '#FEF3C7',
+  },
+  inboxUnreadTxt: { fontSize: 11.5, fontWeight: '800', color: '#B45309' },
+  inboxTabsRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  inboxTab: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 99,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inboxTabActive: { backgroundColor: '#0D6E4F' },
+  inboxTabTxt: { fontSize: 12.5, fontWeight: '700', color: '#475569' },
+  inboxTabTxtActive: { color: '#FFFFFF' },
+  inboxItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  inboxItemIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 11,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inboxItemTitle: { fontSize: 13.5, fontWeight: '800', color: '#0F172A' },
+  inboxItemBody: { fontSize: 12, color: '#52606D', marginTop: 1 },
+  inboxItemMeta: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#0D6E4F',
+    marginTop: 3,
+  },
 });
