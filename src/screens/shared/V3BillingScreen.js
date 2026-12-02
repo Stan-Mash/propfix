@@ -1,297 +1,670 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput,
-  Alert, Linking,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Keyboard,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import {
-  collection, query, where, orderBy, onSnapshot, doc, updateDoc, serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '../../firebase';
 import { V3TopBar, StatusPill, fmtKES } from '../../components/V3Chrome';
-import { useAuth } from '../../context/AuthContext';
+import { useV3Workspace } from '../../context/V3WorkspaceContext';
+import { computeV3UnitBilling } from '../../data/v3SeedData';
+import { shareFieldOfficerHandoffPdf } from '../../utils/v3Exports';
+import { tabularNums } from '../../theme';
 
-export default function V3BillingScreen({ role, profile, onOpenMenu, onNotify }) {
-  const { workspaceId } = useAuth();
-  const wsId = workspaceId || profile?.workspaceId;
+// ─── Handoff status constants ─────────────────────────────────────────────────
+const EMERALD = '#0D6E4F';
 
-  const [properties,  setProperties]  = useState([]);
-  const [units,       setUnits]       = useState([]);
-  const [selectedPropIdx, setSelectedPropIdx] = useState(0);
-  const [includeRent, setIncludeRent] = useState(false);
-  const [saving,      setSaving]      = useState(false);
-  const [readings,    setReadings]    = useState({});
+const CYCLE_TO_HANDOFF = {
+  ready_to_export: 'Draft',
+  shared_with_tenant: 'Shared with Tenant',
+  exported_to_agent: 'Sent to Field Officer',
+  acknowledged_by_agency: 'Acknowledged by Agency',
+};
 
-  useEffect(() => {
-    if (!wsId) return;
-    return onSnapshot(
-      query(collection(db, 'properties'), where('workspaceId', '==', wsId)),
-      s => setProperties(s.docs.map(d => ({ id: d.id, ...d.data() })))
-    );
-  }, [wsId]);
+const HANDOFF_NEXT_CYCLE = {
+  Draft: 'shared_with_tenant',
+  'Shared with Tenant': 'exported_to_agent',
+  'Sent to Field Officer': 'acknowledged_by_agency',
+};
 
-  const selectedProp = properties[selectedPropIdx];
+const HANDOFF_TONES = {
+  Draft: 'neutral',
+  'Shared with Tenant': 'warning',
+  'Sent to Field Officer': 'warning',
+  'Acknowledged by Agency': 'success',
+};
 
-  useEffect(() => {
-    if (!selectedProp?.id) return;
-    return onSnapshot(
-      query(collection(db, 'units'), where('propertyId', '==', selectedProp.id)),
-      s => setUnits(s.docs.map(d => ({ id: d.id, ...d.data() })))
-    );
-  }, [selectedProp?.id]);
+const FILTER_CHIPS = [
+  'All',
+  'Draft',
+  'Shared with Tenant',
+  'Sent to Field Officer',
+  'Acknowledged by Agency',
+];
 
-  const month = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
-  const sentCount = units.filter(u => u.billSent).length;
-  const totalWater = units.reduce((s, u) => s + (Number(readings[u.id]) || u.currentMeter || 0), 0);
-  const totalBill = selectedProp?.billingTotal || 0;
+function getHandoffStatus(cycleStatus) {
+  return CYCLE_TO_HANDOFF[cycleStatus] || 'Draft';
+}
 
-  const statusTone = selectedProp?.billStatus === 'sent' ? 'info' : 'success';
-  const statusLabel = selectedProp?.billStatus === 'sent' ? 'Sent to Officer' : 'Ready to Send';
+function officerInitials(name) {
+  if (!name) return '??';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
+function fmtKESAbbr(n) {
+  const num = Number(n || 0);
+  if (num >= 1_000_000) return `KES ${(num / 1_000_000).toFixed(2)}M`;
+  if (num >= 1_000) return `KES ${Math.round(num / 1_000)}K`;
+  return fmtKES(num);
+}
+
+// ─── BillThread sub-screen ───────────────────────────────────────────────────
+function BillThread({ prop, units, amount, month, handoffStatus, onBack }) {
+  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState([]);
+  const scrollRef = useRef(null);
+
+  const occupiedCount = units.filter(u => u.occupancy !== 'vacant').length;
+
+  const addNote = () => {
+    const trimmed = note.trim();
+    if (!trimmed) return;
+    setNotes(prev => [...prev, trimmed]);
+    setNote('');
+    Keyboard.dismiss();
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+  };
 
   return (
     <View style={s.root}>
       <V3TopBar
-        title="Water & Bills"
-        subtitle={`${month} · ${sentCount}/${units.length} tenant bills sent`}
+        title={`Water · ${month}`}
+        subtitle={`HANDOFF THREAD · ${prop.codePrefix || prop.id}`}
+        onBack={onBack}
+      />
+
+      <View style={s.threadRecordBar}>
+        <StatusPill label={handoffStatus} tone={HANDOFF_TONES[handoffStatus]} dot />
+        <Text style={[s.threadAmount, tabularNums]}>{amount}</Text>
+      </View>
+
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={s.threadLog}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={s.threadDayDivider}>
+          <Text style={s.threadDayText}>{month}</Text>
+        </View>
+
+        <View style={s.threadEntry}>
+          <View style={s.threadAvatar}>
+            <Text style={s.threadAvatarText}>{officerInitials(prop.caretakerName)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={s.threadMeta}>
+              <Text style={s.threadSender}>{prop.caretakerName || 'Site Caretaker'}</Text>
+              <Text style={s.threadTime}>Caretaker · On site</Text>
+            </View>
+            <View style={s.threadBubble}>
+              <Text style={s.threadBubbleText}>
+                Final meter readings recorded for {prop.name}.{' '}
+                {occupiedCount} {occupiedCount === 1 ? 'unit' : 'units'} processed.
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={s.threadSystem}>
+          <Feather name="file-text" size={13} color="#64748B" />
+          <Text style={s.threadSystemText}>
+            {'Handoff summary generated · '}
+            <Text style={[s.threadSystemBold, tabularNums]}>{amount}</Text>
+          </Text>
+        </View>
+
+        <View style={s.threadEntry}>
+          <View style={[s.threadAvatar, s.threadAvatarAgency]}>
+            <Text style={[s.threadAvatarText, { color: EMERALD }]}>
+              {officerInitials(prop.fieldOfficerName)}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={s.threadMeta}>
+              <Text style={s.threadSender}>{prop.fieldOfficerName || 'Field Officer'}</Text>
+              <Text style={s.threadTime}>{prop.managingAgentName || 'Agency'}</Text>
+            </View>
+            <View style={s.threadBubble}>
+              <Text style={s.threadBubbleText}>
+                Received for agency follow-up. Will confirm after the unit schedule is reviewed.
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {notes.map((msg, i) => (
+          <View key={`note-${i}`} style={[s.threadEntry, s.threadEntryMine]}>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+              <View style={s.threadMeta}>
+                <Text style={s.threadSender}>You</Text>
+                <Text style={s.threadTime}>Just now</Text>
+              </View>
+              <View style={[s.threadBubble, s.threadBubbleMine]}>
+                <Text style={[s.threadBubbleText, { color: '#fff' }]}>{msg}</Text>
+              </View>
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={s.composer}>
+        <View style={s.composerInputRow}>
+          <TextInput
+            style={s.composerInput}
+            value={note}
+            onChangeText={setNote}
+            placeholder="Add handoff note..."
+            placeholderTextColor="#94A3B8"
+            onSubmitEditing={addNote}
+            returnKeyType="send"
+            multiline={false}
+          />
+          <TouchableOpacity style={s.composerSend} onPress={addNote} hitSlop={8} activeOpacity={0.8}>
+            <Feather name="send" size={16} color="#fff" />
+          </TouchableOpacity>
+        </View>
+        <View style={s.composerActions}>
+          <TouchableOpacity style={s.composerActionBtn}>
+            <Feather name="camera" size={15} color="#52606D" />
+            <Text style={s.composerActionText}>Take Photo</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.composerActionBtn}>
+            <Feather name="mic" size={15} color="#52606D" />
+            <Text style={s.composerActionText}>Record Voice</Text>
+          </TouchableOpacity>
+          <Text style={s.composerMentionHint}>Record-attached</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ─── Main screen ──────────────────────────────────────────────────────────────
+export default function V3BillingScreen({ role, profile, onOpenMenu }) {
+  const ws = useV3Workspace();
+  const properties = useMemo(() => ws?.properties || [], [ws?.properties]);
+  const allUnits = useMemo(() => ws?.units || ws?.allUnits || [], [ws?.units, ws?.allUnits]);
+  const repairs = useMemo(() => ws?.repairs || [], [ws?.repairs]);
+  const updateProperty = ws?.updateProperty;
+
+  const [filter, setFilter] = useState('All');
+  const [query, setQuery] = useState('');
+  const [threadPropId, setThreadPropId] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  const month = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
+
+  // Auto-dismiss notice after 3 seconds
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 3000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  // Per-property billing totals (memoized)
+  const propBillingMap = useMemo(() => {
+    const map = {};
+    properties.forEach(prop => {
+      const propUnits = allUnits.filter(u => u.propertyId === prop.id);
+      const occupiedUnits = propUnits.filter(u => u.occupancy !== 'vacant');
+      const propRepairs = repairs.filter(r => r.propertyId === prop.id);
+      const total = occupiedUnits.reduce(
+        (sum, u) => sum + computeV3UnitBilling(u, prop, propRepairs).totalBillable,
+        0
+      );
+      map[prop.id] = { total, occupiedUnits, propUnits, propRepairs };
+    });
+    return map;
+  }, [properties, allUnits, repairs]);
+
+  // Overview summary bar values
+  const totalValue = useMemo(
+    () => Object.values(propBillingMap).reduce((s, m) => s + m.total, 0),
+    [propBillingMap]
+  );
+  const readyCount = properties.filter(p => getHandoffStatus(p.cycleStatus) !== 'Draft').length;
+  const needsActionCount = properties.length - readyCount;
+
+  // Visible bills after filter + search
+  const visibleProps = useMemo(() => {
+    return properties.filter(prop => {
+      const hs = getHandoffStatus(prop.cycleStatus);
+      if (filter !== 'All' && hs !== filter) return false;
+      if (!query) return true;
+      const q = query.toLowerCase();
+      return [prop.name, prop.fieldOfficerName, prop.managingAgentName, prop.codePrefix]
+        .filter(Boolean).join(' ').toLowerCase().includes(q);
+    });
+  }, [properties, filter, query]);
+
+  // Advance handoff status (Draft → Shared → Sent → Acknowledged)
+  const advanceHandoff = useCallback((prop) => {
+    const hs = getHandoffStatus(prop.cycleStatus);
+    const nextCycle = HANDOFF_NEXT_CYCLE[hs];
+    if (!nextCycle || !updateProperty) return;
+    updateProperty(prop.id, { cycleStatus: nextCycle, lastExportedAt: 'Just now' });
+    const toastMsg =
+      hs === 'Draft'
+        ? `Handoff for ${prop.name} shared with tenants.`
+        : `${prop.name} handoff sent to ${prop.fieldOfficerName || 'Field Officer'}.`;
+    setNotice(toastMsg);
+  }, [updateProperty]);
+
+  // PDF export (wired to v3Exports shareFieldOfficerHandoffPdf)
+  const exportPdf = useCallback(async (prop) => {
+    const { occupiedUnits, propRepairs } = propBillingMap[prop.id] || {};
+    if (!occupiedUnits) return;
+    setNotice(`${prop.name} handoff PDF prepared.`);
+    await shareFieldOfficerHandoffPdf({
+      property: prop,
+      units: occupiedUnits,
+      repairs: propRepairs || [],
+      period: month,
+    });
+  }, [propBillingMap, month]);
+
+  // Thread sub-screen
+  const threadProp = threadPropId ? properties.find(p => p.id === threadPropId) : null;
+  if (threadProp) {
+    const { occupiedUnits, total } = propBillingMap[threadProp.id] || {};
+    return (
+      <BillThread
+        prop={threadProp}
+        units={occupiedUnits || []}
+        amount={fmtKES(total || 0)}
+        month={month}
+        handoffStatus={getHandoffStatus(threadProp.cycleStatus)}
+        onBack={() => setThreadPropId(null)}
+      />
+    );
+  }
+
+  return (
+    <View style={s.root}>
+      <V3TopBar
+        title="Bill handoffs"
+        subtitle={`${month} · ${properties.length} properties`}
         onMenu={onOpenMenu}
         right={
-          <TouchableOpacity style={s.enterBtn} activeOpacity={0.8}>
-            <Feather name="edit-3" size={13} color="#059669" />
-            <Text style={s.enterBtnText}>Enter Readings</Text>
+          <TouchableOpacity
+            style={s.exportBtn}
+            onPress={() => setNotice('Portfolio handoff report prepared for export.')}
+            activeOpacity={0.8}
+          >
+            <Feather name="download" size={13} color={EMERALD} />
+            <Text style={s.exportBtnText}>Export</Text>
           </TouchableOpacity>
         }
       />
 
-      {/* Property tabs */}
-      {properties.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.propTabsScroll} contentContainerStyle={s.propTabsRow}>
-          {properties.map((prop, i) => (
-            <TouchableOpacity
-              key={prop.id}
-              style={[s.propTab, selectedPropIdx === i && s.propTabActive]}
-              onPress={() => setSelectedPropIdx(i)}
-              activeOpacity={0.7}
-            >
-              <Text style={[s.propTabText, selectedPropIdx === i && s.propTabTextActive]} numberOfLines={1}>
-                {prop.name}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+      {/* Search */}
+      <View style={s.searchRow}>
+        <Feather name="search" size={15} color="#94A3B8" />
+        <TextInput
+          style={s.searchInput}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search property, officer or handoff ID"
+          placeholderTextColor="#94A3B8"
+          returnKeyType="search"
+        />
+        {!!query && (
+          <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+            <Feather name="x" size={14} color="#94A3B8" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* 5-chip filter bar */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={s.chipsScroll}
+        contentContainerStyle={s.chipsRow}
+      >
+        {FILTER_CHIPS.map(chip => (
+          <TouchableOpacity
+            key={chip}
+            style={[s.chip, filter === chip && s.chipActive]}
+            onPress={() => setFilter(chip)}
+            activeOpacity={0.7}
+          >
+            <Text style={[s.chipText, filter === chip && s.chipTextActive]} numberOfLines={1}>
+              {chip}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {/* Handoff Overview summary bar */}
+      <View style={s.overview}>
+        <View style={s.overviewCell}>
+          <Text style={s.overviewLabel}>READY</Text>
+          <Text style={[s.overviewValue, tabularNums]}>
+            {readyCount} / {properties.length}
+          </Text>
+          <Text style={s.overviewSub}>properties</Text>
+        </View>
+        <View style={[s.overviewCell, s.overviewCellMid]}>
+          <Text style={s.overviewLabel}>HANDOFF VALUE</Text>
+          <Text style={[s.overviewValue, tabularNums]}>{fmtKESAbbr(totalValue)}</Text>
+          <Text style={s.overviewSub}>oversight only</Text>
+        </View>
+        <View style={s.overviewCell}>
+          <Text style={s.overviewLabel}>NEEDS ACTION</Text>
+          <Text style={[s.overviewValue, tabularNums]}>{needsActionCount}</Text>
+          <Text style={s.overviewSub}>drafts & readings</Text>
+        </View>
+      </View>
+
+      {/* Action notice toast */}
+      {!!notice && (
+        <View style={s.actionNotice}>
+          <Feather name="check-circle" size={14} color={EMERALD} />
+          <Text style={s.actionNoticeText} numberOfLines={2}>{notice}</Text>
+        </View>
       )}
 
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={s.scroll}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Table header */}
+        <View style={s.tableHead}>
+          <Text style={s.tableHeadLeft}>PROPERTY / READING</Text>
+          <Text style={s.tableHeadRight}>AMOUNT</Text>
+        </View>
 
-        {/* Property Bill Summary */}
-        {selectedProp && (
-          <View style={s.propSummaryCard}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.fieldOfficerLabel}>FIELD OFFICER: {(selectedProp.officerName || '').toUpperCase()}</Text>
-                <Text style={s.propMgmtCo}>{selectedProp.managementCompany || 'HassPrime Property Management'} · Paybill {selectedProp.paybill || '522533'}</Text>
-              </View>
-              <StatusPill label={statusLabel} tone={statusTone} dot />
-            </View>
-            <Text style={s.propTotalAmt}>{fmtKES(totalBill)}</Text>
-
-            {/* Action buttons */}
-            <View style={s.propActionRow}>
-              <TouchableOpacity style={s.propActionBtn} onPress={() => {
-                if (selectedProp.officerPhone) Linking.openURL(`tel:${selectedProp.officerPhone}`);
-              }}>
-                <Feather name="phone" size={13} color="#059669" />
-                <Text style={s.propActionText}>Call</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.propActionBtn}>
-                <Feather name="file-text" size={13} color="#059669" />
-                <Text style={s.propActionText}>Send Sheet</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Toggles */}
-            <View style={s.toggleRow}>
-              <TouchableOpacity
-                style={[s.toggle, !includeRent && s.toggleActive]}
-                onPress={() => setIncludeRent(false)}
-              >
-                <Text style={[s.toggleText, !includeRent && s.toggleTextActive]}>Water & Charges Only</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[s.toggle, includeRent && s.toggleActive]}
-                onPress={() => setIncludeRent(true)}
-              >
-                <Text style={[s.toggleText, includeRent && s.toggleTextActive]}>Include Monthly Rent</Text>
-              </TouchableOpacity>
-            </View>
-
-            <Text style={s.totalWaterText}>Total Water: {totalWater} units across houses</Text>
-            <Text style={s.mainMeterRow}>Main Meter</Text>
-          </View>
-        )}
-
-        {/* Units */}
-        {units.map(unit => {
-          const waterUsed = Number(readings[unit.id]) || unit.waterUsed || 0;
-          const waterCost = waterUsed * (selectedProp?.waterRate || 65);
-          const totalBillAmt = waterCost + (unit.garbageCharge || 0) + (unit.serviceCharge || 0) + (unit.repairDeduction || 0);
-          const isVacating = unit.status === 'vacating';
-          const isSent = unit.billSent;
+        {visibleProps.map(prop => {
+          const hs = getHandoffStatus(prop.cycleStatus);
+          const { total, occupiedUnits } = propBillingMap[prop.id] || { total: 0, occupiedUnits: [] };
+          const occupiedCount = (occupiedUnits || []).length;
+          const prevReading = prop.masterWaterPrev || 0;
+          const currReading = prop.masterWaterCurr || 0;
+          const usage = (currReading - prevReading) + (prop.tankerUnits || 0);
+          const initials = officerInitials(prop.fieldOfficerName);
+          const nextCycle = HANDOFF_NEXT_CYCLE[hs];
+          const advanceLabel = hs === 'Draft' ? 'Share' : 'Hand off';
 
           return (
-            <View key={unit.id} style={s.unitCard}>
-              <View style={s.unitHeader}>
+            <View key={prop.id} style={s.billRow}>
+              {/* Title row */}
+              <View style={s.billRowTitle}>
+                <View style={s.utilityMark}>
+                  <Feather name="droplet" size={16} color={EMERALD} />
+                </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={s.unitCode}>{unit.code}</Text>
-                    {isVacating && <StatusPill label="Vacating" tone="vacating" />}
-                    {isSent && <StatusPill label="Sent" tone="info" dot />}
-                  </View>
-                  <Text style={s.unitTenant} numberOfLines={1}>{unit.tenantName || 'Vacant'}</Text>
-                  <TouchableOpacity>
-                    <Text style={s.unitType}>{unit.type || '—'} · Tap for tenant history →</Text>
-                  </TouchableOpacity>
+                  <Text style={s.billPropName} numberOfLines={1}>{prop.name}</Text>
+                  <Text style={s.billPropSub} numberOfLines={1}>
+                    Water · {month} · <Text style={tabularNums}>{occupiedCount}</Text> units
+                  </Text>
                 </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={s.unitTotal}>{fmtKES(totalBillAmt)}</Text>
-                  <Text style={s.unitTotalLabel}>Total bill</Text>
-                </View>
+                <Text style={[s.billAmount, tabularNums]}>{fmtKES(total)}</Text>
               </View>
 
-              {/* Water detail */}
-              <View style={s.waterRow}>
-                <Text style={s.waterDetail}>
-                  Water Used: {waterUsed} units ({fmtKES(waterCost)})
+              {/* Reading block */}
+              <View style={s.readingBlock}>
+                <Text style={s.readingLabel}>READING</Text>
+                <Text style={[s.readingValue, tabularNums]}>
+                  {prevReading.toLocaleString('en-KE')} → {currReading.toLocaleString('en-KE')} units
                 </Text>
-                <Text style={s.prevMeter}>Previous: {unit.previousMeter || 0} units</Text>
+                <Text style={[s.readingUsage, tabularNums]}>
+                  {usage.toLocaleString('en-KE')} units used
+                </Text>
               </View>
 
-              {/* Current reading input */}
-              <View style={s.readingRow}>
-                <Text style={s.readingLabel}>CURRENT UNITS</Text>
-                <TextInput
-                  style={s.readingInput}
-                  value={readings[unit.id] ?? ''}
-                  onChangeText={v => setReadings(r => ({ ...r, [unit.id]: v }))}
-                  keyboardType="numeric"
-                  placeholder="—"
-                  placeholderTextColor="#94A3B8"
-                />
-                <TouchableOpacity style={s.okBtn}>
-                  <Text style={s.okBtnText}>OK</Text>
-                </TouchableOpacity>
+              {/* Field officer block */}
+              <View style={s.officerRow}>
+                <View style={s.officerAvatar}>
+                  <Text style={s.officerAvatarText}>{initials}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.officerLabel}>FIELD OFFICER</Text>
+                  <Text style={s.officerName} numberOfLines={1}>
+                    {prop.fieldOfficerName || 'Unassigned'}{prop.managingAgentName ? ` · ${prop.managingAgentName}` : ''}
+                  </Text>
+                </View>
               </View>
 
-              {/* Charges */}
-              <Text style={s.chargesText}>
-                Garbage & Service: {fmtKES((unit.garbageCharge || 0) + (unit.serviceCharge || 0))}
-                {unit.repairDeduction > 0 ? ` · +Repair ${fmtKES(unit.repairDeduction)}` : ''}
-              </Text>
-
-              {unit.highWaterAlert && (
-                <Text style={s.alertText}>Unusually high water units compared to normal month</Text>
-              )}
-
-              {/* Bill actions */}
-              <View style={s.billActionRow}>
-                <TouchableOpacity style={s.billActionBtn}>
-                  <Feather name="file-text" size={12} color="#059669" />
-                  <Text style={s.billActionText}>Bill PDF</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={s.billActionBtn} onPress={() => {
-                  if (unit.tenantPhone) {
-                    const ph = unit.tenantPhone.replace(/\D/g, '').replace(/^0/, '254');
-                    Linking.openURL(`https://wa.me/${ph}`);
-                  }
-                }}>
-                  <Feather name="message-circle" size={12} color="#25D366" />
-                  <Text style={[s.billActionText, { color: '#25D366' }]}>WhatsApp</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={s.billActionBtn} onPress={() => {
-                  if (unit.tenantEmail) Linking.openURL(`mailto:${unit.tenantEmail}`);
-                }}>
-                  <Feather name="mail" size={12} color="#3B82F6" />
-                  <Text style={[s.billActionText, { color: '#3B82F6' }]}>Email</Text>
-                </TouchableOpacity>
+              {/* Footer: status pill + actions */}
+              <View style={s.billRowFooter}>
+                <StatusPill label={hs} tone={HANDOFF_TONES[hs]} dot />
+                <View style={s.billActions}>
+                  <TouchableOpacity
+                    style={s.billActionIcon}
+                    onPress={() => setThreadPropId(prop.id)}
+                    hitSlop={8}
+                    activeOpacity={0.7}
+                    accessibilityLabel={`Open handoff thread for ${prop.name}`}
+                  >
+                    <Feather name="message-circle" size={16} color="#52606D" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={s.billActionPdf}
+                    onPress={() => exportPdf(prop)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={s.billActionPdfText}>PDF</Text>
+                  </TouchableOpacity>
+                  {!!nextCycle && (
+                    <TouchableOpacity
+                      style={s.advanceBtn}
+                      onPress={() => advanceHandoff(prop)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={s.advanceBtnText}>{advanceLabel}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
             </View>
           );
         })}
 
-        {/* Footer buttons */}
-        <View style={s.footerRow}>
-          <TouchableOpacity style={s.saveSubmitBtn} activeOpacity={0.8}>
-            <Text style={s.saveSubmitText}>Save & Submit Bills</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.officerSheetBtn} activeOpacity={0.8}>
-            <Text style={s.officerSheetText}>Officer Sheet</Text>
-          </TouchableOpacity>
-        </View>
-
+        {!visibleProps.length && (
+          <View style={s.emptyState}>
+            <Feather name="inbox" size={24} color="#94A3B8" />
+            <Text style={s.emptyStateText}>No handoffs match this search and status.</Text>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
 }
 
+// ─── Styles ──────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F3F5F9' },
-  scroll: { padding: 14, gap: 10, paddingBottom: 40 },
+  root: { flex: 1, backgroundColor: '#F8FAFC' },
+  scroll: { padding: 14, gap: 10, paddingBottom: 48 },
 
-  enterBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0' },
-  enterBtnText: { fontSize: 12, fontWeight: '700', color: '#059669' },
+  // Export button
+  exportBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10,
+    backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0',
+  },
+  exportBtnText: { fontSize: 12, fontWeight: '700', color: EMERALD },
 
-  // Property tabs
-  propTabsScroll: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', maxHeight: 46 },
-  propTabsRow: { paddingHorizontal: 14, paddingVertical: 8, gap: 6, flexDirection: 'row' },
-  propTab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#F1F5F9' },
-  propTabActive: { backgroundColor: '#0F172A' },
-  propTabText: { fontSize: 12.5, fontWeight: '600', color: '#475569' },
-  propTabTextActive: { color: '#fff' },
+  // Search
+  searchRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    marginHorizontal: 14, marginTop: 10, marginBottom: 2,
+    paddingHorizontal: 12, height: 42,
+    borderRadius: 10, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
+  },
+  searchInput: { flex: 1, fontSize: 13.5, color: '#0F172A', padding: 0 },
 
-  // Property summary
-  propSummaryCard: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 },
-  fieldOfficerLabel: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5 },
-  propMgmtCo: { fontSize: 11.5, color: '#475569', marginTop: 2 },
-  propTotalAmt: { fontSize: 28, fontWeight: '900', color: '#0F172A', letterSpacing: -0.5 },
-  propActionRow: { flexDirection: 'row', gap: 8 },
-  propActionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 36, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0' },
-  propActionText: { fontSize: 12.5, fontWeight: '700', color: '#059669' },
+  // Filter chips
+  chipsScroll: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', maxHeight: 50 },
+  chipsRow: { paddingHorizontal: 14, paddingVertical: 10, gap: 6, flexDirection: 'row' },
+  chip: {
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+    backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
+  },
+  chipActive: { backgroundColor: EMERALD, borderColor: EMERALD },
+  chipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  chipTextActive: { color: '#fff' },
 
-  // Toggles
-  toggleRow: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 10, padding: 3, gap: 3 },
-  toggle: { flex: 1, paddingVertical: 7, borderRadius: 8, alignItems: 'center' },
-  toggleActive: { backgroundColor: '#fff', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.07, shadowRadius: 1, elevation: 1 },
-  toggleText: { fontSize: 11, fontWeight: '600', color: '#94A3B8' },
-  toggleTextActive: { color: '#0F172A' },
+  // Handoff Overview summary bar
+  overview: {
+    flexDirection: 'row', backgroundColor: '#fff',
+    borderBottomWidth: 1, borderBottomColor: '#E2E8F0',
+    paddingVertical: 12, paddingHorizontal: 14,
+  },
+  overviewCell: { flex: 1, alignItems: 'center', gap: 2 },
+  overviewCellMid: {
+    borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#E2E8F0',
+  },
+  overviewLabel: {
+    fontSize: 9, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5, textTransform: 'uppercase',
+  },
+  overviewValue: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  overviewSub: { fontSize: 10, color: '#64748B' },
 
-  totalWaterText: { fontSize: 11.5, color: '#64748B' },
-  mainMeterRow: { fontSize: 12, fontWeight: '700', color: '#475569', paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
+  // Action notice toast
+  actionNotice: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    marginHorizontal: 14, marginTop: 8,
+    padding: 10, borderRadius: 10,
+    backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0',
+  },
+  actionNoticeText: { flex: 1, fontSize: 12.5, fontWeight: '600', color: '#065F46' },
 
-  // Unit card
-  unitCard: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 8 },
-  unitHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  unitCode: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  unitTenant: { fontSize: 13, fontWeight: '600', color: '#475569', marginTop: 2 },
-  unitType: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
-  unitTotal: { fontSize: 18, fontWeight: '800', color: '#0F172A', letterSpacing: -0.3 },
-  unitTotalLabel: { fontSize: 10, color: '#94A3B8', marginTop: 1 },
-  waterRow: { gap: 2 },
-  waterDetail: { fontSize: 12.5, color: '#475569' },
-  prevMeter: { fontSize: 11.5, color: '#94A3B8' },
-  readingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  readingLabel: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5 },
-  readingInput: { flex: 1, height: 36, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#F8FAFC', paddingHorizontal: 10, fontSize: 14, color: '#0F172A' },
-  okBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: '#059669' },
-  okBtnText: { fontSize: 12.5, fontWeight: '700', color: '#fff' },
-  chargesText: { fontSize: 12, color: '#475569' },
-  alertText: { fontSize: 11.5, color: '#D97706', backgroundColor: '#FFFBEB', borderRadius: 8, padding: 8 },
-  billActionRow: { flexDirection: 'row', gap: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-  billActionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 34, borderRadius: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  billActionText: { fontSize: 11.5, fontWeight: '700', color: '#059669' },
+  // Table header
+  tableHead: {
+    flexDirection: 'row', justifyContent: 'space-between',
+    alignItems: 'center', paddingVertical: 2,
+  },
+  tableHeadLeft: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5 },
+  tableHeadRight: { fontSize: 10, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5 },
 
-  // Footer
-  footerRow: { gap: 8, paddingTop: 4 },
-  saveSubmitBtn: { height: 48, borderRadius: 14, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
-  saveSubmitText: { fontSize: 14, fontWeight: '700', color: '#fff' },
-  officerSheetBtn: { height: 44, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
-  officerSheetText: { fontSize: 13.5, fontWeight: '700', color: '#0F172A' },
+  // Bill row card
+  billRow: {
+    backgroundColor: '#fff', borderRadius: 16,
+    borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10,
+  },
+  billRowTitle: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  utilityMark: {
+    width: 36, height: 36, borderRadius: 10,
+    backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#A7F3D0',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  billPropName: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  billPropSub: { fontSize: 11.5, color: '#52606D', marginTop: 2 },
+  billAmount: { fontSize: 16, fontWeight: '800', color: '#0F172A', textAlign: 'right' },
+
+  // Reading block
+  readingBlock: {
+    gap: 2, paddingTop: 8,
+    borderTopWidth: 1, borderTopColor: '#F1F5F9',
+  },
+  readingLabel: { fontSize: 9, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5 },
+  readingValue: { fontSize: 12.5, fontWeight: '700', color: '#0F172A' },
+  readingUsage: { fontSize: 11.5, color: '#52606D' },
+
+  // Field officer block
+  officerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  officerAvatar: {
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  officerAvatarText: { fontSize: 11, fontWeight: '800', color: '#475569' },
+  officerLabel: { fontSize: 9, fontWeight: '800', color: '#94A3B8', letterSpacing: 0.5 },
+  officerName: { fontSize: 12.5, fontWeight: '600', color: '#0F172A', marginTop: 1 },
+
+  // Bill row footer
+  billRowFooter: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9',
+  },
+  billActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  billActionIcon: {
+    width: 34, height: 34, borderRadius: 8,
+    backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  billActionPdf: {
+    paddingHorizontal: 12, height: 34, borderRadius: 8,
+    backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  billActionPdfText: { fontSize: 12, fontWeight: '700', color: '#0F172A' },
+  advanceBtn: {
+    paddingHorizontal: 14, height: 34, borderRadius: 8,
+    backgroundColor: EMERALD, alignItems: 'center', justifyContent: 'center',
+  },
+  advanceBtnText: { fontSize: 12.5, fontWeight: '700', color: '#fff' },
+
+  // Empty state
+  emptyState: { alignItems: 'center', paddingVertical: 32, gap: 8 },
+  emptyStateText: { fontSize: 13.5, color: '#94A3B8', textAlign: 'center' },
+
+  // ── BillThread ──────────────────────────────────────────────────────────────
+  threadRecordBar: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 14, paddingVertical: 10,
+    backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0',
+  },
+  threadAmount: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  threadLog: { padding: 14, gap: 12, paddingBottom: 24 },
+  threadDayDivider: { alignItems: 'center', paddingVertical: 4 },
+  threadDayText: { fontSize: 11, fontWeight: '600', color: '#94A3B8' },
+  threadEntry: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  threadEntryMine: { justifyContent: 'flex-end' },
+  threadAvatar: {
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  threadAvatarAgency: { backgroundColor: '#F0FDF4', borderColor: '#A7F3D0' },
+  threadAvatarText: { fontSize: 11, fontWeight: '800', color: '#475569' },
+  threadMeta: { flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: 4 },
+  threadSender: { fontSize: 12, fontWeight: '700', color: '#0F172A' },
+  threadTime: { fontSize: 11, color: '#94A3B8' },
+  threadBubble: {
+    backgroundColor: '#F8FAFC', borderRadius: 12, padding: 10,
+    borderWidth: 1, borderColor: '#E2E8F0',
+  },
+  threadBubbleMine: { backgroundColor: EMERALD, borderColor: EMERALD },
+  threadBubbleText: { fontSize: 13, color: '#0F172A', lineHeight: 18 },
+  threadSystem: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingVertical: 6, paddingHorizontal: 12,
+    backgroundColor: '#F8FAFC', borderRadius: 8, alignSelf: 'center',
+  },
+  threadSystemText: { fontSize: 11.5, color: '#64748B' },
+  threadSystemBold: { fontWeight: '700', color: '#0F172A' },
+
+  // Composer
+  composer: {
+    backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E2E8F0',
+    padding: 12, gap: 8,
+  },
+  composerInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  composerInput: {
+    flex: 1, height: 42, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC', paddingHorizontal: 12,
+    fontSize: 13.5, color: '#0F172A',
+  },
+  composerSend: {
+    width: 42, height: 42, borderRadius: 10, backgroundColor: EMERALD,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  composerActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  composerActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  composerActionText: { fontSize: 12, fontWeight: '600', color: '#52606D' },
+  composerMentionHint: { fontSize: 11, color: '#94A3B8', marginLeft: 'auto' },
 });
