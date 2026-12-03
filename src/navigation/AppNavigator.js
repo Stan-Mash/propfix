@@ -23,6 +23,7 @@ import V3HomeScreen from '../screens/v3/V3HomeScreen';
 import V3RepairsScreen from '../screens/v3/V3RepairsScreen';
 import V3QuotesScreen from '../screens/v3/V3QuotesScreen';
 import V3BillingScreen from '../screens/shared/V3BillingScreen';
+import V3BillingEntryScreen from '../screens/v3/V3BillingScreen';
 import V3PropertiesScreen from '../screens/v3/V3PropertiesScreen';
 import V3TenantOverviewScreen from '../screens/v3/V3TenantOverviewScreen';
 import V3FieldOfficerPackScreen from '../screens/v3/V3FieldOfficerPackScreen';
@@ -151,6 +152,7 @@ export default function AppNavigator() {
                     <Stack.Screen name="Vendors" component={V3VendorsDirectoryScreen} />
                     <Stack.Screen name="Preventive" component={V3PreventiveListScreen} />
                     <Stack.Screen name="FieldOfficerPack" component={V3FieldOfficerPackScreen} />
+                    <Stack.Screen name="BillingEntry" component={V3BillingEntryScreen} />
                   </>
                 )}
               </Stack.Navigator>

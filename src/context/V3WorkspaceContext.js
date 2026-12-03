@@ -14,6 +14,7 @@ import {
   V3_INITIAL_VENDORS,
   V3_INITIAL_WORKERS,
   computeV3UnitBilling,
+  computeLorryChargesPerUnit,
 } from '../data/v3SeedData';
 
 const V3WorkspaceContext = createContext(null);
@@ -185,6 +186,27 @@ export function V3WorkspaceProvider({ children }) {
     persistNow({ ...latestRef.current, properties: nextProps });
   };
 
+  const addLorryDelivery = (propId, delivery) => {
+    const id = `lorry_${Date.now()}`;
+    const nextProps = properties.map((p) =>
+      p.id === propId
+        ? { ...p, lorryDeliveries: [...(p.lorryDeliveries || []), { ...delivery, id }] }
+        : p
+    );
+    setProperties(nextProps);
+    persistNow({ ...latestRef.current, properties: nextProps });
+  };
+
+  const removeLorryDelivery = (propId, deliveryId) => {
+    const nextProps = properties.map((p) =>
+      p.id === propId
+        ? { ...p, lorryDeliveries: (p.lorryDeliveries || []).filter((d) => d.id !== deliveryId) }
+        : p
+    );
+    setProperties(nextProps);
+    persistNow({ ...latestRef.current, properties: nextProps });
+  };
+
   const deleteProperty = (propId) => {
     const nextProps = properties.filter((p) => p.id !== propId);
     const nextUnits = units.filter((u) => u.propertyId !== propId);
@@ -305,8 +327,10 @@ export function V3WorkspaceProvider({ children }) {
 
   const saveMonthlyBillingRun = (property, period, sendWhatsappTenants, sendToOfficer) => {
     const pUnits = units.filter((u) => u.propertyId === property.id && u.occupancy !== 'vacant');
+    const lorryChargeMap = computeLorryChargesPerUnit(property, units);
     const unitBills = pUnits.map((u) => {
-      const b = computeV3UnitBilling(u, property, repairs);
+      const perUnitLorry = lorryChargeMap.get(u.id) || 0;
+      const b = computeV3UnitBilling(u, property, repairs, perUnitLorry);
       const parking = b.fixedBillables
         .filter((f) => f.label.toLowerCase().includes('parking'))
         .reduce((s, f) => s + f.amount, 0);
@@ -328,6 +352,7 @@ export function V3WorkspaceProvider({ children }) {
         powerUsed: b.powerUsed,
         powerRate: b.powerRate,
         powerCharge: b.powerCharge,
+        lorryCharge: b.lorryCharge,
         garbageAndServiceCharge: service,
         parkingCharge: parking,
         otherFixedCharges: b.fixedBillables,
@@ -438,6 +463,8 @@ export function V3WorkspaceProvider({ children }) {
         createProperty,
         updateProperty,
         deleteProperty,
+        addLorryDelivery,
+        removeLorryDelivery,
         updateUnit,
         addSingleUnit,
         createRepair,

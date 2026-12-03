@@ -199,6 +199,7 @@ export default function V3BillingScreen({ navigation }) {
   const repairs = useMemo(() => ws?.repairs || [], [ws?.repairs]);
   const updateProperty = ws?.updateProperty;
 
+  const [subTab, setSubTab] = useState('handoffs');
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [threadPropId, setThreadPropId] = useState(null);
@@ -309,6 +310,28 @@ export default function V3BillingScreen({ navigation }) {
           </TouchableOpacity>
         }
       />
+
+      {/* Sub-tab switcher */}
+      <View style={s.subTabBar}>
+        <TouchableOpacity
+          style={[s.subTabBtn, subTab === 'handoffs' && s.subTabBtnActive]}
+          onPress={() => setSubTab('handoffs')}
+          activeOpacity={0.8}
+        >
+          <Text style={[s.subTabTxt, subTab === 'handoffs' && s.subTabTxtActive]}>
+            Bill Handoffs
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[s.subTabBtn, subTab === 'readings' && s.subTabBtnActive]}
+          onPress={() => navigation.navigate('BillingEntry')}
+          activeOpacity={0.8}
+        >
+          <Text style={[s.subTabTxt, subTab === 'readings' && s.subTabTxtActive]}>
+            Record Readings
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Search */}
       <View style={s.searchRow}>
@@ -492,6 +515,27 @@ export default function V3BillingScreen({ navigation }) {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F8FAFC' },
   scroll: { padding: 14, gap: 10, paddingBottom: 48 },
+
+  // Sub-tab switcher
+  subTabBar: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 14,
+    paddingTop: 8,
+    gap: 4,
+  },
+  subTabBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    marginBottom: -1,
+  },
+  subTabBtnActive: { borderBottomColor: EMERALD },
+  subTabTxt: { fontSize: 13, fontWeight: '700', color: '#64748B' },
+  subTabTxtActive: { color: EMERALD },
 
   // Export button
   exportBtn: {

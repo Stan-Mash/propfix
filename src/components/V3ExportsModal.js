@@ -13,7 +13,7 @@ import {
   exportAccountantVoucherCsv,
   openEmail,
 } from '../utils/v3Exports';
-import { computeV3UnitBilling, fmtKES } from '../data/v3SeedData';
+import { computeV3UnitBilling, computeLorryChargesPerUnit, fmtKES } from '../data/v3SeedData';
 
 // ─── Color tokens ─────────────────────────────────────────────────────────────
 const C = {
@@ -111,13 +111,14 @@ export default function V3ExportsModal({ payload, onClose }) {
   // ═══════════════════════════════════════════════════════════════════════════
   if (payload.kind === 'mgmt_excel') {
     const { property, units, repairs, period, contacts, onMarkedExported } = payload;
-    const computedRows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs) }));
+    const lorryChargeMap = computeLorryChargesPerUnit(property, units);
+    const computedRows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0) }));
     const totalWaterUnits = computedRows.reduce((s, r) => s + r.b.waterUsed, 0);
     const totalWaterKes = computedRows.reduce((s, r) => s + r.b.waterCharge, 0);
     const totalFixedKes = computedRows.reduce((s, r) => s + r.b.fixedBillablesTotal, 0);
     const totalPowerKes = computedRows.reduce((s, r) => s + r.b.powerCharge, 0);
     const totalRechargeKes = computedRows.reduce((s, r) => s + r.b.tenantRepairRecharge, 0);
-    const totalRentRef = computedRows.reduce((s, r) => s + r.b.baseRentIncluded, 0);
+    const totalLorryKes = computedRows.reduce((s, r) => s + r.b.lorryCharge, 0);
     const grandInvoiceTotal = computedRows.reduce((s, r) => s + r.b.totalBillable, 0);
     const masterInputUnits = Math.max(0, (property.masterWaterCurr || 0) - (property.masterWaterPrev || 0)) + (property.tankerUnits || 0);
     const varianceUnits = Math.max(0, masterInputUnits - totalWaterUnits);
@@ -191,7 +192,7 @@ export default function V3ExportsModal({ payload, onClose }) {
                       ))}
                     </View>
                     {computedRows.map(({ u, b }) => {
-                      const other = b.fixedBillablesTotal + b.powerCharge + b.tenantRepairRecharge + b.baseRentIncluded;
+                      const other = b.fixedBillablesTotal + b.powerCharge + b.tenantRepairRecharge + b.lorryCharge;
                       const isVacant = u.occupancy === 'vacant';
                       return (
                         <View key={u.id || u.unitCode} style={[s.tRow, isVacant && { opacity: 0.45 }]}>
@@ -210,7 +211,7 @@ export default function V3ExportsModal({ payload, onClose }) {
                       <Text style={[s.tdTot, { flex: 2.7 }]}>TOTAL TO INVOICE</Text>
                       <Text style={[s.tdTot, s.tdRight]}>{totalWaterUnits}</Text>
                       <Text style={[s.tdTot, s.tdRight]}>{totalWaterKes.toLocaleString()}</Text>
-                      <Text style={[s.tdTot, s.tdRight]}>{(totalFixedKes + totalPowerKes + totalRechargeKes + totalRentRef).toLocaleString()}</Text>
+                      <Text style={[s.tdTot, s.tdRight]}>{(totalFixedKes + totalPowerKes + totalRechargeKes + totalLorryKes).toLocaleString()}</Text>
                       <Text style={[s.tdTot, s.tdRight]}>{grandInvoiceTotal.toLocaleString()}</Text>
                     </View>
                   </View>
@@ -289,9 +290,10 @@ export default function V3ExportsModal({ payload, onClose }) {
   // ═══════════════════════════════════════════════════════════════════════════
   if (payload.kind === 'tenant_slip') {
     const { property, unit, repairs, period, contacts, onMarkedShared } = payload;
-    const b = computeV3UnitBilling(unit, property, repairs);
+    const lorryCharge = computeLorryChargesPerUnit(property, [unit]).get(unit.id) || 0;
+    const b = computeV3UnitBilling(unit, property, repairs, lorryCharge);
     const acct = `${property.codePrefix}-${unit.unitCode}`;
-    const billTitle = property.billingMode === 'include_base_rent' ? 'MONTHLY RENT & UTILITY BILL' : 'MONTHLY WATER & SERVICE CHARGES BILL';
+    const billTitle = 'MONTHLY WATER & SERVICE CHARGES BILL';
     const paybill = property.collectionPaybill || contacts?.defaultCollectionPaybill || '522533';
 
     const handleWhatsApp = () => run('wa', async () => {
@@ -349,12 +351,6 @@ export default function V3ExportsModal({ payload, onClose }) {
 
               {/* Line items */}
               <View style={{ marginTop: 8 }}>
-                {b.baseRentIncluded > 0 && (
-                  <View style={s.lineRow}>
-                    <Text style={s.lineLabel}>Base Monthly Rent</Text>
-                    <Text style={s.lineAmt}>{fmtKES(b.baseRentIncluded)}</Text>
-                  </View>
-                )}
                 <View style={s.lineRow}>
                   <Text style={s.lineLabel}>Water Used ({b.waterUsed} units × KES {b.waterRate})</Text>
                   <Text style={s.lineAmt}>{fmtKES(b.waterCharge)}</Text>
@@ -606,7 +602,7 @@ export default function V3ExportsModal({ payload, onClose }) {
     const { run } = payload;
     const totalUnitsUsed = (run.unitBills || []).reduce((s, b) => s + b.waterUsed, 0);
     const totalWaterKes = (run.unitBills || []).reduce((s, b) => s + b.waterCharge, 0);
-    const totalOtherKes = (run.unitBills || []).reduce((s, b) => s + (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0) + (b.baseRentIncluded || 0), 0);
+    const totalOtherKes = (run.unitBills || []).reduce((s, b) => s + (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0), 0);
     const grandRunKes = (run.unitBills || []).reduce((s, b) => s + b.totalBill, 0);
 
     const handleWhatsApp = async () => {
@@ -649,7 +645,7 @@ export default function V3ExportsModal({ payload, onClose }) {
                   ))}
                 </View>
                 {(run.unitBills || []).map((b) => {
-                  const other = (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0) + (b.baseRentIncluded || 0);
+                  const other = (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0);
                   return (
                     <View key={b.id || b.unitCode} style={s.tRow}>
                       <Text style={[s.td, s.tdBold, { flex: 0.7 }]}>{b.unitCode}</Text>

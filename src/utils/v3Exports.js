@@ -4,7 +4,7 @@ import Share from 'react-native-share';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
-import { computeV3UnitBilling, fmtKES } from '../data/v3SeedData';
+import { computeV3UnitBilling, computeLorryChargesPerUnit, fmtKES } from '../data/v3SeedData';
 
 // Ensure file:// URI prefix for react-native-share on Android
 export const toFileUri = (uri) => (uri.startsWith('file://') ? uri : `file://${uri}`);
@@ -107,13 +107,6 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
       · <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:${unit.meterPhotoVerified ? '#D1FAE5' : '#FEF3C7'};color:${unit.meterPhotoVerified ? '#065F46' : '#92400E'};font-weight:700;">${unit.meterPhotoVerified ? 'Meter Photo Checked' : 'Recorded on Site'}</span>
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:13px;">
-      ${
-        b.baseRentIncluded > 0
-          ? `<tr><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;">Base Monthly Rent</td><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;">${fmtKES(
-              b.baseRentIncluded
-            )}</td></tr>`
-          : ''
-      }
       <tr><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;">Water Used (${b.waterUsed} units x KES ${
     b.waterRate
   })</td><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;">${fmtKES(
@@ -220,19 +213,21 @@ export async function shareSavedUnitBillPdf(run, bill) {
 
 // 3a. Figma-exact Monthly Meter Readings & Tenant Billing Handoff Sheet PDF
 export async function shareFieldOfficerHandoffPdf({ property, units, repairs, period = 'November 2026' }) {
-  const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs) }));
+  const lorryChargeMap = computeLorryChargesPerUnit(property, units);
+  const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0) }));
   const totalWater = rows.reduce((s, r) => s + r.b.waterUsed, 0);
   const totalWaterKes = rows.reduce((s, r) => s + r.b.waterCharge, 0);
   const grandTotal = rows.reduce((s, r) => s + r.b.totalBillable, 0);
-  const totalOther = rows.reduce((s, r) => s + r.b.fixedBillablesTotal + r.b.powerCharge + r.b.tenantRepairRecharge + r.b.baseRentIncluded, 0);
+  const totalOther = rows.reduce((s, r) => s + r.b.fixedBillablesTotal + r.b.powerCharge + r.b.tenantRepairRecharge + r.b.lorryCharge, 0);
   const mainGateUnits = (property.masterWaterCurr || 0) - (property.masterWaterPrev || 0);
   const tankerUnits = property.tankerUnits || 0;
+  const totalLorryCost = (property.lorryDeliveries || []).reduce((s, d) => s + (Number(d.costKES) || 0), 0);
 
   const trs = rows
     .map(
       ({ u, b }) => {
         const isVacant = u.occupancy === 'vacant';
-        const other = b.fixedBillablesTotal + b.powerCharge + b.tenantRepairRecharge + b.baseRentIncluded;
+        const other = b.fixedBillablesTotal + b.powerCharge + b.tenantRepairRecharge + b.lorryCharge;
         return `<tr style="${isVacant ? 'opacity:0.45;' : ''}">
           <td style="padding:7px 8px;border-bottom:1px solid #E2E8F0;font-weight:800;font-size:12px;">${u.unitCode}</td>
           <td style="padding:7px 8px;border-bottom:1px solid #E2E8F0;font-size:12px;">${isVacant ? 'Vacant' : u.tenantName}</td>
@@ -334,6 +329,7 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
     <div class="footer-recon">
       <span>Main Gate + Tanker: <strong>${mainGateUnits + tankerUnits} units</strong></span>
       <span>House Meters: <strong>${totalWater} units</strong></span>
+      ${totalLorryCost > 0 ? `<span>Lorry/Bowser Deliveries: <strong>KES ${totalLorryCost.toLocaleString()}</strong></span>` : ''}
     </div>
   </body></html>`;
 
@@ -344,17 +340,19 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
 export async function shareFieldOfficerPackBothFiles({ property, units, repairs, period = 'November 2026' }) {
   try {
     // ---- Build PDF HTML (same as handoff) ----
-    const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs) }));
+    const lorryChargeMap = computeLorryChargesPerUnit(property, units);
+    const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0) }));
     const totalWater = rows.reduce((s, r) => s + r.b.waterUsed, 0);
     const totalWaterKes = rows.reduce((s, r) => s + r.b.waterCharge, 0);
     const grandTotal = rows.reduce((s, r) => s + r.b.totalBillable, 0);
     const mainGateUnits = (property.masterWaterCurr || 0) - (property.masterWaterPrev || 0);
     const tankerUnits = property.tankerUnits || 0;
+    const totalLorryCost = (property.lorryDeliveries || []).reduce((s, d) => s + (Number(d.costKES) || 0), 0);
     const [periodMonth, periodYear] = period.split(' ');
 
     const trs = rows.map(({ u, b }) => {
       const isVacant = u.occupancy === 'vacant';
-      const other = b.fixedBillablesTotal + b.powerCharge + b.tenantRepairRecharge + b.baseRentIncluded;
+      const other = b.fixedBillablesTotal + b.powerCharge + b.tenantRepairRecharge + b.lorryCharge;
       return `<tr style="${isVacant ? 'opacity:0.45;' : ''}">
         <td style="padding:7px 8px;border-bottom:1px solid #E2E8F0;font-weight:800;font-size:12px;">${u.unitCode}</td>
         <td style="padding:7px 8px;border-bottom:1px solid #E2E8F0;font-size:12px;">${isVacant ? 'Vacant' : u.tenantName}</td>
@@ -429,7 +427,7 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
             <td colspan="3" style="font-size:10px;text-transform:uppercase;">Total to Invoice Tenants</td>
             <td style="text-align:right;">${totalWater}</td>
             <td style="text-align:right;">${totalWaterKes.toLocaleString()}</td>
-            <td style="text-align:right;">${rows.reduce((s, r) => s + r.b.fixedBillablesTotal + r.b.powerCharge + r.b.tenantRepairRecharge + r.b.baseRentIncluded, 0).toLocaleString()}</td>
+            <td style="text-align:right;">${rows.reduce((s, r) => s + r.b.fixedBillablesTotal + r.b.powerCharge + r.b.tenantRepairRecharge + r.b.lorryCharge, 0).toLocaleString()}</td>
             <td style="text-align:right;">${grandTotal.toLocaleString()}</td>
           </tr>
         </tbody>
@@ -438,6 +436,7 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
       <div class="footer-recon">
         <span>Main Gate + Tanker: <strong>${mainGateUnits + tankerUnits} units</strong></span>
         <span>House Meters: <strong>${totalWater} units</strong></span>
+        ${totalLorryCost > 0 ? `<span>Lorry/Bowser: <strong>KES ${totalLorryCost.toLocaleString()}</strong></span>` : ''}
       </div>
     </body></html>`;
 
@@ -451,14 +450,16 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
 
     // ---- Generate CSV with named filename ----
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const csvHeader = ['HOUSE', 'TENANT', 'ACCOUNT', 'PREV', 'CURR', 'UNITS', 'WATER KES', 'TOTAL KES'];
+    const csvHeader = ['HOUSE', 'TENANT', 'ACCOUNT', 'PREV', 'CURR', 'UNITS', 'WATER KES', 'SERVICE+LORRY KES', 'TENANT REPAIRS KES', 'TOTAL KES'];
     const csvDataRows = units.map((u) => {
-      const b = computeV3UnitBilling(u, property, repairs);
-      return [u.unitCode, u.occupancy === 'vacant' ? 'Vacant' : (u.tenantName || ''), `${property.codePrefix}-${u.unitCode}`, u.waterPrev, u.waterCurr, b.waterUsed, b.waterCharge, b.totalBillable];
+      const b = computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0);
+      return [u.unitCode, u.occupancy === 'vacant' ? 'Vacant' : (u.tenantName || ''), `${property.codePrefix}-${u.unitCode}`, u.waterPrev, u.waterCurr, b.waterUsed, b.waterCharge, b.fixedBillablesTotal + b.lorryCharge, b.tenantRepairRecharge, b.totalBillable];
     });
     const totalWaterKesSum = csvDataRows.reduce((s, r) => s + Number(r[6]), 0);
-    const grandTotalSum = csvDataRows.reduce((s, r) => s + Number(r[7]), 0);
-    const csvTotals = ['TOTALS', '', '', '', '', '', totalWaterKesSum, grandTotalSum];
+    const csvServiceLorrySum = csvDataRows.reduce((s, r) => s + Number(r[7]), 0);
+    const csvRepairsSum = csvDataRows.reduce((s, r) => s + Number(r[8]), 0);
+    const grandTotalSum = csvDataRows.reduce((s, r) => s + Number(r[9]), 0);
+    const csvTotals = ['TOTALS', '', '', '', '', '', totalWaterKesSum, csvServiceLorrySum, csvRepairsSum, grandTotalSum];
     const csvContent = '﻿' + [csvHeader, ...csvDataRows, csvTotals].map((r) => r.map(esc).join(',')).join('\r\n');
     const csvFilename = `${safePropName}_${periodMonth}_${periodYear}.csv`;
     const csvUri = `${pdfDir}${csvFilename}`;
@@ -491,9 +492,10 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
 
 // 3b. Figma-matching CSV for Field Officer Pack
 export async function shareFieldOfficerHandoffCsv({ property, units, repairs, period = 'November 2026' }) {
-  const header = ['HOUSE', 'TENANT', 'ACCOUNT', 'PREV', 'CURR', 'UNITS', 'WATER KES', 'TOTAL KES'];
+  const lorryChargeMap = computeLorryChargesPerUnit(property, units);
+  const header = ['HOUSE', 'TENANT', 'ACCOUNT', 'PREV', 'CURR', 'UNITS', 'WATER KES', 'SERVICE+LORRY KES', 'TENANT REPAIRS KES', 'TOTAL KES'];
   const dataRows = units.map((u) => {
-    const b = computeV3UnitBilling(u, property, repairs);
+    const b = computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0);
     return [
       u.unitCode,
       u.occupancy === 'vacant' ? 'Vacant' : (u.tenantName || ''),
@@ -502,19 +504,24 @@ export async function shareFieldOfficerHandoffCsv({ property, units, repairs, pe
       u.waterCurr,
       b.waterUsed,
       b.waterCharge,
+      b.fixedBillablesTotal + b.lorryCharge,
+      b.tenantRepairRecharge,
       b.totalBillable,
     ];
   });
   const totalWaterKes = dataRows.reduce((s, r) => s + Number(r[6]), 0);
-  const grandTotal = dataRows.reduce((s, r) => s + Number(r[7]), 0);
-  const totalsRow = ['TOTALS', '', '', '', '', '', totalWaterKes, grandTotal];
+  const totalServiceLorry = dataRows.reduce((s, r) => s + Number(r[7]), 0);
+  const totalRepairs = dataRows.reduce((s, r) => s + Number(r[8]), 0);
+  const grandTotal = dataRows.reduce((s, r) => s + Number(r[9]), 0);
+  const totalsRow = ['TOTALS', '', '', '', '', '', totalWaterKes, totalServiceLorry, totalRepairs, grandTotal];
   const filename = `${property.codePrefix}_Billing_${period.replace(/\s+/g, '_')}.csv`;
   await exportCsvFile(filename, [header, ...dataRows, totalsRow], `${property.name} - ${period} Excel`);
 }
 
 // 3. Field Officer Whole-Building Summary PDF + Excel CSV
 export async function shareFieldOfficerSummaryPdf({ property, units, repairs, period = 'November 2026' }) {
-  const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs) }));
+  const lorryChargeMap = computeLorryChargesPerUnit(property, units);
+  const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0) }));
   const totalUnits = rows.reduce((s, r) => s + r.b.waterUsed, 0);
   const grandTotal = rows.reduce((s, r) => s + r.b.totalBillable, 0);
 
@@ -530,7 +537,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
             b.fixedBillablesTotal +
             b.powerCharge +
             b.tenantRepairRecharge +
-            b.baseRentIncluded
+            b.lorryCharge
           ).toLocaleString()}</td>
           <td style="padding:6px;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:800;">${b.totalBillable.toLocaleString()}</td>
         </tr>`
@@ -578,7 +585,7 @@ export async function shareSavedBuildingRunWhatsApp(run) {
     ? 'Shared with Tenant'
     : 'Draft';
   const trs = run.unitBills.map((b) => {
-    const other = (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0) + (b.baseRentIncluded || 0);
+    const other = (b.powerCharge || 0) + (b.garbageAndServiceCharge || 0) + (b.parkingCharge || 0) + (b.tenantRepairCharge || 0);
     return `<tr>
       <td style="padding:6px 8px;border-bottom:1px solid #E2E8F0;font-weight:700;">${b.unitCode}</td>
       <td style="padding:6px 8px;border-bottom:1px solid #E2E8F0;">${b.tenantName}</td>

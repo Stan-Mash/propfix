@@ -37,6 +37,8 @@ export const V3_INITIAL_PROPERTIES = [
     masterWaterPrev: 4210,
     masterWaterCurr: 4288,
     tankerUnits: 10,
+    lorryAllocationRule: 'equal_split',
+    lorryDeliveries: [],
     managerName: 'Janet Waweru',
     caretakerName: 'Moses Kipchirchir',
     cycleStatus: 'ready_to_export',
@@ -58,6 +60,8 @@ export const V3_INITIAL_PROPERTIES = [
     masterWaterPrev: 1840,
     masterWaterCurr: 1879,
     tankerUnits: 0,
+    lorryAllocationRule: 'equal_split',
+    lorryDeliveries: [],
     managerName: 'Janet Waweru',
     caretakerName: 'Brian Otieno',
     cycleStatus: 'exported_to_agent',
@@ -1062,7 +1066,35 @@ export const DEFAULT_V3_WIZARD_TIERS = (waterRate = 65) => [
 
 export const fmtKES = (n) => 'KES ' + Math.round(Number(n || 0)).toLocaleString();
 
-export function computeV3UnitBilling(unit, property, repairs = []) {
+// Returns Map<unitId, lorryCharge> for all occupied units on a property.
+// Call this once per property then pass the per-unit value into computeV3UnitBilling.
+export function computeLorryChargesPerUnit(property, units) {
+  const deliveries = property?.lorryDeliveries || [];
+  const rule = property?.lorryAllocationRule || 'equal_split';
+  const totalLorryCost = deliveries.reduce((s, d) => s + (Number(d.costKES) || 0), 0);
+  const result = new Map();
+  if (totalLorryCost === 0 || rule === 'landlord_opex') return result;
+  const occupied = (units || []).filter((u) => u.propertyId === property.id && u.occupancy !== 'vacant');
+  if (occupied.length === 0) return result;
+  if (rule === 'pro_rata') {
+    const totalWater = occupied.reduce((s, u) => s + Math.max(0, (Number(u.waterCurr) || 0) - (Number(u.waterPrev) || 0)), 0);
+    if (totalWater === 0) {
+      const perUnit = Math.round(totalLorryCost / occupied.length);
+      occupied.forEach((u) => result.set(u.id, perUnit));
+    } else {
+      occupied.forEach((u) => {
+        const used = Math.max(0, (Number(u.waterCurr) || 0) - (Number(u.waterPrev) || 0));
+        result.set(u.id, Math.round((used / totalWater) * totalLorryCost));
+      });
+    }
+  } else {
+    const perUnit = Math.round(totalLorryCost / occupied.length);
+    occupied.forEach((u) => result.set(u.id, perUnit));
+  }
+  return result;
+}
+
+export function computeV3UnitBilling(unit, property, repairs = [], lorryCharge = 0) {
   const activeRules = (unit.billables || []).filter((b) => b.enabled !== false);
   const waterRule = activeRules.find((b) => b.kind === 'metered_water');
   const powerRule = activeRules.find((b) => b.kind === 'metered_power');
@@ -1100,10 +1132,11 @@ export function computeV3UnitBilling(unit, property, repairs = []) {
       ? Number(unit.baseRentRef) || 0
       : 0;
 
+  // baseRentIncluded is computed for reference only; never added to the officer-facing total
   const totalBillable =
     unit.occupancy === 'vacant'
       ? 0
-      : baseRentIncluded + waterCharge + powerCharge + fixedBillablesTotal + tenantRepairRecharge;
+      : waterCharge + powerCharge + fixedBillablesTotal + tenantRepairRecharge + Number(lorryCharge || 0);
 
   let anomaly = null;
   if (isError) {
@@ -1131,6 +1164,7 @@ export function computeV3UnitBilling(unit, property, repairs = []) {
     fixedBillables,
     fixedBillablesTotal,
     tenantRepairRecharge,
+    lorryCharge: Number(lorryCharge || 0),
     baseRentIncluded,
     totalBillable,
     anomaly,

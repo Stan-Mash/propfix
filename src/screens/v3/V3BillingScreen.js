@@ -13,7 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { StatusPill } from '../../components/V3Chrome';
-import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
+import { computeLorryChargesPerUnit, computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
 import { dialPhone, openEmail, openWhatsApp } from '../../utils/v3Exports';
 import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
@@ -38,6 +38,8 @@ export default function V3BillingScreen({ route, navigation }) {
   const [showMainMeter, setShowMainMeter] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [exportPayload, setExportPayload] = useState(null);
+  const [lorryForm, setLorryForm] = useState({ date: '', reference: '', volumeLoads: '', costKES: '' });
+  const [showLorryForm, setShowLorryForm] = useState(false);
 
   // Repository filters
   const [repoPeriod, setRepoPeriod] = useState('all');
@@ -61,12 +63,20 @@ export default function V3BillingScreen({ route, navigation }) {
     [ws.units, activeProp]
   );
 
+  const lorryChargeMap = useMemo(
+    () => (activeProp ? computeLorryChargesPerUnit(activeProp, ws.units) : new Map()),
+    [activeProp, ws.units]
+  );
+
   const rows = useMemo(
     () =>
       activeProp
-        ? propUnits.map((u) => ({ u, b: computeV3UnitBilling(u, activeProp, ws.repairs) }))
+        ? propUnits.map((u) => ({
+            u,
+            b: computeV3UnitBilling(u, activeProp, ws.repairs, lorryChargeMap.get(u.id) || 0),
+          }))
         : [],
-    [propUnits, activeProp, ws.repairs]
+    [propUnits, activeProp, ws.repairs, lorryChargeMap]
   );
 
   const combinedRepoRuns = useMemo(() => {
@@ -125,15 +135,40 @@ export default function V3BillingScreen({ route, navigation }) {
     return list.sort((a, b) => b.sortOrder - a.sortOrder);
   }, [ws.billingRuns, ws.properties, ws.units, ws.repairs]);
 
-  const captureMeterPhoto = async (unitId) => {
-    try {
-      const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
-      if (!res.canceled && res.assets?.[0]?.uri) {
-        ws.updateUnit(unitId, { meterPhotoVerified: true, meterPhotoUrl: res.assets[0].uri });
-      }
-    } catch (_) {
-      ws.updateUnit(unitId, { meterPhotoVerified: true });
-    }
+  const captureMeterProof = async (unitId) => {
+    Alert.alert('Attach Meter Proof', 'Choose how to capture this meter reading', [
+      {
+        text: 'Camera (Photo)',
+        onPress: async () => {
+          try {
+            const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+            if (!res.canceled && res.assets?.[0]?.uri)
+              ws.updateUnit(unitId, { meterPhotoVerified: true, meterPhotoUrl: res.assets[0].uri });
+          } catch (_) { ws.updateUnit(unitId, { meterPhotoVerified: true }); }
+        },
+      },
+      {
+        text: 'Gallery (Photo/Video)',
+        onPress: async () => {
+          try {
+            const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 0.7 });
+            if (!res.canceled && res.assets?.[0]?.uri)
+              ws.updateUnit(unitId, { meterPhotoVerified: true, meterPhotoUrl: res.assets[0].uri });
+          } catch (_) { ws.updateUnit(unitId, { meterPhotoVerified: true }); }
+        },
+      },
+      {
+        text: 'Video (Camera)',
+        onPress: async () => {
+          try {
+            const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['videos'], quality: 0.7, videoMaxDuration: 30 });
+            if (!res.canceled && res.assets?.[0]?.uri)
+              ws.updateUnit(unitId, { meterPhotoVerified: true, meterPhotoUrl: res.assets[0].uri });
+          } catch (_) { ws.updateUnit(unitId, { meterPhotoVerified: true }); }
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const menuBadge = useMemo(
@@ -184,11 +219,15 @@ export default function V3BillingScreen({ route, navigation }) {
   const sentCount = occupiedRows.filter((r) => r.u.tenantSlipShared).length;
   const grandTotal = rows.reduce((sum, r) => sum + r.b.totalBillable, 0);
   const sumHouseWater = rows.reduce((sum, r) => sum + r.b.waterUsed, 0);
-  const mainMeterUsed = Math.max(
-    0,
-    (activeProp.masterWaterCurr || 0) - (activeProp.masterWaterPrev || 0)
-  );
+  const mainMeterUsed = Math.max(0, (activeProp.masterWaterCurr || 0) - (activeProp.masterWaterPrev || 0));
+  const totalLorryCost = (activeProp.lorryDeliveries || []).reduce((s, d) => s + (Number(d.costKES) || 0), 0);
   const totalSupply = mainMeterUsed + (activeProp.tankerUnits || 0);
+  const varianceUnits = Math.max(0, totalSupply - sumHouseWater);
+  const lorryAllocationLabel = activeProp.lorryAllocationRule === 'pro_rata'
+    ? 'Pro-rata by usage'
+    : activeProp.lorryAllocationRule === 'landlord_opex'
+    ? 'Landlord OpEx'
+    : 'Equal split';
 
   // â”€â”€â”€ Repository helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const catVal = (ub) => {
@@ -559,47 +598,6 @@ export default function V3BillingScreen({ route, navigation }) {
                 </View>
               </View>
 
-              {/* Billing Mode Toggle (non-caretaker) */}
-              {role !== 'caretaker' && (
-                <View style={s.billingModeWrap}>
-                  <TouchableOpacity
-                    style={[
-                      s.billingModeBtn,
-                      activeProp.billingMode === 'billables_only' && s.billingModeBtnActive,
-                    ]}
-                    onPress={() =>
-                      ws.updateProperty(activeProp.id, { billingMode: 'billables_only' })
-                    }
-                  >
-                    <Text
-                      style={[
-                        s.billingModeTxt,
-                        activeProp.billingMode === 'billables_only' && s.billingModeTxtActive,
-                      ]}
-                    >
-                      Water & Charges Only
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[
-                      s.billingModeBtn,
-                      activeProp.billingMode === 'include_base_rent' && s.billingModeBtnActive,
-                    ]}
-                    onPress={() =>
-                      ws.updateProperty(activeProp.id, { billingMode: 'include_base_rent' })
-                    }
-                  >
-                    <Text
-                      style={[
-                        s.billingModeTxt,
-                        activeProp.billingMode === 'include_base_rent' && s.billingModeTxtActive,
-                      ]}
-                    >
-                      Include Monthly Rent
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              )}
             </View>
 
             {/* Collapsible Main Gate Meter Card */}
@@ -630,6 +628,7 @@ export default function V3BillingScreen({ route, navigation }) {
 
               {showMainMeter && (
                 <View style={s.meterExpand}>
+                  {/* Master meter readings */}
                   <View style={s.rowGap}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.muted}>Main Gate (Prev {activeProp.masterWaterPrev})</Text>
@@ -643,23 +642,102 @@ export default function V3BillingScreen({ route, navigation }) {
                       />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={s.muted}>Tanker / Lorry (units)</Text>
-                      <TextInput
-                        style={s.input}
-                        keyboardType="numeric"
-                        value={String(activeProp.tankerUnits || 0)}
-                        onChangeText={(v) =>
-                          ws.updateProperty(activeProp.id, { tankerUnits: parseFloat(v) || 0 })
-                        }
-                      />
+                      <Text style={s.muted}>Main Gate Used (units)</Text>
+                      <View style={[s.input, { justifyContent: 'center' }]}>
+                        <Text style={{ fontWeight: '700', color: '#0F172A', fontVariant: ['tabular-nums'] }}>{mainMeterUsed}</Text>
+                      </View>
                     </View>
                   </View>
-                  <Text style={[s.muted, { marginTop: 8 }]}>
-                    Main Supply:{' '}
-                    <Text style={s.mutedBold}>{totalSupply} units</Text>
-                    {'  Â·  '}Houses Billed:{' '}
-                    <Text style={[s.mutedBold, { color: '#059669' }]}>{sumHouseWater} units</Text>
-                  </Text>
+                  {/* Supply vs billed + variance */}
+                  <View style={[s.rowGap, { marginTop: 6, flexWrap: 'wrap' }]}>
+                    <Text style={s.muted}>Supply: <Text style={s.mutedBold}>{totalSupply} units</Text>{'  ·  '}Billed: <Text style={[s.mutedBold, { color: '#059669' }]}>{sumHouseWater} units</Text></Text>
+                    {varianceUnits > 0 && (
+                      <View style={s.varianceBadge}>
+                        <MaterialIcons name="warning" size={12} color="#92400E" />
+                        <Text style={s.varianceTxt}>Variance: {varianceUnits} units (possible pipe leak)</Text>
+                      </View>
+                    )}
+                  </View>
+                  {/* Water Lorry / Bowser Deliveries */}
+                  <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 10 }}>
+                    <View style={[s.rowBetween, { marginBottom: 6 }]}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Water Lorry / Bowser Deliveries</Text>
+                      <TouchableOpacity style={s.addLorryBtn} onPress={() => setShowLorryForm(!showLorryForm)}>
+                        <MaterialIcons name={showLorryForm ? 'close' : 'add'} size={14} color="#1D4ED8" />
+                        <Text style={s.addLorryTxt}>{showLorryForm ? 'Cancel' : 'Add Delivery'}</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {showLorryForm && (
+                      <View style={s.lorryForm}>
+                        <View style={s.rowGap}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.muted}>Date</Text>
+                            <TextInput style={s.input} value={lorryForm.date} onChangeText={(v) => setLorryForm((f) => ({ ...f, date: v }))} placeholder="e.g. 28 Nov 2026" placeholderTextColor="#94A3B8" />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.muted}>Ref / Tanker Note</Text>
+                            <TextInput style={s.input} value={lorryForm.reference} onChangeText={(v) => setLorryForm((f) => ({ ...f, reference: v }))} placeholder="e.g. TK-4421" placeholderTextColor="#94A3B8" />
+                          </View>
+                        </View>
+                        <View style={s.rowGap}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.muted}>Volume / Loads</Text>
+                            <TextInput style={s.input} value={lorryForm.volumeLoads} onChangeText={(v) => setLorryForm((f) => ({ ...f, volumeLoads: v }))} placeholder="e.g. 5,000L / 2 loads" placeholderTextColor="#94A3B8" />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.muted}>Cost (KES)</Text>
+                            <TextInput style={s.input} keyboardType="numeric" value={lorryForm.costKES} onChangeText={(v) => setLorryForm((f) => ({ ...f, costKES: v }))} placeholder="0" placeholderTextColor="#94A3B8" />
+                          </View>
+                        </View>
+                        <TouchableOpacity
+                          style={[s.chipDark, { marginTop: 6, alignSelf: 'flex-end', paddingHorizontal: 14 }]}
+                          onPress={() => {
+                            if (!lorryForm.costKES) return;
+                            ws.addLorryDelivery(activeProp.id, { ...lorryForm, costKES: parseFloat(lorryForm.costKES) || 0 });
+                            setLorryForm({ date: '', reference: '', volumeLoads: '', costKES: '' });
+                            setShowLorryForm(false);
+                          }}
+                        >
+                          <MaterialIcons name="check" size={14} color="#FFFFFF" />
+                          <Text style={s.chipDarkTxt}>Save Delivery</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                    {(activeProp.lorryDeliveries || []).length === 0 && !showLorryForm && (
+                      <Text style={[s.muted, { fontStyle: 'italic' }]}>No lorry deliveries recorded this month.</Text>
+                    )}
+                    {(activeProp.lorryDeliveries || []).map((d) => (
+                      <View key={d.id} style={s.lorryRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>{d.date || 'Delivery'}{d.reference ? ` · ${d.reference}` : ''}</Text>
+                          <Text style={s.muted}>{d.volumeLoads || ''}{d.volumeLoads ? ' · ' : ''}{fmtKES(d.costKES)}</Text>
+                        </View>
+                        <TouchableOpacity onPress={() => ws.removeLorryDelivery(activeProp.id, d.id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                          <MaterialIcons name="delete-outline" size={16} color="#DC2626" />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                    {totalLorryCost > 0 && (
+                      <View style={{ marginTop: 10 }}>
+                        <Text style={[s.muted, { marginBottom: 6 }]}>Lorry cost allocation ({fmtKES(totalLorryCost)} total):</Text>
+                        <View style={s.rowGap}>
+                          {[
+                            { k: 'equal_split', l: 'Equal Split' },
+                            { k: 'pro_rata', l: 'Pro-rata' },
+                            { k: 'landlord_opex', l: 'Landlord OpEx' },
+                          ].map((opt) => (
+                            <TouchableOpacity
+                              key={opt.k}
+                              style={[s.allocBtn, activeProp.lorryAllocationRule === opt.k && s.allocBtnActive]}
+                              onPress={() => ws.updateProperty(activeProp.id, { lorryAllocationRule: opt.k })}
+                            >
+                              <Text style={[s.allocTxt, activeProp.lorryAllocationRule === opt.k && s.allocTxtActive]}>{opt.l}</Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+                      </View>
+                    )}
+                  </View>
                 </View>
               )}
             </View>
@@ -712,7 +790,7 @@ export default function V3BillingScreen({ route, navigation }) {
                     </View>
                   </View>
 
-                  {/* Row 2: Water box */}
+                  {/* Row 2: Water box with ± stepper */}
                   <View style={s.meterBox}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
@@ -728,21 +806,29 @@ export default function V3BillingScreen({ route, navigation }) {
                       <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#64748B' }}>
                         CURRENT UNITS
                       </Text>
-                      <TextInput
-                        style={s.readingInput}
-                        keyboardType="numeric"
-                        value={String(u.waterCurr || 0)}
-                        onChangeText={(v) =>
-                          ws.updateUnit(u.id, { waterCurr: Math.max(0, parseFloat(v) || 0) })
-                        }
-                      />
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                        <TouchableOpacity style={s.stepBtn} onPress={() => ws.updateUnit(u.id, { waterCurr: Math.max(0, (u.waterCurr || 0) - 1) })}>
+                          <Text style={s.stepBtnTxt}>-</Text>
+                        </TouchableOpacity>
+                        <TextInput
+                          style={s.readingInput}
+                          keyboardType="numeric"
+                          value={String(u.waterCurr || 0)}
+                          onChangeText={(v) =>
+                            ws.updateUnit(u.id, { waterCurr: Math.max(0, parseFloat(v) || 0) })
+                          }
+                        />
+                        <TouchableOpacity style={s.stepBtn} onPress={() => ws.updateUnit(u.id, { waterCurr: (u.waterCurr || 0) + 1 })}>
+                          <Text style={s.stepBtnTxt}>+</Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
                     <TouchableOpacity
                       style={[
                         s.photoBtn,
                         u.meterPhotoVerified && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
                       ]}
-                      onPress={() => captureMeterPhoto(u.id)}
+                      onPress={() => captureMeterProof(u.id)}
                     >
                       <MaterialIcons
                         name="photo-camera"
@@ -781,15 +867,58 @@ export default function V3BillingScreen({ route, navigation }) {
                   {/* Garbage & Service + Repair recharge summary line */}
                   <View style={s.serviceRow}>
                     <Text style={s.serviceLineTxt}>
-                      Garbage & Service:{' '}
+                      Service & Garbage:{' '}
                       <Text style={s.serviceLtBold}>{fmtKES(b.fixedBillablesTotal)}</Text>
+                      {b.lorryCharge > 0 && (
+                        <Text style={[s.repairLine, { color: '#1D4ED8' }]}>
+                          {'  '}{'·'}{' +'}Lorry {fmtKES(b.lorryCharge)}
+                        </Text>
+                      )}
                       {b.tenantRepairRecharge > 0 && (
                         <Text style={s.repairLine}>
-                          {'  '}Â·{' +'}Repair {fmtKES(b.tenantRepairRecharge)}
+                          {'  '}{'·'}{' +'}Repair {fmtKES(b.tenantRepairRecharge)}
                         </Text>
                       )}
                     </Text>
                   </View>
+
+                  {/* Per-unit reconciliation card (occupied only) */}
+                  {!isVacant && (
+                    <View style={s.reconCard}>
+                      <Text style={s.reconCardTitle}>Officer Billable Breakdown</Text>
+                      <View style={s.reconLine}>
+                        <Text style={s.reconLabel}>Service Charge</Text>
+                        <Text style={s.reconAmt}>{fmtKES(b.fixedBillablesTotal)}</Text>
+                      </View>
+                      <View style={s.reconLine}>
+                        <Text style={s.reconLabel}>Water{b.lorryCharge > 0 ? ` + Lorry (${lorryAllocationLabel})` : ''}</Text>
+                        <Text style={s.reconAmt}>{fmtKES(b.waterCharge + b.lorryCharge)}</Text>
+                      </View>
+                      {b.powerCharge > 0 && (
+                        <View style={s.reconLine}>
+                          <Text style={s.reconLabel}>Electricity</Text>
+                          <Text style={s.reconAmt}>{fmtKES(b.powerCharge)}</Text>
+                        </View>
+                      )}
+                      {b.tenantRepairRecharge > 0 && (() => {
+                        const tenantRepairs = (ws.repairs || []).filter(
+                          (r) => r.propertyId === u.propertyId && r.unitCode === u.unitCode && r.costBearer === 'tenant_recharge' && r.status !== 'reported'
+                        );
+                        return (
+                          <View style={s.reconLine}>
+                            <Text style={s.reconLabel}>
+                              Tenant Repairs{tenantRepairs.length > 0 ? ` (${tenantRepairs.map((r) => r.workOrderNo).join(', ')})` : ''}
+                            </Text>
+                            <Text style={[s.reconAmt, { color: '#92400E' }]}>{fmtKES(b.tenantRepairRecharge)}</Text>
+                          </View>
+                        );
+                      })()}
+                      <View style={[s.reconLine, s.reconTotal]}>
+                        <Text style={s.reconTotalLabel}>Total Officer Billable</Text>
+                        <Text style={s.reconTotalAmt}>{fmtKES(b.totalBillable)}</Text>
+                      </View>
+                    </View>
+                  )}
 
                   {/* Anomaly Badge */}
                   {b.anomaly && (
@@ -1107,26 +1236,6 @@ const s = StyleSheet.create({
     gap: 4,
   },
   obsCallTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-
-  // Billing mode toggle
-  billingModeWrap: {
-    flexDirection: 'row',
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 12,
-    padding: 4,
-    marginTop: 10,
-    gap: 4,
-  },
-  billingModeBtn: {
-    flex: 1,
-    height: 32,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  billingModeBtnActive: { backgroundColor: '#FFFFFF' },
-  billingModeTxt: { fontSize: 11.5, fontWeight: '700', color: '#CBD5E1' },
-  billingModeTxtActive: { color: '#0F172A' },
 
   // Card
   card: {
@@ -1463,5 +1572,126 @@ const s = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
     marginTop: 4,
+  },
+
+  // Variance badge (master meter)
+  varianceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    marginTop: 6,
+  },
+  varianceTxt: { fontSize: 11, fontWeight: '600', color: '#991B1B', flex: 1 },
+
+  // Add lorry delivery button
+  addLorryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    alignSelf: 'flex-start',
+    marginTop: 8,
+  },
+  addLorryTxt: { fontSize: 12, fontWeight: '700', color: '#1D4ED8' },
+
+  // Lorry delivery form
+  lorryForm: {
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 8,
+    marginTop: 8,
+  },
+  lorryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+
+  // Allocation rule pills
+  allocBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+  },
+  allocBtnActive: {
+    borderColor: '#3B82F6',
+    backgroundColor: '#EFF6FF',
+  },
+  allocTxt: { fontSize: 10.5, fontWeight: '600', color: '#64748B', textAlign: 'center' },
+  allocTxtActive: { color: '#1D4ED8' },
+
+  // ± stepper buttons
+  stepBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnTxt: { fontSize: 18, fontWeight: '700', color: '#0F172A', lineHeight: 20 },
+
+  // Officer billable reconciliation card
+  reconCard: {
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 6,
+  },
+  reconCardTitle: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#059669',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  reconLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  reconLabel: { fontSize: 12, color: '#475569' },
+  reconAmt: { fontSize: 12, fontWeight: '700', color: '#0F172A', fontVariant: ['tabular-nums'] },
+  reconTotal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  reconTotalLabel: { fontSize: 13, fontWeight: '800', color: '#0F172A' },
+  reconTotalAmt: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#059669',
+    fontVariant: ['tabular-nums'],
   },
 });
