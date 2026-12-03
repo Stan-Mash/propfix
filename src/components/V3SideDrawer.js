@@ -261,7 +261,7 @@ export default function V3SideDrawer({ visible, onClose, navigation }) {
             >
               <Text style={sec.bodyLabel}>DEFAULT SCOPE</Text>
               <Text style={sec.bodyValue}>All {propCount} Properties</Text>
-              <TouchableOpacity style={sec.actionBtn} onPress={() => go('PropertiesList')} activeOpacity={0.8}>
+              <TouchableOpacity style={sec.actionBtn} onPress={() => { onClose(); navigation.navigate('Portfolio'); }} activeOpacity={0.8}>
                 <Text style={sec.actionTxt}>Manage properties</Text>
                 <MaterialIcons name="arrow-forward" size={14} color={EMERALD} />
               </TouchableOpacity>
