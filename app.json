@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Cantor",
-    "slug": "cantor",
+    "slug": "propfix",
     "version": "1.0.0",
     "runtimeVersion": {
       "policy": "appVersion"
