@@ -16,7 +16,6 @@ import { collection, query, where, getDocs, updateDoc } from 'firebase/firestore
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useV3Workspace } from '../context/V3WorkspaceContext';
-import CantorWordmark from './CantorWordmark';
 import { colors, tabularNums } from '../theme';
 
 const EMERALD = colors.emerald;
@@ -224,7 +223,7 @@ export default function V3SideDrawer({ visible, onClose, navigation }) {
 
           {/* Header – CantorWordmark + close */}
           <View style={s.header}>
-            <CantorWordmark compact width={88} />
+            <Text style={s.wordmark}>CANTOR</Text>
             <TouchableOpacity style={s.closeBtn} onPress={onClose} activeOpacity={0.8}>
               <MaterialIcons name="close" size={18} color="#475569" />
             </TouchableOpacity>
@@ -533,6 +532,12 @@ const s = StyleSheet.create({
     paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  wordmark: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: EMERALD,
+    letterSpacing: 2,
   },
   closeBtn: {
     width: 32,
