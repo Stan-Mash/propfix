@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   TextInput,
   ImageBackground,
+  BackHandler,
   StyleSheet,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -20,66 +21,71 @@ import V3ExportsModal from '../../components/V3ExportsModal';
 // ---- ACTIVITY INBOX ----
 const INBOX_TABS = ['Needs Action', 'Messages', 'Agency Handoffs'];
 
-function ActivityInboxView({ onBack, unreadCount }) {
+function ActivityInboxView({ onBack, unreadCount, ws }) {
   const [activeTab, setActiveTab] = useState('Needs Action');
 
-  const content = {
-    'Needs Action': [
-      {
-        icon: 'description',
-        title: 'Quote approval overdue',
-        body: 'Maple Court pump repair has waited 3 days.',
-        meta: 'KES 18,500 · 24 min ago',
-        urgent: true,
-      },
-      {
-        icon: 'warning',
-        title: 'Officer acknowledgement overdue',
-        body: 'Riverside June water handoff is still unconfirmed.',
-        meta: 'Westlands Agency · 2h ago',
-        urgent: true,
-      },
-    ],
-    Messages: [
-      {
-        icon: 'photo-camera',
-        title: 'Sarah K. sent photo proof',
-        body: 'Leak isolated at Riverside House, Unit 3A.',
-        meta: 'Caretaker reply · 10:24 AM',
-        urgent: false,
-      },
-      {
-        icon: 'mic',
-        title: 'David M. sent a voice reply',
-        body: '0:38 voice note on the Maple Court pump.',
-        meta: 'Caretaker reply · 9:05 AM',
-        urgent: false,
-      },
-      {
-        icon: 'chat',
-        title: '@James mentioned by Anne',
-        body: 'Please confirm the selected roofing contractor.',
-        meta: 'Greenview Agency · Yesterday',
-        urgent: false,
-      },
-    ],
-    'Agency Handoffs': [
-      {
-        icon: 'receipt-long',
-        title: 'Acknowledged by Agency',
-        body: 'Maple Court June electricity handoff.',
-        meta: 'Metro PM · Today, 11:42 AM',
-        urgent: false,
-      },
-      {
-        icon: 'schedule',
-        title: 'Acknowledgement overdue',
-        body: 'Riverside water handoff sent 2 days ago.',
-        meta: 'Westlands Agency · Follow up',
-        urgent: true,
-      },
-    ],
+  const { quotations = [], repairs = [], properties = [] } = ws;
+
+  const pendingQuotes = quotations.filter((q) => q.status === 'pending');
+  const signOffRepairs = repairs.filter((r) => r.status === 'pending_signoff');
+  const warrantyRepairs = repairs.filter((r) => r.warrantyClaimAlert && r.status !== 'resolved');
+
+  const needsActionItems = [
+    ...pendingQuotes.map((q) => ({
+      id: q.id,
+      icon: 'description',
+      title: `Quote approval pending — ${q.vendorName || 'Vendor'}`,
+      body: `${(repairs.find((r) => r.id === q.repairId) || {}).title || q.description || 'Repair quote'}`,
+      ref: q.refNumber || `Q-${q.id?.slice(-4)}`,
+      amount: Number(q.grandTotal) || 0,
+      property: (properties.find((p) => p.id === q.propertyId) || {}).name || '—',
+      urgent: true,
+      action: 'Approve',
+    })),
+    ...signOffRepairs.map((r) => ({
+      id: r.id,
+      icon: 'assignment-turned-in',
+      title: `Sign-off needed — ${r.title || 'Repair'}`,
+      body: `House ${r.unitCode || '—'} · ${r.vendorName || 'Contractor'}`,
+      ref: r.refNumber || `R-${r.id?.slice(-4)}`,
+      amount: Number(r.approvedCost) || 0,
+      property: (properties.find((p) => p.id === r.propertyId) || {}).name || '—',
+      urgent: true,
+      action: 'Acknowledge',
+    })),
+    ...warrantyRepairs.map((r) => ({
+      id: r.id,
+      icon: 'warning',
+      title: `Warranty alert — ${r.title || 'Repair'}`,
+      body: `${(properties.find((p) => p.id === r.propertyId) || {}).name || '—'} · ${r.vendorName || '—'}`,
+      ref: r.refNumber || `R-${r.id?.slice(-4)}`,
+      amount: 0,
+      property: (properties.find((p) => p.id === r.propertyId) || {}).name || '—',
+      urgent: true,
+      action: 'Open Thread',
+    })),
+  ];
+
+  const handoffItems = properties
+    .filter((p) => p.cycleStatus === 'exported_to_agent' || p.cycleStatus === 'acknowledged_by_agency')
+    .map((p) => ({
+      id: p.id,
+      icon: p.cycleStatus === 'acknowledged_by_agency' ? 'check-circle' : 'schedule',
+      title: p.cycleStatus === 'acknowledged_by_agency' ? 'Acknowledged by Agency' : 'Awaiting Acknowledgement',
+      body: `${p.name} · ${p.managingAgentName || '—'}`,
+      ref: `Billing Handoff`,
+      amount: 0,
+      property: p.name,
+      urgent: p.cycleStatus !== 'acknowledged_by_agency',
+      action: p.cycleStatus === 'acknowledged_by_agency' ? null : 'Nudge Officer',
+    }));
+
+  const tabContent = {
+    'Needs Action': needsActionItems,
+    'Messages': [],
+    'Agency Handoffs': handoffItems,
   };
+  const items = tabContent[activeTab] || [];
 
   return (
     <View style={{ flex: 1 }}>
@@ -93,7 +99,7 @@ function ActivityInboxView({ onBack, unreadCount }) {
           <MaterialIcons name="arrow-back" size={22} color="#0F172A" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={s.inboxEyebrow}>NOTIFICATIONS</Text>
+          <Text style={s.inboxEyebrow}>OVERSIGHT</Text>
           <Text style={s.inboxTitle}>Activity Inbox</Text>
         </View>
         {unreadCount > 0 && (
@@ -109,46 +115,83 @@ function ActivityInboxView({ onBack, unreadCount }) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={s.inboxTabsRow}
       >
-        {INBOX_TABS.map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            style={[s.inboxTab, activeTab === tab && s.inboxTabActive]}
-            onPress={() => setActiveTab(tab)}
-          >
-            <Text style={[s.inboxTabTxt, activeTab === tab && s.inboxTabTxtActive]}>
-              {tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        {INBOX_TABS.map((tab) => {
+          const count = (tabContent[tab] || []).length;
+          return (
+            <TouchableOpacity
+              key={tab}
+              style={[s.inboxTab, activeTab === tab && s.inboxTabActive]}
+              onPress={() => setActiveTab(tab)}
+            >
+              <Text style={[s.inboxTabTxt, activeTab === tab && s.inboxTabTxtActive]}>
+                {tab}{count > 0 ? ` (${count})` : ''}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
 
       {/* Items */}
       <ScrollView contentContainerStyle={{ padding: 14, gap: 10 }}>
-        {(content[activeTab] || []).map((item) => (
-          <TouchableOpacity key={item.title} style={s.inboxItem} activeOpacity={0.85}>
-            <View
-              style={[
-                s.inboxItemIcon,
-                item.urgent && { backgroundColor: '#FEE2E2' },
-              ]}
-            >
-              <MaterialIcons
-                name={item.icon}
-                size={20}
-                color={item.urgent ? '#B91C1C' : '#475569'}
-              />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <View style={s.rowGap}>
-                <Text style={[s.inboxItemTitle, { flex: 1 }]}>{item.title}</Text>
-                {item.urgent && <View style={s.unreadDot} />}
+        {items.length === 0 ? (
+          <View style={{ padding: 32, alignItems: 'center', gap: 8 }}>
+            <MaterialIcons name="check-circle" size={32} color="#059669" />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>All clear</Text>
+            <Text style={{ fontSize: 12.5, color: '#64748B', textAlign: 'center' }}>
+              {activeTab === 'Messages' ? 'No unread messages.' : 'Nothing waiting for your attention.'}
+            </Text>
+          </View>
+        ) : (
+          items.map((item) => (
+            <View key={item.id} style={[s.inboxItem, { flexDirection: 'column', gap: 10 }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <View style={[s.inboxItemIcon, item.urgent && { backgroundColor: '#FEE2E2' }]}>
+                  <MaterialIcons
+                    name={item.icon}
+                    size={20}
+                    color={item.urgent ? '#B91C1C' : '#475569'}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={s.rowGap}>
+                    <Text style={[s.inboxItemTitle, { flex: 1 }]}>{item.title}</Text>
+                    {item.urgent && <View style={s.unreadDot} />}
+                  </View>
+                  <Text style={s.inboxItemBody}>{item.body}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
+                    <Text style={[s.inboxItemMeta, { fontFamily: 'System', fontVariant: ['tabular-nums'] }]}>
+                      {item.ref}
+                    </Text>
+                    {item.amount > 0 && (
+                      <Text style={[s.inboxItemMeta, { fontWeight: '700', color: '#0F172A', fontVariant: ['tabular-nums'] }]}>
+                        KES {item.amount.toLocaleString()}
+                      </Text>
+                    )}
+                    <Text style={s.inboxItemMeta}>{item.property}</Text>
+                  </View>
+                </View>
               </View>
-              <Text style={s.inboxItemBody}>{item.body}</Text>
-              <Text style={s.inboxItemMeta}>{item.meta}</Text>
+              {item.action && (
+                <View style={{ flexDirection: 'row', gap: 8, paddingLeft: 42 }}>
+                  <TouchableOpacity
+                    style={{ height: 32, paddingHorizontal: 14, borderRadius: 8, backgroundColor: item.urgent ? '#0F172A' : '#059669', alignItems: 'center', justifyContent: 'center' }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>{item.action}</Text>
+                  </TouchableOpacity>
+                  {item.action !== 'Open Thread' && (
+                    <TouchableOpacity
+                      style={{ height: 32, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#475569' }}>Open Thread</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )}
             </View>
-            <MaterialIcons name="chevron-right" size={18} color="#94A3B8" />
-          </TouchableOpacity>
-        ))}
+          ))
+        )}
       </ScrollView>
     </View>
   );
@@ -165,6 +208,17 @@ export default function V3HomeScreen({ navigation }) {
   const [inboxOpen, setInboxOpen] = useState(false);
   const [alertFilter, setAlertFilter] = useState('All');
   const carouselRef = useRef(null);
+
+  // Android back: close inbox overlay or scope picker before native back
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (inboxOpen) { setInboxOpen(false); return true; }
+      if (scopePickerOpen) { setScopePickerOpen(false); return true; }
+      if (drawerOpen) { setDrawerOpen(false); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [inboxOpen, scopePickerOpen, drawerOpen]);
 
   const {
     role,
@@ -485,7 +539,7 @@ export default function V3HomeScreen({ navigation }) {
 
       {/* Activity Inbox overlay */}
       {inboxOpen ? (
-        <ActivityInboxView onBack={() => setInboxOpen(false)} unreadCount={needsActionCount} />
+        <ActivityInboxView onBack={() => setInboxOpen(false)} unreadCount={needsActionCount} ws={ws} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           {/* Quick Find / Scope Bar */}

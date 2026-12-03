@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Alert,
   Linking,
   Platform,
+  BackHandler,
   KeyboardAvoidingView,
   Dimensions,
 } from 'react-native';
@@ -140,6 +141,25 @@ export default function V3PropertiesScreen({ navigation }) {
   // Confirm dialogs
   const [deletePropOpen, setDeletePropOpen] = useState(false);
   const [vacateTarget, setVacateTarget] = useState(null);
+
+  // Android hardware-back: pop detail → list, or close open modals
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (billablesUnitId) { setBillablesUnitId(null); return true; }
+      if (masterOpen) { setMasterOpen(false); return true; }
+      if (editPropOpen) { setEditPropOpen(false); return true; }
+      if (addUnitOpen) { setAddUnitOpen(false); return true; }
+      if (wizardOpen) { setWizardOpen(false); return true; }
+      if (selectedPropId) {
+        setSelectedPropId(null);
+        setPropSubTab('houses');
+        setHouseSearch('');
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [billablesUnitId, masterOpen, editPropOpen, addUnitOpen, wizardOpen, selectedPropId]);
 
   // â"€â"€ Helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const notify = (msg) => {
@@ -1081,6 +1101,32 @@ export default function V3PropertiesScreen({ navigation }) {
                 style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden' }}
                 activeOpacity={0.88}
               >
+                {/* Cover photo */}
+                <View style={{ height: 100, backgroundColor: '#1E293B' }}>
+                  {(p.image || p.coverPhoto) ? (
+                    <Image
+                      source={{ uri: p.image || p.coverPhoto }}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                      <MaterialIcons name="apartment" size={28} color="rgba(255,255,255,0.25)" />
+                      <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', fontWeight: '600' }}>No photo</Text>
+                    </View>
+                  )}
+                  {/* Status badge over image */}
+                  <View style={{ position: 'absolute', top: 8, right: 8 }}>
+                    <View style={{
+                      paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1,
+                      backgroundColor: isActionNeeded ? 'rgba(254,243,199,0.95)' : 'rgba(236,253,245,0.95)',
+                      borderColor: isActionNeeded ? '#FDE68A' : '#A7F3D0',
+                    }}>
+                      <Text style={{ fontSize: 10.5, fontWeight: '700', color: isActionNeeded ? '#B45309' : '#065F46' }}>{pStatus}</Text>
+                    </View>
+                  </View>
+                </View>
+
                 {/* Header row */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, gap: 10 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
@@ -1137,13 +1183,6 @@ export default function V3PropertiesScreen({ navigation }) {
                     <Text style={{ fontWeight: '700', color: '#475569', textTransform: 'uppercase', fontSize: 10 }}>ONSITE CARETAKER: </Text>
                     {ctName}
                   </Text>
-                  <View style={{
-                    paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1,
-                    backgroundColor: isActionNeeded ? '#FEF3C7' : '#ECFDF5',
-                    borderColor: isActionNeeded ? '#FDE68A' : '#A7F3D0',
-                  }}>
-                    <Text style={{ fontSize: 10.5, fontWeight: '700', color: isActionNeeded ? '#B45309' : '#065F46' }}>{pStatus}</Text>
-                  </View>
                 </View>
               </TouchableOpacity>
             );

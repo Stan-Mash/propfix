@@ -60,7 +60,7 @@ export default function SplashScreen({ navigation }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0D6E4F',
+    backgroundColor: '#0D6E4F', // matches app.json splash.backgroundColor
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: 0,

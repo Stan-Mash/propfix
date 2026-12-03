@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import {
   shareTenantBillPdf,
@@ -11,9 +11,7 @@ import {
   shareSavedBuildingRunWhatsApp,
   exportSavedBuildingRunCsv,
   exportAccountantVoucherCsv,
-  openWhatsApp,
   openEmail,
-  printAndShareHtml,
 } from '../utils/v3Exports';
 import { computeV3UnitBilling, fmtKES } from '../data/v3SeedData';
 
@@ -75,15 +73,37 @@ function A4Card({ children }) {
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
+function BusyBtn({ onPress, busy, busyKey, myKey, style, children }) {
+  const isMe = busyKey === myKey;
+  return (
+    <TouchableOpacity style={[style, (busy && !isMe) && { opacity: 0.5 }]} onPress={onPress} disabled={!!busy} activeOpacity={0.8}>
+      {isMe ? <ActivityIndicator size="small" color="#FFFFFF" /> : children}
+    </TouchableOpacity>
+  );
+}
+
 export default function V3ExportsModal({ payload, onClose }) {
   const [feedback, setFeedback] = useState(null);
   const [agentSheetView, setAgentSheetView] = useState('pdf');
+  const [busy, setBusy] = useState(null);
 
   if (!payload) return null;
 
   const flash = (msg) => {
     setFeedback(msg);
     setTimeout(() => setFeedback(null), 2600);
+  };
+
+  const run = async (key, fn) => {
+    if (busy) return;
+    setBusy(key);
+    try {
+      await fn();
+    } catch (e) {
+      Alert.alert('Error', e?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(null);
+    }
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -102,26 +122,26 @@ export default function V3ExportsModal({ payload, onClose }) {
     const masterInputUnits = Math.max(0, (property.masterWaterCurr || 0) - (property.masterWaterPrev || 0)) + (property.tankerUnits || 0);
     const varianceUnits = Math.max(0, masterInputUnits - totalWaterUnits);
 
-    const handleWhatsApp = async () => {
+    const handleWhatsApp = () => run('wa', async () => {
       await shareFieldOfficerPackBothFiles({ property, units, repairs, period, contacts });
       onMarkedExported(property.id);
       flash(`Sent ${period} billing handoff to Officer ${property.fieldOfficerName} on WhatsApp.`);
-    };
-    const handleExcel = async () => {
+    });
+    const handleExcel = () => run('csv', async () => {
       await shareFieldOfficerExcelCsv({ property, units, repairs, period });
       onMarkedExported(property.id);
       flash('Excel (.CSV) exported successfully.');
-    };
-    const handleEmail = () => {
+    });
+    const handleEmail = () => run('email', async () => {
       openEmail(contacts?.officerEmail || '', `${property.name} — ${period} Billing Sheet`, `Dear ${property.fieldOfficerName},\n\nPlease find the ${period} billing summary for ${property.name} attached.\n\nTotal to Invoice: ${fmtKES(grandInvoiceTotal)}\n\n${property.managingAgentName}`);
       onMarkedExported(property.id);
       flash(`Email to Field Officer opened.`);
-    };
-    const handlePrintPdf = async () => {
+    });
+    const handlePrintPdf = () => run('pdf', async () => {
       await shareFieldOfficerPackBothFiles({ property, units, repairs, period, contacts });
       onMarkedExported(property.id);
       flash('PDF saved / shared.');
-    };
+    });
 
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -239,24 +259,24 @@ export default function V3ExportsModal({ payload, onClose }) {
           <View style={s.actionBar}>
             <FlashBanner msg={feedback} />
             <View style={s.actionRow}>
-              <TouchableOpacity style={[s.btn, s.btnGreen]} onPress={handleWhatsApp}>
+              <BusyBtn style={[s.btn, s.btnGreen]} onPress={handleWhatsApp} busy={busy} busyKey={busy} myKey="wa">
                 <MaterialIcons name="chat" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp Officer</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, s.btnWhite]} onPress={handleExcel}>
+              </BusyBtn>
+              <BusyBtn style={[s.btn, s.btnWhite]} onPress={handleExcel} busy={busy} busyKey={busy} myKey="csv">
                 <MaterialIcons name="download" size={15} color={C.obsidian} />
                 <Text style={s.btnWhiteText}>Excel (.CSV)</Text>
-              </TouchableOpacity>
+              </BusyBtn>
             </View>
             <View style={s.actionRow}>
-              <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handleEmail}>
+              <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleEmail} busy={busy} busyKey={busy} myKey="email">
                 <MaterialIcons name="email" size={15} color="#FFF" />
                 <Text style={s.btnGhostText}>Email Officer</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handlePrintPdf}>
+              </BusyBtn>
+              <BusyBtn style={[s.btn, s.btnGhost]} onPress={handlePrintPdf} busy={busy} busyKey={busy} myKey="pdf">
                 <MaterialIcons name="picture-as-pdf" size={15} color="#FFF" />
                 <Text style={s.btnGhostText}>Print / Save PDF</Text>
-              </TouchableOpacity>
+              </BusyBtn>
             </View>
           </View>
         </View>
@@ -274,20 +294,20 @@ export default function V3ExportsModal({ payload, onClose }) {
     const billTitle = property.billingMode === 'include_base_rent' ? 'MONTHLY RENT & UTILITY BILL' : 'MONTHLY WATER & SERVICE CHARGES BILL';
     const paybill = property.collectionPaybill || contacts?.defaultCollectionPaybill || '522533';
 
-    const handleWhatsApp = async () => {
+    const handleWhatsApp = () => run('wa', async () => {
       await shareTenantBillPdf({ property, unit, repairs, period, contacts, useSystemShare: false });
       onMarkedShared?.(unit.id);
       flash(`Bill sent to ${unit.tenantName} on WhatsApp.`);
-    };
-    const handleEmail = () => {
+    });
+    const handleEmail = () => run('email', async () => {
       openEmail(unit.tenantEmail || '', `${property.name} — House ${unit.unitCode} ${period} Bill`, `Dear ${unit.tenantName || 'Tenant'},\n\nYour ${period} bill is attached.\n\nAmount Due: ${fmtKES(b.totalBillable)}\nPay via M-Pesa Paybill ${paybill}, Account ${acct}\n\nThank you,\n${property.managingAgentName}`);
       onMarkedShared?.(unit.id);
       flash('Email opened.');
-    };
-    const handleSavePdf = async () => {
+    });
+    const handleSavePdf = () => run('pdf', async () => {
       await shareTenantBillPdf({ property, unit, repairs, period, contacts, useSystemShare: true });
       flash('PDF saved / shared.');
-    };
+    });
 
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
@@ -376,18 +396,18 @@ export default function V3ExportsModal({ payload, onClose }) {
           <View style={s.actionBar}>
             <FlashBanner msg={feedback} />
             <View style={s.actionRow3}>
-              <TouchableOpacity style={[s.btn, s.btnGreen]} onPress={handleWhatsApp}>
+              <BusyBtn style={[s.btn, s.btnGreen]} onPress={handleWhatsApp} busy={busy} busyKey={busy} myKey="wa">
                 <MaterialIcons name="chat" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handleEmail}>
+              </BusyBtn>
+              <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleEmail} busy={busy} busyKey={busy} myKey="email">
                 <MaterialIcons name="email" size={15} color="#FFF" />
                 <Text style={s.btnGhostText}>Email</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handleSavePdf}>
+              </BusyBtn>
+              <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleSavePdf} busy={busy} busyKey={busy} myKey="pdf">
                 <MaterialIcons name="picture-as-pdf" size={15} color="#FFF" />
                 <Text style={s.btnGhostText}>Save PDF</Text>
-              </TouchableOpacity>
+              </BusyBtn>
             </View>
           </View>
         </View>
@@ -560,18 +580,18 @@ export default function V3ExportsModal({ payload, onClose }) {
           <View style={s.actionBar}>
             <FlashBanner msg={feedback} />
             <View style={s.actionRow3}>
-              <TouchableOpacity style={[s.btn, s.btnGreen]} onPress={handleWhatsApp}>
+              <BusyBtn style={[s.btn, s.btnGreen]} onPress={handleWhatsApp} busy={busy} busyKey={busy} myKey="wa">
                 <MaterialIcons name="chat" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handleEmail}>
+              </BusyBtn>
+              <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleEmail} busy={busy} busyKey={busy} myKey="email">
                 <MaterialIcons name="email" size={15} color="#FFF" />
                 <Text style={s.btnGhostText}>Email</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handleSavePdf}>
+              </BusyBtn>
+              <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleSavePdf} busy={busy} busyKey={busy} myKey="pdf">
                 <MaterialIcons name="picture-as-pdf" size={15} color="#FFF" />
                 <Text style={s.btnGhostText}>Save PDF</Text>
-              </TouchableOpacity>
+              </BusyBtn>
             </View>
           </View>
         </View>
