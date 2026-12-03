@@ -21,10 +21,10 @@ import V3ExportsModal from '../../components/V3ExportsModal';
 // ---- ACTIVITY INBOX ----
 const INBOX_TABS = ['Needs Action', 'Messages', 'Agency Handoffs'];
 
-function ActivityInboxView({ onBack, unreadCount, ws }) {
+function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
   const [activeTab, setActiveTab] = useState('Needs Action');
 
-  const { quotations = [], repairs = [], properties = [] } = ws;
+  const { quotations = [], repairs = [], properties = [], units = [], updateQuote, updateRepair, updateProperty } = ws;
 
   const pendingQuotes = quotations.filter((q) => q.status === 'pending');
   const signOffRepairs = repairs.filter((r) => r.status === 'pending_signoff');
@@ -176,6 +176,23 @@ function ActivityInboxView({ onBack, unreadCount, ws }) {
                   <TouchableOpacity
                     style={{ height: 32, paddingHorizontal: 14, borderRadius: 8, backgroundColor: item.urgent ? '#0F172A' : '#059669', alignItems: 'center', justifyContent: 'center' }}
                     activeOpacity={0.8}
+                    onPress={() => {
+                      if (item.action === 'Approve') {
+                        updateQuote(item.id, { status: 'approved', approvedAt: 'Just now' });
+                        onBack();
+                        navigation?.navigate('QuotesTab', { quoteId: item.id });
+                      } else if (item.action === 'Acknowledge') {
+                        updateRepair(item.id, { status: 'resolved', resolvedAt: 'Just now' });
+                      } else if (item.action === 'Nudge Officer') {
+                        const prop = properties.find((p) => p.id === item.id);
+                        const phone = prop?.agentPhone;
+                        if (phone) openWhatsApp(phone, `Reminder: Please acknowledge the billing handoff for ${prop?.name}. — Cantor`);
+                        if (updateProperty) updateProperty(item.id, { lastNudgedAt: 'Just now' });
+                      } else if (item.action === 'Open Thread') {
+                        onBack();
+                        navigation?.navigate('Maintenance', { repairId: item.id });
+                      }
+                    }}
                   >
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>{item.action}</Text>
                   </TouchableOpacity>
@@ -183,6 +200,12 @@ function ActivityInboxView({ onBack, unreadCount, ws }) {
                     <TouchableOpacity
                       style={{ height: 32, paddingHorizontal: 14, borderRadius: 8, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' }}
                       activeOpacity={0.8}
+                      onPress={() => {
+                        onBack();
+                        const isQuote = quotations.some((q) => q.id === item.id);
+                        if (isQuote) navigation?.navigate('QuotesTab', { quoteId: item.id });
+                        else navigation?.navigate('Maintenance', { repairId: item.id });
+                      }}
                     >
                       <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#475569' }}>Open Thread</Text>
                     </TouchableOpacity>
@@ -204,9 +227,10 @@ export default function V3HomeScreen({ navigation }) {
   const [exportsPayload, setExportsPayload] = useState(null);
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [scopePickerOpen, setScopePickerOpen] = useState(false);
-  const [activeScope, setActiveScope] = useState('all');
   const [inboxOpen, setInboxOpen] = useState(false);
   const [alertFilter, setAlertFilter] = useState('All');
+  const [askComposer, setAskComposer] = useState(null); // { kind:'quote'|'repair', item }
+  const [askNote, setAskNote] = useState('');
   const carouselRef = useRef(null);
 
   // Android back: close inbox overlay or scope picker before native back
@@ -220,6 +244,9 @@ export default function V3HomeScreen({ navigation }) {
     return () => sub.remove();
   }, [inboxOpen, scopePickerOpen, drawerOpen]);
 
+  const activeScope = ws.globalPropId;
+  const setActiveScope = ws.setGlobalPropId;
+
   const {
     role,
     actorName,
@@ -231,6 +258,8 @@ export default function V3HomeScreen({ navigation }) {
     occupancyEvents,
     updateProperty,
     updateUnit,
+    updateRepair,
+    updateQuote,
     markOccupancySent,
   } = ws;
 
@@ -537,9 +566,86 @@ export default function V3HomeScreen({ navigation }) {
         onClose={() => setScopePickerOpen(false)}
       />
 
+      {/* Ask Composer Modal */}
+      {askComposer && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', zIndex: 999, justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <MaterialIcons name="help-outline" size={22} color="#0D6E4F" />
+              <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
+                {askComposer.kind === 'quote' ? 'Ask About Quote' : 'Ask About Repair'}
+              </Text>
+              <TouchableOpacity onPress={() => { setAskComposer(null); setAskNote(''); }}>
+                <MaterialIcons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, gap: 4 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#475569', letterSpacing: 0.5 }}>
+                {askComposer.kind === 'quote' ? 'QUOTE' : 'REPAIR'} · {askComposer.item.refNumber || askComposer.item.id?.slice(-6)}
+              </Text>
+              <Text style={{ fontSize: 13, color: '#0F172A', fontWeight: '600' }}>
+                {askComposer.item.title || askComposer.item.description || askComposer.item.jobDescription || '—'}
+              </Text>
+              {askComposer.item.grandTotal > 0 && (
+                <Text style={{ fontSize: 12, color: '#0D6E4F', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                  KES {Number(askComposer.item.grandTotal).toLocaleString()}
+                </Text>
+              )}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {['Clarify scope', 'Request photos', 'Check warranty', 'Confirm vendor', 'Query amount'].map((chip) => (
+                <TouchableOpacity
+                  key={chip}
+                  style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' }}
+                  onPress={() => setAskNote((n) => n ? n + '. ' + chip : chip)}
+                >
+                  <Text style={{ fontSize: 12, color: '#065F46', fontWeight: '600' }}>{chip}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TextInput
+              style={{ borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, padding: 12, minHeight: 72, fontSize: 13.5, color: '#0F172A', textAlignVertical: 'top' }}
+              value={askNote}
+              onChangeText={setAskNote}
+              placeholder="Add a note or question..."
+              placeholderTextColor="#94A3B8"
+              multiline
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#0D6E4F', alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => {
+                  const note = `Ask — ${askComposer.kind === 'quote' ? 'Quote' : 'Repair'} ${askComposer.item.refNumber || ''}: ${askNote.trim()}`;
+                  if (askComposer.kind === 'quote') {
+                    updateQuote(askComposer.item.id, { notes: [...(askComposer.item.notes || []), { id: `ask_${Date.now()}`, author: actorName || 'Manager', text: note, time: 'Just now' }] });
+                  } else {
+                    updateRepair(askComposer.item.id, { notes: [...(askComposer.item.notes || []), { id: `ask_${Date.now()}`, author: actorName || 'Manager', text: note, time: 'Just now' }] });
+                  }
+                  setAskComposer(null);
+                  setAskNote('');
+                }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>Send Query</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => {
+                  const note = `Ask — ${askComposer.kind === 'quote' ? 'Quote' : 'Repair'} ${askComposer.item.refNumber || ''}: ${askNote.trim()}`;
+                  const phone = askComposer.item.vendorPhone || ws.contacts?.agentPhone;
+                  if (phone) openWhatsApp(phone, note);
+                }}
+              >
+                <MaterialIcons name="chat" size={16} color="#065F46" />
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#065F46', marginLeft: 4 }}>WhatsApp</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
+
       {/* Activity Inbox overlay */}
       {inboxOpen ? (
-        <ActivityInboxView onBack={() => setInboxOpen(false)} unreadCount={needsActionCount} ws={ws} />
+        <ActivityInboxView onBack={() => setInboxOpen(false)} unreadCount={needsActionCount} ws={ws} navigation={navigation} />
       ) : (
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
           {/* Quick Find / Scope Bar */}
@@ -635,6 +741,20 @@ export default function V3HomeScreen({ navigation }) {
                 })
               )}
             </View>
+          )}
+
+          {/* Active scope pill */}
+          {activeScope !== 'all' && (
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#6EE7B7', gap: 6 }}
+              onPress={() => setScopePickerOpen(true)}
+            >
+              <MaterialIcons name="filter-list" size={14} color="#059669" />
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}>{activeScopeLabel}</Text>
+              <TouchableOpacity onPress={() => setActiveScope('all')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <MaterialIcons name="close" size={14} color="#059669" />
+              </TouchableOpacity>
+            </TouchableOpacity>
           )}
 
           {/* Dark Architectural Emerald Hero Card */}
@@ -855,11 +975,7 @@ export default function V3HomeScreen({ navigation }) {
                       </TouchableOpacity>
                       <TouchableOpacity
                         style={s.askBtn}
-                        onPress={() =>
-                          isQuote
-                            ? navigation.navigate('QuotesTab', { quoteId: item.id })
-                            : navigation.navigate('Maintenance', { repairId: item.id })
-                        }
+                        onPress={() => { setAskComposer({ kind: isQuote ? 'quote' : 'repair', item }); setAskNote(''); }}
                       >
                         <Text style={s.askBtnTxt}>Ask</Text>
                       </TouchableOpacity>
@@ -993,28 +1109,44 @@ export default function V3HomeScreen({ navigation }) {
                         <Text style={s.valBold}>{ev.fieldOfficerName}</Text>
                         {ev.sentToOfficer ? ' (Informed)' : ' (Pending)'}
                       </Text>
-                      <TouchableOpacity
-                        style={[
-                          ev.sentToOfficer ? s.viewSlipBtn : s.btnGreenSmall,
-                          { flexDirection: 'row', alignItems: 'center', gap: 4 },
-                        ]}
-                        onPress={() =>
-                          setExportsPayload({
-                            kind: 'occupancy_notice',
-                            event: ev,
-                            onMarkedSentToOfficer: markOccupancySent,
-                          })
-                        }
-                      >
-                        <MaterialIcons
-                          name="chat"
-                          size={14}
-                          color={ev.sentToOfficer ? '#0F172A' : '#FFFFFF'}
-                        />
-                        <Text style={ev.sentToOfficer ? s.viewSlipBtnTxt : s.btnGreenSmallTxt}>
-                          {ev.sentToOfficer ? 'View Slip' : 'Notify Officer'}
-                        </Text>
-                      </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                        {(() => {
+                          const evUnit = units.find((u) => u.id === ev.unitId);
+                          const evProp = evUnit ? properties.find((p) => p.id === evUnit.propertyId) : null;
+                          const officerPhone = evProp?.agentPhone || ev.fieldOfficerPhone;
+                          return officerPhone ? (
+                            <TouchableOpacity
+                              style={{ height: 32, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#6EE7B7', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}
+                              onPress={() => openWhatsApp(officerPhone, `${ev.type === 'move_in' ? 'New move-in' : 'Vacate notice'} at ${evProp?.name || ev.propertyName} — House ${ev.unitCode}, Tenant: ${ev.tenantName}, Date: ${ev.effectiveDate}. Please update your records. — Cantor`)}
+                            >
+                              <MaterialIcons name="chat" size={13} color="#059669" />
+                              <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>WA</Text>
+                            </TouchableOpacity>
+                          ) : null;
+                        })()}
+                        <TouchableOpacity
+                          style={[
+                            ev.sentToOfficer ? s.viewSlipBtn : s.btnGreenSmall,
+                            { flexDirection: 'row', alignItems: 'center', gap: 4 },
+                          ]}
+                          onPress={() =>
+                            setExportsPayload({
+                              kind: 'occupancy_notice',
+                              event: ev,
+                              onMarkedSentToOfficer: markOccupancySent,
+                            })
+                          }
+                        >
+                          <MaterialIcons
+                            name="chat"
+                            size={14}
+                            color={ev.sentToOfficer ? '#0F172A' : '#FFFFFF'}
+                          />
+                          <Text style={ev.sentToOfficer ? s.viewSlipBtnTxt : s.btnGreenSmallTxt}>
+                            {ev.sentToOfficer ? 'View Slip' : 'Notify Officer'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
                   </View>
                 );

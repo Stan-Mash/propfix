@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
-  Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions,
+  Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions, Linking,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -124,13 +124,22 @@ function Lightbox({ item, onClose }) {
         </TouchableOpacity>
         {(item.kind === 'video' || item.type === 'video') ? (
           <View style={lb.videoCard}>
-            <Image source={{ uri: item.url || item.uri }} style={lb.poster} resizeMode="cover" />
+            {item.posterUrl ? (
+              <Image source={{ uri: item.posterUrl }} style={lb.poster} resizeMode="cover" />
+            ) : (
+              <View style={[lb.poster, { backgroundColor: '#1E293B' }]} />
+            )}
             <View style={lb.videoOverlay}>
-              <MaterialIcons name="play-circle-filled" size={56} color="#FFFFFF" />
+              <TouchableOpacity
+                onPress={() => { const u = item.url || item.uri; if (u) Linking.openURL(u); }}
+                style={{ alignItems: 'center', gap: 8 }}
+              >
+                <MaterialIcons name="play-circle-filled" size={64} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Tap to play</Text>
+              </TouchableOpacity>
               {!!item.duration && (
                 <View style={lb.durBig}><Text style={lb.durBigTxt}>{item.duration}</Text></View>
               )}
-              <Text style={lb.videoNote}>Video preview · tap × to close</Text>
             </View>
           </View>
         ) : (
@@ -1094,6 +1103,7 @@ export default function V3RepairsScreen({ navigation, route }) {
   useEffect(() => {
     const params = route?.params || {};
     if (params.repairId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedId(params.repairId);
       navigation.setParams({ repairId: undefined });
     }
@@ -1106,7 +1116,13 @@ export default function V3RepairsScreen({ navigation, route }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route?.params?.repairId, route?.params?.openNew]);
 
-  const repairs = ws.repairs || [];
+  const allRepairs = ws.repairs || [];
+  const globalPropId = ws.globalPropId;
+  const repairs = globalPropId === 'all' ? allRepairs : allRepairs.filter(r => r.propertyId === globalPropId);
+
+  const activeScopeLabel = globalPropId !== 'all'
+    ? (ws.allProperties || ws.properties || []).find(p => p.id === globalPropId)?.name || 'Filtered'
+    : null;
 
   const landlordOpexKES = repairs.filter(r => r.costBearer === 'landlord_opex').reduce((sum, r) => sum + (r.estimatedOrApprovedCost || 0), 0);
   const tenantRechargeKES = repairs.filter(r => r.costBearer === 'tenant_recharge' || r.costBearer === 'bill_tenant').reduce((sum, r) => sum + (r.estimatedOrApprovedCost || 0), 0);
@@ -1225,6 +1241,16 @@ export default function V3RepairsScreen({ navigation, route }) {
           </TouchableOpacity>
         }
       />
+
+      {activeScopeLabel && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#F0FDF4', borderBottomWidth: 1, borderBottomColor: '#BBF7D0', gap: 6 }}>
+          <MaterialIcons name="filter-list" size={14} color="#059669" />
+          <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: '#059669' }}>{activeScopeLabel}</Text>
+          <TouchableOpacity onPress={() => ws.setGlobalPropId('all')}>
+            <MaterialIcons name="close" size={16} color="#059669" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {(landlordOpexKES > 0 || tenantRechargeKES > 0) && (
         <View style={s.costBearerBar}>

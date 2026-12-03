@@ -1,4 +1,10 @@
-import * as FileSystem from 'expo-file-system';
+import {
+  cacheDirectory,
+  getInfoAsync,
+  downloadAsync,
+  writeAsStringAsync,
+  EncodingType,
+} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Alert, Share } from 'react-native';
 
@@ -8,10 +14,10 @@ import { Alert, Share } from 'react-native';
  */
 export async function downloadAndShare(remoteUrl, filename) {
   try {
-    const localUri = FileSystem.cacheDirectory + filename;
-    const existing = await FileSystem.getInfoAsync(localUri);
+    const localUri = cacheDirectory + filename;
+    const existing = await getInfoAsync(localUri);
     if (!existing.exists) {
-      await FileSystem.downloadAsync(remoteUrl, localUri);
+      await downloadAsync(remoteUrl, localUri);
     }
     const canShare = await Sharing.isAvailableAsync();
     if (!canShare) {
@@ -57,8 +63,8 @@ export async function exportComplaintsReport(complaints, reportTitle = 'Complain
       .join('\n');
 
     const filename = `PropertyFix_${reportTitle.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
-    const localUri = FileSystem.cacheDirectory + filename;
-    await FileSystem.writeAsStringAsync(localUri, csv, { encoding: FileSystem.EncodingType.UTF8 });
+    const localUri = cacheDirectory + filename;
+    await writeAsStringAsync(localUri, csv, { encoding: EncodingType.UTF8 });
 
     const canShare = await Sharing.isAvailableAsync();
     if (!canShare) {

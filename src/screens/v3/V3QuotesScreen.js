@@ -8,6 +8,7 @@ import {
   Modal,
   StyleSheet,
   Dimensions,
+  BackHandler,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
@@ -119,6 +120,17 @@ export default function V3QuotesScreen({ route, navigation }) {
     }
   }, [ws.properties]);
 
+  // Android back: close detail view before native back
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (selectedId) { setSelectedId(null); setRejectOpen(false); setRejectReason(''); return true; }
+      if (newOpen) { setNewOpen(false); return true; }
+      if (drawerOpen) { setDrawerOpen(false); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [selectedId, newOpen, drawerOpen]);
+
   // â"€â"€ Approve helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const approve = (id) => {
     ws.updateQuote(id, {
@@ -142,8 +154,14 @@ export default function V3QuotesScreen({ route, navigation }) {
   const pendingBadge = counts.pending;
   const pendingExposure = ws.quotations.filter(q => q.status === 'pending').reduce((sum, q) => sum + (q.grandTotal || 0), 0);
 
+  const globalPropId = ws.globalPropId;
+  const activeScopeLabel = globalPropId !== 'all'
+    ? (ws.allProperties || ws.properties || []).find(p => p.id === globalPropId)?.name || 'Filtered'
+    : null;
+
   // â"€â"€ Visible list â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const visible = ws.quotations
+    .filter((q) => globalPropId === 'all' || q.propertyId === globalPropId)
     .filter((q) => q.status === tab)
     .filter((q) => {
       if (!search.trim()) return true;
@@ -417,6 +435,16 @@ export default function V3QuotesScreen({ route, navigation }) {
       />
 
       <Toast msg={toast} />
+
+      {activeScopeLabel && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#F0FDF4', borderBottomWidth: 1, borderBottomColor: '#BBF7D0', gap: 6 }}>
+          <MaterialIcons name="filter-list" size={14} color="#059669" />
+          <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: '#059669' }}>{activeScopeLabel}</Text>
+          <TouchableOpacity onPress={() => ws.setGlobalPropId('all')}>
+            <MaterialIcons name="close" size={16} color="#059669" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {pendingExposure > 0 && (
         <View style={s.exposureBar}>

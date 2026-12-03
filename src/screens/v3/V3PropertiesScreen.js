@@ -94,11 +94,16 @@ export default function V3PropertiesScreen({ navigation }) {
   const workers = ws?.workers || [];
   const preventive = ws?.preventive || [];
 
-  // Caretaker: show only scoped properties
+  const globalPropId = ws?.globalPropId || 'all';
+  const activeScopeLabel = globalPropId !== 'all'
+    ? (ws?.allProperties || properties).find(p => p.id === globalPropId)?.name || 'Filtered'
+    : null;
+
+  // Caretaker: show only scoped properties; also apply global scope filter
   const scopedProperties =
     role === 'caretaker'
       ? properties.slice(0, 1)
-      : properties;
+      : (globalPropId === 'all' ? properties : properties.filter(p => p.id === globalPropId));
 
   // â"€â"€ UI state â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -994,6 +999,16 @@ export default function V3PropertiesScreen({ navigation }) {
           ) : null
         }
       />
+
+      {activeScopeLabel && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#F0FDF4', borderBottomWidth: 1, borderBottomColor: '#BBF7D0', gap: 6 }}>
+          <MaterialIcons name="filter-list" size={14} color="#059669" />
+          <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: '#059669' }}>{activeScopeLabel}</Text>
+          <TouchableOpacity onPress={() => ws.setGlobalPropId('all')}>
+            <MaterialIcons name="close" size={16} color="#059669" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       <ScrollView
         style={{ flex: 1 }}

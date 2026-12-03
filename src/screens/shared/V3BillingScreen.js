@@ -7,7 +7,7 @@ import { V3TopBar, StatusPill, fmtKES } from '../../components/V3Chrome';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling } from '../../data/v3SeedData';
-import { shareFieldOfficerHandoffPdf } from '../../utils/v3Exports';
+import { shareFieldOfficerHandoffPdf, openWhatsApp } from '../../utils/v3Exports';
 import { tabularNums } from '../../theme';
 
 // ─── Handoff status constants ─────────────────────────────────────────────────
@@ -192,19 +192,36 @@ function BillThread({ prop, units, amount, month, handoffStatus, onBack }) {
 }
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
-export default function V3BillingScreen({ navigation }) {
+const MONTHS = ['All Months', 'Dec 2026', 'Nov 2026', 'Oct 2026', 'Sep 2026', 'Aug 2026', 'Jul 2026', 'Jun 2026', 'May 2026', 'Apr 2026', 'Mar 2026'];
+
+export default function V3BillingScreen({ navigation, route }) {
   const ws = useV3Workspace();
   const properties = useMemo(() => ws?.properties || [], [ws?.properties]);
   const allUnits = useMemo(() => ws?.units || ws?.allUnits || [], [ws?.units, ws?.allUnits]);
   const repairs = useMemo(() => ws?.repairs || [], [ws?.repairs]);
+  const billingRuns = useMemo(() => ws?.billingRuns || [], [ws?.billingRuns]);
   const updateProperty = ws?.updateProperty;
 
-  const [subTab, setSubTab] = useState('handoffs');
+  const globalPropId = ws?.globalPropId || 'all';
+  const activeScopeLabel = globalPropId !== 'all'
+    ? (ws?.allProperties || properties).find(p => p.id === globalPropId)?.name || 'Filtered'
+    : null;
+
+  const [subTab, setSubTab] = useState(route?.params?.openRepo ? 'archive' : 'handoffs');
   const [filter, setFilter] = useState('All');
+  const [selectedMonth, setSelectedMonth] = useState('All Months');
   const [query, setQuery] = useState('');
   const [threadPropId, setThreadPropId] = useState(null);
   const [notice, setNotice] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Handle route param to open archive tab
+  useEffect(() => {
+    if (route?.params?.openRepo) {
+      setSubTab('archive');
+      navigation.setParams({ openRepo: null });
+    }
+  }, [route?.params?.openRepo]);
 
   const month = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
 
@@ -239,9 +256,10 @@ export default function V3BillingScreen({ navigation }) {
   const readyCount = properties.filter(p => getHandoffStatus(p.cycleStatus) !== 'Draft').length;
   const needsActionCount = properties.length - readyCount;
 
-  // Visible bills after filter + search
+  // Visible bills after filter + search + global scope
   const visibleProps = useMemo(() => {
     return properties.filter(prop => {
+      if (globalPropId !== 'all' && prop.id !== globalPropId) return false;
       const hs = getHandoffStatus(prop.cycleStatus);
       if (filter !== 'All' && hs !== filter) return false;
       if (!query) return true;
@@ -249,20 +267,33 @@ export default function V3BillingScreen({ navigation }) {
       return [prop.name, prop.fieldOfficerName, prop.managingAgentName, prop.codePrefix]
         .filter(Boolean).join(' ').toLowerCase().includes(q);
     });
-  }, [properties, filter, query]);
+  }, [properties, filter, query, globalPropId]);
 
   // Advance handoff status (Draft → Shared → Sent → Acknowledged)
-  const advanceHandoff = useCallback((prop) => {
+  // When advancing to 'Sent to Field Officer', generate PDF + CSV
+  const advanceHandoff = useCallback(async (prop) => {
     const hs = getHandoffStatus(prop.cycleStatus);
     const nextCycle = HANDOFF_NEXT_CYCLE[hs];
     if (!nextCycle || !updateProperty) return;
     updateProperty(prop.id, { cycleStatus: nextCycle, lastExportedAt: 'Just now' });
+    if (hs === 'Shared with Tenant') {
+      const { occupiedUnits, propRepairs } = propBillingMap[prop.id] || {};
+      if (occupiedUnits) {
+        setNotice(`Generating PDF handoff for ${prop.name}...`);
+        await shareFieldOfficerHandoffPdf({
+          property: prop,
+          units: occupiedUnits,
+          repairs: propRepairs || [],
+          period: month,
+        });
+      }
+    }
     const toastMsg =
       hs === 'Draft'
         ? `Handoff for ${prop.name} shared with tenants.`
         : `${prop.name} handoff sent to ${prop.fieldOfficerName || 'Field Officer'}.`;
     setNotice(toastMsg);
-  }, [updateProperty]);
+  }, [updateProperty, propBillingMap, month]);
 
   // PDF export (wired to v3Exports shareFieldOfficerHandoffPdf)
   const exportPdf = useCallback(async (prop) => {
@@ -331,8 +362,43 @@ export default function V3BillingScreen({ navigation }) {
             Record Readings
           </Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={[s.subTabBtn, subTab === 'archive' && s.subTabBtnActive]}
+          onPress={() => setSubTab('archive')}
+          activeOpacity={0.8}
+        >
+          <Text style={[s.subTabTxt, subTab === 'archive' && s.subTabTxtActive]}>
+            Past Bills
+          </Text>
+        </TouchableOpacity>
       </View>
 
+      {/* Scope pill */}
+      {activeScopeLabel && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#F0FDF4', borderBottomWidth: 1, borderBottomColor: '#BBF7D0', gap: 6 }}>
+          <Feather name="filter" size={13} color="#059669" />
+          <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: '#059669' }}>{activeScopeLabel}</Text>
+          <TouchableOpacity onPress={() => ws.setGlobalPropId('all')}>
+            <Feather name="x" size={15} color="#059669" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Month selector (shown for both handoffs and archive) */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipsScroll} contentContainerStyle={s.chipsRow}>
+        {MONTHS.map(m => (
+          <TouchableOpacity
+            key={m}
+            style={[s.chip, selectedMonth === m && s.chipActive]}
+            onPress={() => setSelectedMonth(m)}
+            activeOpacity={0.7}
+          >
+            <Text style={[s.chipText, selectedMonth === m && s.chipTextActive]} numberOfLines={1}>{m}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {subTab === 'handoffs' && (<>
       {/* Search */}
       <View style={s.searchRow}>
         <Feather name="search" size={15} color="#94A3B8" />
@@ -351,7 +417,7 @@ export default function V3BillingScreen({ navigation }) {
         )}
       </View>
 
-      {/* 5-chip filter bar */}
+      {/* 5-chip status filter bar */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -439,6 +505,22 @@ export default function V3BillingScreen({ navigation }) {
                 <Text style={[s.billAmount, tabularNums]}>{fmtKES(total)}</Text>
               </View>
 
+              {/* Paybill + Account reference */}
+              {(prop.paybillNumber || prop.collectionPaybill) && (
+                <View style={{ paddingHorizontal: 14, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Feather name="credit-card" size={12} color="#64748B" />
+                  <Text style={[{ fontSize: 11.5, color: '#475569', fontWeight: '600' }, tabularNums]}>
+                    Paybill {prop.paybillNumber || prop.collectionPaybill}
+                  </Text>
+                  {(prop.blockCode || prop.codePrefix) && (
+                    <Text style={[{ fontSize: 11.5, color: '#475569' }, tabularNums]}>
+                      {'· Account '}
+                      <Text style={{ fontWeight: '700', color: '#0F172A' }}>{prop.blockCode || prop.codePrefix}-[unit]</Text>
+                    </Text>
+                  )}
+                </View>
+              )}
+
               {/* Reading block */}
               <View style={s.readingBlock}>
                 <Text style={s.readingLabel}>READING</Text>
@@ -483,6 +565,16 @@ export default function V3BillingScreen({ navigation }) {
                   >
                     <Text style={s.billActionPdfText}>PDF</Text>
                   </TouchableOpacity>
+                  {hs === 'Shared with Tenant' && prop.agentPhone && (
+                    <TouchableOpacity
+                      style={[s.advanceBtn, { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#6EE7B7' }]}
+                      onPress={() => openWhatsApp(prop.agentPhone, `${prop.name} billing handoff for ${month} is ready. Please acknowledge. — Cantor`)}
+                      activeOpacity={0.8}
+                    >
+                      <Feather name="message-circle" size={12} color="#059669" />
+                      <Text style={[s.advanceBtnText, { color: '#059669', marginLeft: 4 }]}>WA</Text>
+                    </TouchableOpacity>
+                  )}
                   {!!nextCycle && (
                     <TouchableOpacity
                       style={s.advanceBtn}
@@ -505,6 +597,64 @@ export default function V3BillingScreen({ navigation }) {
           </View>
         )}
       </ScrollView>
+      </>)}
+
+      {subTab === 'archive' && (
+        <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+            <Feather name="archive" size={15} color="#64748B" />
+            <Text style={{ marginLeft: 6, fontSize: 13, fontWeight: '700', color: '#0F172A' }}>Past Bills Archive</Text>
+            <Text style={{ marginLeft: 6, fontSize: 11.5, color: '#64748B' }}>
+              {selectedMonth !== 'All Months' ? `· ${selectedMonth}` : '· All periods'}
+            </Text>
+          </View>
+          {billingRuns
+            .filter(run => selectedMonth === 'All Months' || (run.period && run.period.includes && run.period.includes(selectedMonth)))
+            .filter(run => globalPropId === 'all' || run.propertyId === globalPropId)
+            .length === 0 ? (
+            <View style={s.emptyState}>
+              <Feather name="archive" size={24} color="#94A3B8" />
+              <Text style={s.emptyStateText}>No archived bills found for this period.</Text>
+            </View>
+          ) : (
+            billingRuns
+              .filter(run => selectedMonth === 'All Months' || (run.period && run.period.includes && run.period.includes(selectedMonth)))
+              .filter(run => globalPropId === 'all' || run.propertyId === globalPropId)
+              .map((run, idx) => {
+                const prop = properties.find(p => p.id === run.propertyId);
+                return (
+                  <View key={run.id || idx} style={s.billRow}>
+                    <View style={s.billRowTitle}>
+                      <View style={s.utilityMark}>
+                        <Feather name="archive" size={14} color={EMERALD} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.billPropName} numberOfLines={1}>{prop?.name || run.propertyId}</Text>
+                        <Text style={[s.billPropSub, tabularNums]}>{run.period || '—'}</Text>
+                      </View>
+                      <Text style={[s.billAmount, tabularNums]}>{run.totalAmount ? fmtKES(run.totalAmount) : '—'}</Text>
+                    </View>
+                    {(prop?.paybillNumber || prop?.collectionPaybill) && (
+                      <View style={{ paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', gap: 6 }}>
+                        <Feather name="credit-card" size={11} color="#64748B" />
+                        <Text style={[{ fontSize: 11, color: '#475569', fontWeight: '600' }, tabularNums]}>
+                          Paybill {prop.paybillNumber || prop.collectionPaybill}
+                          {(prop.blockCode || prop.codePrefix) ? ` · Code ${prop.blockCode || prop.codePrefix}` : ''}
+                        </Text>
+                      </View>
+                    )}
+                    {run.unitsCount != null && (
+                      <View style={s.readingBlock}>
+                        <Text style={s.readingLabel}>UNITS BILLED</Text>
+                        <Text style={[s.readingValue, tabularNums]}>{run.unitsCount} occupied units</Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })
+          )}
+        </ScrollView>
+      )}
 
       <V3SideDrawer visible={drawerOpen} onClose={() => setDrawerOpen(false)} navigation={navigation} />
     </View>

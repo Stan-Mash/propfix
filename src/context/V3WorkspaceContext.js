@@ -34,6 +34,7 @@ export function V3WorkspaceProvider({ children }) {
   const [workers, setWorkers] = useState(V3_INITIAL_WORKERS);
   const [vendors, setVendors] = useState(V3_INITIAL_VENDORS);
   const [preventive, setPreventive] = useState(V3_INITIAL_PREVENTIVE);
+  const [globalPropId, setGlobalPropId] = useState('all');
   const [ready, setReady] = useState(false);
 
   const saveTimer = useRef(null);
@@ -495,6 +496,8 @@ export function V3WorkspaceProvider({ children }) {
             return next;
           });
         },
+        globalPropId,
+        setGlobalPropId,
         resetToDemoData,
       }}
     >
