@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -123,8 +123,10 @@ export default function AppNavigator() {
   }
 
   const NAV_THEME = {
+    ...DefaultTheme,
     dark: false,
     colors: {
+      ...DefaultTheme.colors,
       primary: '#0D6E4F',
       background: '#0D6E4F',
       card: '#0D6E4F',
