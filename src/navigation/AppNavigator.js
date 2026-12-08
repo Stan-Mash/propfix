@@ -116,11 +116,23 @@ export default function AppNavigator() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
-        <ActivityIndicator size="large" color="#0D6E4F" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0D6E4F' }}>
+        <ActivityIndicator size="large" color="#D4A017" />
       </View>
     );
   }
+
+  const NAV_THEME = {
+    dark: false,
+    colors: {
+      primary: '#0D6E4F',
+      background: '#0D6E4F',
+      card: '#0D6E4F',
+      text: '#FFFFFF',
+      border: '#0D6E4F',
+      notification: '#D4A017',
+    },
+  };
 
   return (
     <SafeAreaProvider>
@@ -128,7 +140,7 @@ export default function AppNavigator() {
       <PortfolioProvider>
         <TicketsProvider>
           <V3WorkspaceProvider>
-            <NavigationContainer>
+            <NavigationContainer theme={NAV_THEME}>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 {!user ? (
                   <>

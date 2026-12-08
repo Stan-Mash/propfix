@@ -135,7 +135,7 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
     <div style="margin-top:18px;padding:14px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;">
       <div style="font-size:11px;font-weight:800;color:#065F46;">PAY DIRECTLY TO ${property.managingAgentName.toUpperCase()}</div>
       <div style="margin-top:6px;font-size:14px;">M-Pesa Paybill: <strong>${
-        property.collectionPaybill || contacts?.defaultCollectionPaybill || '522533'
+        property.collectionPaybill || contacts?.defaultCollectionPaybill || '759625'
       }</strong> · Account No: <strong>${acct}</strong></div>
     </div>
   </body></html>`;
@@ -149,7 +149,7 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
     const pdfUri = `${pdfDir}${pdfName}`;
     await FileSystem.moveAsync({ from: pdfTemp, to: pdfUri });
     const tenantMsg =
-      `Dear ${unit.tenantName || 'Tenant'},\n\nYour ${period} bill for House ${unit.unitCode} at ${property.name} is attached.\n\nAmount Due: ${fmtKES(b.totalBillable)}\nPay via M-Pesa Paybill ${property.collectionPaybill || contacts?.defaultCollectionPaybill || '522533'}, Account ${acct}\n\nThank you.\n${property.managingAgentName}`;
+      `Dear ${unit.tenantName || 'Tenant'},\n\nYour ${period} bill for House ${unit.unitCode} at ${property.name} is attached.\n\nAmount Due: ${fmtKES(b.totalBillable)}\nPay via M-Pesa Paybill ${property.collectionPaybill || contacts?.defaultCollectionPaybill || '759625'}, Account ${acct}\n\nThank you.\n${property.managingAgentName}`;
     const tenantPhone = (unit.tenantPhone || '').replace(/[^0-9]/g, '');
 
     if (!useSystemShare && tenantPhone) {

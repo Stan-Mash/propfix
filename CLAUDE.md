@@ -41,3 +41,7 @@ npx expo-doctor          # diagnose deps
 ```
 
 Run lint and typecheck before declaring any task done.
+
+## Commit Attribution
+
+**Never include `Co-Authored-By: Claude` or any attribution to Claude (or any AI tool) in commit messages or repository files.** Commits are authored solely by the human developer.

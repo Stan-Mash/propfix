@@ -1250,7 +1250,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
   const [officerName, setOfficerName] = useState(contacts.defaultFieldOfficerName || 'Kelvin Muthomi');
   const [agentPhone, setAgentPhone] = useState(contacts.defaultAgentPhone || '+254711900330');
   const [agentEmail, setAgentEmail] = useState(contacts.defaultAgentEmail || 'kelvin.muthomi@hassprime.co.ke');
-  const [paybill, setPaybill] = useState(contacts.defaultCollectionPaybill || '522533');
+  const [paybill, setPaybill] = useState(contacts.defaultCollectionPaybill || '759625');
   const [waterRate, setWaterRate] = useState(String(contacts.defaultWaterRate || 65));
 
   const [tiers, setTiers] = useState(() => DEFAULT_V3_WIZARD_TIERS(65));
@@ -1294,7 +1294,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
       fieldOfficerName: officerName.trim() || 'Assigned Field Officer',
       agentBillingEmail: agentEmail.trim() || 'officer@agent.co.ke',
       agentPhone: agentPhone.trim() || '+254711900330',
-      collectionPaybill: paybill.trim() || '522533',
+      collectionPaybill: paybill.trim() || '759625',
       billingMode: 'billables_only',
       waterRate: parsedRate,
       powerRate: 29,

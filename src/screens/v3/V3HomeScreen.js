@@ -498,24 +498,26 @@ export default function V3HomeScreen({ navigation }) {
   }
 
   // ---- LANDLORD & MANAGER VIEW ----
+  const scopeFilter = (item) => activeScope === 'all' || item.propertyId === activeScope;
+
   const approvedSpend = quotations
-    .filter((q) => q.status === 'approved' && q.costBearer !== 'tenant_recharge')
+    .filter((q) => q.status === 'approved' && q.costBearer !== 'tenant_recharge' && scopeFilter(q))
     .reduce((sum, q) => sum + (Number(q.grandTotal) || 0), 0);
   const budget = Number(contacts.monthlyMaintenanceBudget) || 120000;
   const budgetPct = budget > 0 ? Math.min(100, Math.round((approvedSpend / budget) * 100)) : 0;
-  const pendingQuotes = quotations.filter((q) => q.status === 'pending');
+  const pendingQuotes = quotations.filter((q) => q.status === 'pending' && scopeFilter(q));
   const pendingQuotesTotal = pendingQuotes.reduce((sum, q) => sum + (Number(q.grandTotal) || 0), 0);
   const sentToAccountantTotal = quotations
-    .filter((q) => q.accountantStatus !== 'not_sent')
+    .filter((q) => q.accountantStatus !== 'not_sent' && scopeFilter(q))
     .reduce((sum, q) => sum + (Number(q.grandTotal) || 0), 0);
-  const warrantyAlerts = repairs.filter((r) => r.warrantyClaimAlert && r.status !== 'resolved');
-  const signOffRepairs = repairs.filter((r) => r.status === 'pending_signoff');
+  const warrantyAlerts = repairs.filter((r) => r.warrantyClaimAlert && r.status !== 'resolved' && scopeFilter(r));
+  const signOffRepairs = repairs.filter((r) => r.status === 'pending_signoff' && scopeFilter(r));
   const needsActionCount = pendingQuotes.length + warrantyAlerts.length + signOffRepairs.length;
   const menuBadge = needsActionCount;
 
   // Open repairs count for portfolio health
-  const openRepairsCount = repairs.filter((r) => r.status !== 'resolved').length;
-  const repeatFaultCount = repairs.filter((r) => r.isRepeatFault).length;
+  const openRepairsCount = repairs.filter((r) => r.status !== 'resolved' && scopeFilter(r)).length;
+  const repeatFaultCount = repairs.filter((r) => r.isRepeatFault && scopeFilter(r)).length;
 
   // Alert items with filter-type tagging
   const allAlertItems = [

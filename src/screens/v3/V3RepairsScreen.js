@@ -1,10 +1,11 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
-  Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions, Linking,
+  Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { StatusPill } from '../../components/V3Chrome';
 import { fmtKES } from '../../data/v3SeedData';
@@ -76,7 +77,11 @@ function MediaGrid({ items, onRemove, onPreview }) {
     <View style={mg.grid}>
       {items.map((item, i) => (
         <TouchableOpacity key={i} style={mg.tile} onPress={() => onPreview && onPreview(item)} activeOpacity={0.8}>
-          <Image source={{ uri: item.url || item.uri }} style={mg.img} resizeMode="cover" />
+          {(item.url || item.uri) ? (
+            <Image source={{ uri: item.url || item.uri }} style={mg.img} resizeMode="cover" />
+          ) : (
+            <View style={[mg.img, mg.videoPlaceholder]} />
+          )}
           {(item.kind === 'video' || item.type === 'video') && (
             <View style={mg.playOverlay}>
               <MaterialIcons name="play-circle-filled" size={28} color="#FFFFFF" />
@@ -103,7 +108,8 @@ const TILE = (SW - 32 - 8) / 2;
 const mg = StyleSheet.create({
   grid:         { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile:         { width: TILE, height: TILE, borderRadius: 10, overflow: 'hidden', backgroundColor: '#E2E8F0' },
-  img:          { width: '100%', height: '100%' },
+  img:              { width: '100%', height: '100%' },
+  videoPlaceholder: { backgroundColor: '#1E293B' },
   playOverlay:  { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   durBadge:     { position: 'absolute', bottom: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
   durTxt:       { color: '#fff', fontSize: 10, fontWeight: '700' },
@@ -114,37 +120,39 @@ const mg = StyleSheet.create({
 });
 
 // â"€â"€â"€ Lightbox â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-function Lightbox({ item, onClose }) {
-  if (!item) return null;
+function VideoLightbox({ uri, onClose }) {
+  const player = useVideoPlayer(uri, (p) => { p.play(); });
   return (
     <Modal visible animationType="fade" transparent onRequestClose={onClose}>
       <View style={lb.backdrop}>
-        <TouchableOpacity style={lb.close} onPress={onClose}>
+        <TouchableOpacity style={lb.close} onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <MaterialIcons name="close" size={24} color="#fff" />
         </TouchableOpacity>
-        {(item.kind === 'video' || item.type === 'video') ? (
-          <View style={lb.videoCard}>
-            {item.posterUrl ? (
-              <Image source={{ uri: item.posterUrl }} style={lb.poster} resizeMode="cover" />
-            ) : (
-              <View style={[lb.poster, { backgroundColor: '#1E293B' }]} />
-            )}
-            <View style={lb.videoOverlay}>
-              <TouchableOpacity
-                onPress={() => { const u = item.url || item.uri; if (u) Linking.openURL(u); }}
-                style={{ alignItems: 'center', gap: 8 }}
-              >
-                <MaterialIcons name="play-circle-filled" size={64} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Tap to play</Text>
-              </TouchableOpacity>
-              {!!item.duration && (
-                <View style={lb.durBig}><Text style={lb.durBigTxt}>{item.duration}</Text></View>
-              )}
-            </View>
-          </View>
-        ) : (
-          <Image source={{ uri: item.url || item.uri }} style={lb.fullImg} resizeMode="contain" />
-        )}
+        <VideoView
+          player={player}
+          style={lb.videoPlayer}
+          contentFit="contain"
+          allowsFullscreen
+          allowsPictureInPicture={false}
+          nativeControls
+        />
+      </View>
+    </Modal>
+  );
+}
+
+function Lightbox({ item, onClose }) {
+  if (!item) return null;
+  if (item.kind === 'video' || item.type === 'video') {
+    return <VideoLightbox uri={item.url || item.uri} onClose={onClose} />;
+  }
+  return (
+    <Modal visible animationType="fade" transparent onRequestClose={onClose}>
+      <View style={lb.backdrop}>
+        <TouchableOpacity style={lb.close} onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <MaterialIcons name="close" size={24} color="#fff" />
+        </TouchableOpacity>
+        <Image source={{ uri: item.url || item.uri }} style={lb.fullImg} resizeMode="contain" />
       </View>
     </Modal>
   );
@@ -153,12 +161,7 @@ const lb = StyleSheet.create({
   backdrop:     { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' },
   close:        { position: 'absolute', top: 52, right: 20, zIndex: 10, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   fullImg:      { width: SW, height: SW * 1.2 },
-  videoCard:    { width: SW - 32, aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden' },
-  poster:       { ...StyleSheet.absoluteFillObject },
-  videoOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
-  durBig:       { position: 'absolute', bottom: 12, right: 12, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 },
-  durBigTxt:    { color: '#fff', fontSize: 13, fontWeight: '700' },
-  videoNote:    { position: 'absolute', bottom: 14, left: 14, color: 'rgba(255,255,255,0.7)', fontSize: 11 },
+  videoPlayer:  { width: SW, height: SW * (9 / 16) },
 });
 
 // â"€â"€â"€ Media Normaliser â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€

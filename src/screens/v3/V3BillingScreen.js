@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  BackHandler,
   Modal,
   ScrollView,
   StyleSheet,
@@ -19,7 +20,11 @@ import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 
-const PERIOD = 'November 2026';
+function getCurrentPeriod() {
+  const d = new Date();
+  return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+}
+const PERIOD = getCurrentPeriod();
 
 function anomalyText(code) {
   if (code === 'reading_error') return 'Current reading is lower than previous reading';
@@ -46,6 +51,16 @@ export default function V3BillingScreen({ route, navigation }) {
   const [repoPropId, setRepoPropId] = useState('all');
   const [repoCategory, setRepoCategory] = useState('all');
   const [repoSearch, setRepoSearch] = useState('');
+
+  // Android back: exit repository mode before native back
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (drawerOpen) { setDrawerOpen(false); return true; }
+      if (mode === 'repository') { setMode('entry'); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [drawerOpen, mode]);
 
   // Consume openRepo route param so back-navigation doesn't re-trigger it
   useEffect(() => {
@@ -293,7 +308,7 @@ export default function V3BillingScreen({ route, navigation }) {
             onPress={() => setMode('entry')}
           >
             <Text style={[s.modeTxt, mode === 'entry' && s.modeTxtActive]}>
-              Enter Readings (Nov)
+              Enter Readings ({new Date().toLocaleString('en-US', { month: 'short' })})
             </Text>
           </TouchableOpacity>
           <TouchableOpacity

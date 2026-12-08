@@ -294,7 +294,7 @@ export default function V3ExportsModal({ payload, onClose }) {
     const b = computeV3UnitBilling(unit, property, repairs, lorryCharge);
     const acct = `${property.codePrefix}-${unit.unitCode}`;
     const billTitle = 'MONTHLY WATER & SERVICE CHARGES BILL';
-    const paybill = property.collectionPaybill || contacts?.defaultCollectionPaybill || '522533';
+    const paybill = property.collectionPaybill || contacts?.defaultCollectionPaybill || '759625';
 
     const handleWhatsApp = () => run('wa', async () => {
       await shareTenantBillPdf({ property, unit, repairs, period, contacts, useSystemShare: false });

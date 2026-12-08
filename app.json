@@ -55,7 +55,8 @@
           "photosPermission": "Allow Cantor to save meter photos to your gallery.",
           "savePhotosPermission": "Allow Cantor to save photos."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
