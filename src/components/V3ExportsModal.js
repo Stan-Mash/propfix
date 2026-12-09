@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import {
   shareTenantBillPdf,
   shareFieldOfficerPackBothFiles,
@@ -261,7 +261,7 @@ export default function V3ExportsModal({ payload, onClose }) {
             <FlashBanner msg={feedback} />
             <View style={s.actionRow}>
               <BusyBtn style={[s.btn, s.btnGreen]} onPress={handleWhatsApp} busy={busy} busyKey={busy} myKey="wa">
-                <MaterialIcons name="chat" size={15} color="#FFF" />
+                <FontAwesome5 name="whatsapp" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp Officer</Text>
               </BusyBtn>
               <BusyBtn style={[s.btn, s.btnWhite]} onPress={handleExcel} busy={busy} busyKey={busy} myKey="csv">
@@ -393,7 +393,7 @@ export default function V3ExportsModal({ payload, onClose }) {
             <FlashBanner msg={feedback} />
             <View style={s.actionRow3}>
               <BusyBtn style={[s.btn, s.btnGreen]} onPress={handleWhatsApp} busy={busy} busyKey={busy} myKey="wa">
-                <MaterialIcons name="chat" size={15} color="#FFF" />
+                <FontAwesome5 name="whatsapp" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp</Text>
               </BusyBtn>
               <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleEmail} busy={busy} busyKey={busy} myKey="email">
@@ -482,7 +482,7 @@ export default function V3ExportsModal({ payload, onClose }) {
           <View style={s.actionBar}>
             <FlashBanner msg={feedback} />
             <TouchableOpacity style={[s.btn, s.btnGreen, { marginBottom: 8 }]} onPress={handleWhatsApp}>
-              <MaterialIcons name="chat" size={15} color="#FFF" />
+              <FontAwesome5 name="whatsapp" size={15} color="#FFF" />
               <Text style={s.btnGreenText}>WhatsApp Field Officer</Text>
             </TouchableOpacity>
             <View style={s.actionRow}>
@@ -508,7 +508,7 @@ export default function V3ExportsModal({ payload, onClose }) {
     const { run, bill } = payload;
 
     const handleWhatsApp = async () => {
-      await shareSavedUnitBillPdf(run, bill);
+      await shareSavedUnitBillPdf(run, bill, bill.tenantPhone);
       flash(`${run.period} bill for House ${bill.unitCode} sent on WhatsApp.`);
     };
     const handleEmail = () => {
@@ -577,7 +577,7 @@ export default function V3ExportsModal({ payload, onClose }) {
             <FlashBanner msg={feedback} />
             <View style={s.actionRow3}>
               <BusyBtn style={[s.btn, s.btnGreen]} onPress={handleWhatsApp} busy={busy} busyKey={busy} myKey="wa">
-                <MaterialIcons name="chat" size={15} color="#FFF" />
+                <FontAwesome5 name="whatsapp" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp</Text>
               </BusyBtn>
               <BusyBtn style={[s.btn, s.btnGhost]} onPress={handleEmail} busy={busy} busyKey={busy} myKey="email">
@@ -672,7 +672,7 @@ export default function V3ExportsModal({ payload, onClose }) {
             <FlashBanner msg={feedback} />
             <View style={s.actionRow}>
               <TouchableOpacity style={[s.btn, s.btnGreen]} onPress={handleWhatsApp}>
-                <MaterialIcons name="chat" size={15} color="#FFF" />
+                <FontAwesome5 name="whatsapp" size={15} color="#FFF" />
                 <Text style={s.btnGreenText}>WhatsApp Officer</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.btn, s.btnWhite]} onPress={handleExcel}>
@@ -819,7 +819,7 @@ export default function V3ExportsModal({ payload, onClose }) {
                 <Text style={s.btnGhostText}>Download .CSV</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[s.btn, s.btnGhost]} onPress={handleWhatsAppAccountant}>
-                <MaterialIcons name="chat" size={15} color={C.btnGreen} />
+                <FontAwesome5 name="whatsapp" size={15} color="#25D366" />
                 <Text style={[s.btnGhostText, { color: C.btnGreen }]}>WhatsApp Accountant</Text>
               </TouchableOpacity>
             </View>

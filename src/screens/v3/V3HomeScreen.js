@@ -9,7 +9,7 @@ import {
   BackHandler,
   StyleSheet,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { StatusPill } from '../../components/V3Chrome';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
@@ -447,7 +447,7 @@ export default function V3HomeScreen({ navigation }) {
                             );
                           }}
                         >
-                          <MaterialIcons name="chat" size={13} color="#065F46" />
+                          <FontAwesome5 name="whatsapp" size={13} color="#25D366" />
                           <Text style={s.chipGreenTxt}>Chat</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
@@ -637,7 +637,7 @@ export default function V3HomeScreen({ navigation }) {
                   if (phone) openWhatsApp(phone, note);
                 }}
               >
-                <MaterialIcons name="chat" size={16} color="#065F46" />
+                <FontAwesome5 name="whatsapp" size={16} color="#25D366" />
                 <Text style={{ fontSize: 14, fontWeight: '800', color: '#065F46', marginLeft: 4 }}>WhatsApp</Text>
               </TouchableOpacity>
             </View>
@@ -717,7 +717,7 @@ export default function V3HomeScreen({ navigation }) {
                           }
                           activeOpacity={hasPhone ? 0.75 : 1}
                         >
-                          <MaterialIcons name="chat" size={13} color="#065F46" />
+                          <FontAwesome5 name="whatsapp" size={13} color="#25D366" />
                           <Text style={s.chipGreenTxt}>WhatsApp</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
@@ -1121,7 +1121,7 @@ export default function V3HomeScreen({ navigation }) {
                               style={{ height: 32, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#6EE7B7', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 }}
                               onPress={() => openWhatsApp(officerPhone, `${ev.type === 'move_in' ? 'New move-in' : 'Vacate notice'} at ${evProp?.name || ev.propertyName} — House ${ev.unitCode}, Tenant: ${ev.tenantName}, Date: ${ev.effectiveDate}. Please update your records. — Cantor`)}
                             >
-                              <MaterialIcons name="chat" size={13} color="#059669" />
+                              <FontAwesome5 name="whatsapp" size={13} color="#25D366" />
                               <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>WA</Text>
                             </TouchableOpacity>
                           ) : null;

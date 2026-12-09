@@ -8,7 +8,7 @@ import {
   Modal,
   StyleSheet,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
 import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
@@ -218,7 +218,7 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
                   )
                 }
               >
-                <MaterialIcons name="chat" size={14} color="#FFFFFF" />
+                <FontAwesome5 name="whatsapp" size={14} color="#FFFFFF" />
                 <Text style={s.heroBtnTxt}>WhatsApp</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -586,7 +586,7 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
                       );
                     }}
                   >
-                    <MaterialIcons name="chat" size={16} color="#FFFFFF" />
+                    <FontAwesome5 name="whatsapp" size={16} color="#FFFFFF" />
                     <Text style={s.primaryBtnTxt}>Save Notice & Send to Field Officer</Text>
                   </TouchableOpacity>
                 </ScrollView>

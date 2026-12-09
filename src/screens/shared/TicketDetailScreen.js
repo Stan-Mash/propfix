@@ -4,7 +4,7 @@ import {
   TextInput, StyleSheet, Modal, Pressable, ActivityIndicator,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useTickets } from '../../context/TicketsContext';
 import { useAppSettings } from '../../context/AppSettingsContext';
@@ -376,7 +376,7 @@ export default function TicketDetailScreen({ route, navigation }) {
                       <Text style={s.callTxt}>Call</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={s.waBtn} onPress={() => openWA(q.phone, `Dear ${q.contractor}, re: ${ticket.category} repair at ${ticket.propertyName}. Please confirm your quote of ${fmt(q.total)} and availability.`)}>
-                      <MaterialIcons name="chat" size={16} color="#25D366" />
+                      <FontAwesome5 name="whatsapp" size={16} color="#25D366" />
                       <Text style={s.waTxt}>WhatsApp</Text>
                     </TouchableOpacity>
                     {canApprove && ticket.status === 'awaiting_approval' && !ticket.selectedContractorId && (
@@ -498,7 +498,7 @@ export default function TicketDetailScreen({ route, navigation }) {
                   <Text style={{ fontSize: 11, color: colors.textMuted }}>{tenantPhone}</Text>
                 </View>
                 <TouchableOpacity style={s.verifyBtn} onPress={sendTenantVerification}>
-                  <MaterialIcons name="chat" size={14} color="#25D366" />
+                  <FontAwesome5 name="whatsapp" size={14} color="#25D366" />
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#128C7E' }}>Send Verify</Text>
                 </TouchableOpacity>
               </View>

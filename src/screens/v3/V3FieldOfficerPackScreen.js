@@ -7,7 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
 import {
@@ -282,7 +282,7 @@ export default function V3FieldOfficerPackScreen({ route, navigation }) {
       {/* Bottom Action Bar */}
       <View style={s.actionBar}>
         <TouchableOpacity style={s.btnGreen} onPress={handleWhatsApp}>
-          <MaterialIcons name="chat" size={16} color="#FFFFFF" />
+          <FontAwesome5 name="whatsapp" size={16} color="#FFFFFF" />
           <Text style={s.btnTxt}>WhatsApp Officer</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.btnDark} onPress={handleExcelCsv}>

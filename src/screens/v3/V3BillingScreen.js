@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { StatusPill } from '../../components/V3Chrome';
 import { computeLorryChargesPerUnit, computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
@@ -529,7 +529,7 @@ export default function V3BillingScreen({ route, navigation }) {
                         )
                       }
                     >
-                      <MaterialIcons name="chat" size={14} color="#065F46" />
+                      <FontAwesome5 name="whatsapp" size={14} color="#25D366" />
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -606,7 +606,7 @@ export default function V3BillingScreen({ route, navigation }) {
                         })
                       }
                     >
-                      <MaterialIcons name="chat" size={12} color="#FFFFFF" />
+                      <FontAwesome5 name="whatsapp" size={12} color="#FFFFFF" />
                       <Text style={s.obsCallTxt}>Send Sheet</Text>
                     </TouchableOpacity>
                   </View>
@@ -974,7 +974,7 @@ export default function V3BillingScreen({ route, navigation }) {
                           );
                         }}
                       >
-                        <MaterialIcons name="chat" size={13} color="#FFFFFF" />
+                        <FontAwesome5 name="whatsapp" size={13} color="#FFFFFF" />
                         <Text style={s.chipGreenTxt}>WhatsApp</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -1086,7 +1086,7 @@ export default function V3BillingScreen({ route, navigation }) {
                 setMode('repository');
               }}
             >
-              <MaterialIcons name="chat" size={16} color="#FFFFFF" />
+              <FontAwesome5 name="whatsapp" size={16} color="#FFFFFF" />
               <Text style={s.btnSaveSubmitTxt}>Save, WhatsApp All Tenants & Send to Officer</Text>
             </TouchableOpacity>
 

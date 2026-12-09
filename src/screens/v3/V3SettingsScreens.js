@@ -11,7 +11,7 @@ import {
   Modal,
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import { useAuth } from '../../context/AuthContext';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
@@ -767,7 +767,7 @@ export function V3VendorsDirectoryScreen({ navigation }) {
                 style={[s.chipGreen, { flex: 1 }]}
                 onPress={() => openWhatsApp(v.phone, `Hello ${v.name}:`)}
               >
-                <MaterialIcons name="chat" size={14} color="#065F46" />
+                <FontAwesome5 name="whatsapp" size={14} color="#25D366" />
                 <Text style={s.chipGreenTxt}>WhatsApp</Text>
               </TouchableOpacity>
             </View>

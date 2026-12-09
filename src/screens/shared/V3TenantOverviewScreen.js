@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { V3TopBar, StatusPill, fmtKES, fmtShortDate } from '../../components/V3Chrome';
@@ -81,7 +81,7 @@ export default function V3TenantOverviewScreen({ unitId, workspaceId, onBack, on
                 <Text style={s.heroBtnText}>Call</Text>
               </TouchableOpacity>
               <TouchableOpacity style={s.heroBtn} onPress={whatsappTenant}>
-                <Feather name="message-circle" size={15} color="#34D399" />
+                <FontAwesome5 name="whatsapp" size={15} color="#25D366" />
                 <Text style={s.heroBtnText}>WhatsApp</Text>
               </TouchableOpacity>
             </View>

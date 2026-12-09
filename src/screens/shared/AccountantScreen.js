@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert, Linking,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { V3TopBar } from '../../components/V3Chrome';
@@ -77,7 +77,7 @@ export default function AccountantScreen({ role, profile, onBack, onNotify }) {
                 const ph = accountantPhone.replace(/\D/g, '').replace(/^0/, '254');
                 Linking.openURL(`https://wa.me/${ph}`);
               }}>
-                <Feather name="message-circle" size={13} color="#25D366" />
+                <FontAwesome5 name="whatsapp" size={13} color="#25D366" />
                 <Text style={[s.contactBtnText, { color: '#25D366' }]}>WhatsApp</Text>
               </TouchableOpacity>
               {accountantEmail ? (

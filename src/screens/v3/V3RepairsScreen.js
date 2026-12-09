@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
   Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
@@ -707,7 +707,7 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                         style={wd.waBtn}
                         onPress={() => openWhatsApp(vendorPhone, `Hi ${vendorName}, regarding WO ${repair.workOrderNo || ''}`)}
                       >
-                        <MaterialIcons name="chat" size={16} color="#065F46" />
+                        <FontAwesome5 name="whatsapp" size={16} color="#25D366" />
                         <Text style={wd.waBtnTxt}>WhatsApp Fundi</Text>
                       </TouchableOpacity>
                     </View>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, Linking, Share, StyleSheet } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { colors } from '../theme';
 
 const money = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -95,7 +95,7 @@ export default function BillSlip({ bill, onClose }) {
           {notice ? <Text style={s.notice}>{notice}</Text> : null}
           <View style={s.actions}>
             <TouchableOpacity style={[s.act, { backgroundColor: '#128C7E' }]} onPress={() => send('whatsapp')} activeOpacity={0.85}>
-              <MaterialIcons name="chat" size={18} color="#fff" /><Text style={s.actTxt}>WhatsApp</Text>
+              <FontAwesome5 name="whatsapp" size={18} color="#fff" /><Text style={s.actTxt}>WhatsApp</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[s.act, { backgroundColor: colors.primaryMid }]} onPress={() => send('sms')} activeOpacity={0.85}>
               <MaterialIcons name="sms" size={18} color="#fff" /><Text style={s.actTxt}>SMS</Text>

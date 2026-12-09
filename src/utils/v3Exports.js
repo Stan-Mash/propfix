@@ -159,7 +159,7 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
 }
 
 // 2. Saved Historical Tenant Bill PDF
-export async function shareSavedUnitBillPdf(run, bill) {
+export async function shareSavedUnitBillPdf(run, bill, tenantPhone) {
   const fixedRows = (bill.otherFixedCharges || [])
     .map(
       (f) =>
@@ -189,6 +189,11 @@ export async function shareSavedUnitBillPdf(run, bill) {
     <h2 style="margin-top:18px;">Total Billed: ${fmtKES(bill.totalBill)} (Paybill ${run.collectionPaybill}, Acc ${bill.accountCode})</h2>
   </body></html>`;
   await printAndShareHtml(html, `${run.period} House ${bill.unitCode} Bill`);
+  const phone = (tenantPhone || '').replace(/[^0-9]/g, '');
+  if (phone) {
+    const msg = `Dear ${bill.tenantName},\n\nYour archived ${run.period} bill for House ${bill.unitCode} at ${run.propertyName} is attached.\n\nTotal Billed: KES ${bill.totalBill.toLocaleString()}\nPay via M-Pesa Paybill ${run.collectionPaybill}, Account ${bill.accountCode}\n\nThank you.\n${run.fieldOfficerName || run.propertyName}`;
+    openWhatsApp(phone, msg);
+  }
 }
 
 // 3a. Figma-exact Monthly Meter Readings & Tenant Billing Handoff Sheet PDF

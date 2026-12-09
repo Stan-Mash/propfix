@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Keyboard,
 } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { V3TopBar, StatusPill, fmtKES } from '../../components/V3Chrome';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
@@ -571,7 +571,7 @@ export default function V3BillingScreen({ navigation, route }) {
                       onPress={() => openWhatsApp(prop.agentPhone, `${prop.name} billing handoff for ${month} is ready. Please acknowledge. — Cantor`)}
                       activeOpacity={0.8}
                     >
-                      <Feather name="message-circle" size={12} color="#059669" />
+                      <FontAwesome5 name="whatsapp" size={12} color="#25D366" />
                       <Text style={[s.advanceBtnText, { color: '#059669', marginLeft: 4 }]}>WA</Text>
                     </TouchableOpacity>
                   )}

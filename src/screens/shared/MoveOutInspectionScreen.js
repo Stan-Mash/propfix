@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Linking, StyleSheet } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { UNITS, UNIT_COST_PER_M3 } from '../../data/seed';
 import ScreenHeader from '../../components/ScreenHeader';
 import { saveDraft } from '../../utils/offline';
@@ -222,7 +222,7 @@ export default function MoveOutInspectionScreen({ route, navigation }) {
           </TouchableOpacity>
           {unitData?.phone && (
             <TouchableOpacity style={[s.actionBtn, { backgroundColor: '#25D366' }]} onPress={sendWhatsApp}>
-              <MaterialIcons name="chat" size={16} color="#fff" />
+              <FontAwesome5 name="whatsapp" size={16} color="#fff" />
               <Text style={s.actionTxt}>Send Summary to Tenant</Text>
             </TouchableOpacity>
           )}
