@@ -1,8 +1,9 @@
 // Native Expo Print (White A4 PDF), CSV File Export, Phone Call & WhatsApp Handoff Utilities
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
+import Share from 'react-native-share';
 import { computeV3UnitBilling, computeLorryChargesPerUnit, fmtKES } from '../data/v3SeedData';
 
 
@@ -27,6 +28,39 @@ export function openWhatsApp(phone, message) {
     const webUrl = clean ? `https://wa.me/${clean}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
     Linking.openURL(webUrl).catch(() => Alert.alert('WhatsApp Message Ready', message));
   });
+}
+
+// Opens WhatsApp with the PDF attached and caption pre-filled.
+// Android: react-native-share shareSingle → WhatsApp contact picker → one tap send.
+// iOS: expo-sharing share sheet (user picks WhatsApp) + openWhatsApp for caption.
+async function shareFileToWhatsApp(fileUri, phone, caption) {
+  const cleanPhone = (phone || '').replace(/[^0-9]/g, '');
+  if (Platform.OS === 'android') {
+    try {
+      const contentUri = await FileSystem.getContentUriAsync(fileUri);
+      await Share.shareSingle({
+        social: Share.Social.WHATSAPP,
+        whatsAppNumber: cleanPhone,
+        url: contentUri,
+        message: caption,
+        type: 'application/pdf',
+        filename: fileUri.substring(fileUri.lastIndexOf('/') + 1),
+      });
+    } catch (e) {
+      if (e && e.message && e.message !== 'User did not share') {
+        if (cleanPhone) openWhatsApp(cleanPhone, caption);
+      }
+    }
+  } else {
+    try {
+      await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+    } catch (e) {
+      if (e && e.message && e.message !== 'User did not share') {
+        Alert.alert('Share Error', e.message || 'Could not share PDF');
+      }
+    }
+    if (cleanPhone) openWhatsApp(cleanPhone, caption);
+  }
 }
 
 export function openEmail(to, subject, body) {
@@ -149,8 +183,7 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
       `Dear ${unit.tenantName || 'Tenant'},\n\nYour ${period} bill for House ${unit.unitCode} at ${property.name} is attached.\n\nAmount Due: ${fmtKES(b.totalBillable)}\nPay via M-Pesa Paybill ${property.collectionPaybill || contacts?.defaultCollectionPaybill || '759625'}, Account ${acct}\n\nThank you.\n${property.managingAgentName}`;
     const tenantPhone = (unit.tenantPhone || '').replace(/[^0-9]/g, '');
 
-    await Sharing.shareAsync(pdfUri, { mimeType: 'application/pdf', dialogTitle: `House ${unit.unitCode} Bill – ${period}`, UTI: 'com.adobe.pdf' });
-    if (tenantPhone) openWhatsApp(tenantPhone, tenantMsg);
+    await shareFileToWhatsApp(pdfUri, tenantPhone, tenantMsg);
   } catch (e) {
     if (e && e.message && e.message !== 'User did not share') {
       Alert.alert('Share Error', e.message || 'Could not generate bill PDF');
@@ -188,11 +221,19 @@ export async function shareSavedUnitBillPdf(run, bill, tenantPhone) {
     </table>
     <h2 style="margin-top:18px;">Total Billed: ${fmtKES(bill.totalBill)} (Paybill ${run.collectionPaybill}, Acc ${bill.accountCode})</h2>
   </body></html>`;
-  await printAndShareHtml(html, `${run.period} House ${bill.unitCode} Bill`);
-  const phone = (tenantPhone || '').replace(/[^0-9]/g, '');
-  if (phone) {
+  try {
+    const { uri: pdfTemp } = await Print.printToFileAsync({ html });
+    const pdfDir = pdfTemp.substring(0, pdfTemp.lastIndexOf('/') + 1);
+    const safeProp = (run.propertyName || '').replace(/[^a-zA-Z0-9]/g, '_');
+    const pdfName = `${safeProp}_House_${bill.unitCode}_${(run.period || '').replace(/\s+/g, '_')}.pdf`;
+    const pdfUri = `${pdfDir}${pdfName}`;
+    await FileSystem.moveAsync({ from: pdfTemp, to: pdfUri });
     const msg = `Dear ${bill.tenantName},\n\nYour archived ${run.period} bill for House ${bill.unitCode} at ${run.propertyName} is attached.\n\nTotal Billed: KES ${bill.totalBill.toLocaleString()}\nPay via M-Pesa Paybill ${run.collectionPaybill}, Account ${bill.accountCode}\n\nThank you.\n${run.fieldOfficerName || run.propertyName}`;
-    openWhatsApp(phone, msg);
+    await shareFileToWhatsApp(pdfUri, tenantPhone, msg);
+  } catch (e) {
+    if (e && e.message && e.message !== 'User did not share') {
+      Alert.alert('Share Error', e.message || 'Could not generate bill PDF');
+    }
   }
 }
 
@@ -457,9 +498,8 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
     const officerMsg =
       `Dear ${property.fieldOfficerName},\n\nPlease find attached the ${period} billing handoff for ${property.name}.\n\nTotal to Invoice: KES ${grandTotal.toLocaleString()} | Paybill: ${property.collectionPaybill}\n\nKindly process and confirm receipt.\n\n${property.managingAgentName}`;
 
-    await Sharing.shareAsync(pdfUri, { mimeType: 'application/pdf', dialogTitle: `${property.name} – ${period} Handoff PDF`, UTI: 'com.adobe.pdf' });
+    await shareFileToWhatsApp(pdfUri, officerPhone, officerMsg);
     await Sharing.shareAsync(csvUri, { mimeType: 'text/csv', dialogTitle: `${property.name} – ${period} Billing CSV` });
-    if (officerPhone) openWhatsApp(officerPhone, officerMsg);
   } catch (e) {
     if (e && e.message && e.message !== 'User did not share') {
       Alert.alert('Share Error', e.message || 'Could not generate files');
@@ -607,8 +647,7 @@ export async function shareSavedBuildingRunWhatsApp(run) {
     const pdfUri = `${pdfDir}${pdfName}`;
     await FileSystem.moveAsync({ from: pdfTemp, to: pdfUri });
     const msg = `${run.propertyName} — Archived ${run.period} billing summary.\nTotal: KES ${grandRunKes.toLocaleString()} | ${totalUnitsUsed} units water used.\n\nField Officer: ${run.fieldOfficerName}`;
-    await Sharing.shareAsync(pdfUri, { mimeType: 'application/pdf', dialogTitle: `${run.propertyName} ${run.period} Archive`, UTI: 'com.adobe.pdf' });
-    if (officerPhone) openWhatsApp(officerPhone, msg);
+    await shareFileToWhatsApp(pdfUri, officerPhone, msg);
   } catch (e) {
     if (e && e.message && e.message !== 'User did not share') Alert.alert('Share Error', e.message || 'Could not share');
   }
@@ -805,8 +844,7 @@ export async function shareAccountantVoucherPdf(quotation, contacts) {
       `Dear ${contacts?.accountantName || 'Accountant'},\n\nPlease find attached the approved payment voucher ${quotation.refNumber} for ${quotation.propertyName}.\n\nAmount: ${fmtKES(quotation.grandTotal)}\nPayable To: ${quotation.vendorName}\nVia: ${quotation.vendorPaymentDetails}\nPayment Schedule: ${quotation.paymentSchedule}\n\nKindly process payment at your earliest convenience.\n\n${quotation.propertyName}`;
     const accountantPhone = (contacts?.accountantPhone || '').replace(/[^0-9]/g, '');
 
-    await Sharing.shareAsync(pdfDest, { mimeType: 'application/pdf', dialogTitle: `${quotation.refNumber} Payment Voucher`, UTI: 'com.adobe.pdf' });
-    if (accountantPhone) openWhatsApp(accountantPhone, accountantMsg);
+    await shareFileToWhatsApp(pdfDest, accountantPhone, accountantMsg);
   } catch (e) {
     if (e && e.message && e.message !== 'User did not share') {
       Alert.alert('Share Error', e.message || 'Could not generate voucher PDF');
