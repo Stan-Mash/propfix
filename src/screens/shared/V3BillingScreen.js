@@ -125,25 +125,6 @@ function BillThread({ prop, units, amount, month, handoffStatus, onBack }) {
           </Text>
         </View>
 
-        <View style={s.threadEntry}>
-          <View style={[s.threadAvatar, s.threadAvatarAgency]}>
-            <Text style={[s.threadAvatarText, { color: EMERALD }]}>
-              {officerInitials(prop.fieldOfficerName)}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <View style={s.threadMeta}>
-              <Text style={s.threadSender}>{prop.fieldOfficerName || 'Field Officer'}</Text>
-              <Text style={s.threadTime}>{prop.managingAgentName || 'Agency'}</Text>
-            </View>
-            <View style={s.threadBubble}>
-              <Text style={s.threadBubbleText}>
-                Received for agency follow-up. Will confirm after the unit schedule is reviewed.
-              </Text>
-            </View>
-          </View>
-        </View>
-
         {notes.map((msg, i) => (
           <View key={`note-${i}`} style={[s.threadEntry, s.threadEntryMine]}>
             <View style={{ flex: 1, alignItems: 'flex-end' }}>
@@ -705,14 +686,14 @@ const s = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 13.5, color: '#0F172A', padding: 0 },
 
   // Filter chips
-  chipsScroll: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', maxHeight: 50 },
-  chipsRow: { paddingHorizontal: 14, paddingVertical: 10, gap: 6, flexDirection: 'row' },
+  chipsScroll: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', maxHeight: 58 },
+  chipsRow: { paddingHorizontal: 14, paddingVertical: 10, gap: 8, flexDirection: 'row' },
   chip: {
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
     backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
   },
   chipActive: { backgroundColor: EMERALD, borderColor: EMERALD },
-  chipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  chipText: { fontSize: 13, fontWeight: '600', color: '#475569' },
   chipTextActive: { color: '#fff' },
 
   // Handoff Overview summary bar
