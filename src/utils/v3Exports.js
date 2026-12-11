@@ -39,9 +39,11 @@ async function shareFileToWhatsApp(fileUri, phone, caption) {
   if (Platform.OS === 'android') {
     try {
       const contentUri = await FileSystem.getContentUriAsync(fileUri);
+      // Do NOT set whatsAppNumber here — when set, react-native-share uses the
+      // whatsapp:// URL scheme which is text-only and silently drops the file.
+      // Without it, ACTION_SEND intent is used, which attaches the PDF correctly.
       await Share.shareSingle({
         social: Share.Social.WHATSAPP,
-        whatsAppNumber: cleanPhone,
         url: contentUri,
         message: caption,
         type: 'application/pdf',
@@ -53,7 +55,7 @@ async function shareFileToWhatsApp(fileUri, phone, caption) {
       // shareSingle unavailable — fall through to system share sheet with PDF
     }
     try {
-      await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', dialogTitle: 'Share via WhatsApp', UTI: 'com.adobe.pdf' });
+      await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', dialogTitle: 'Share PDF', UTI: 'com.adobe.pdf' });
     } catch (e2) {
       if (e2 && e2.message && e2.message !== 'User did not share') {
         Alert.alert('Share Error', e2.message || 'Could not share PDF');
