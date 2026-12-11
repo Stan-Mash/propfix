@@ -93,7 +93,7 @@ export default function AccountantScreen({ role, profile, onBack, onNotify }) {
         <View style={s.section}>
           <Text style={s.sectionLabel}>MANAGEMENT COMPANY</Text>
           <Field label="Company Name" value={mgmtCompany} onChangeText={setMgmtCompany} placeholder="e.g. HassPrime Property Management" />
-          <Field label="Paybill Number" value={paybill} onChangeText={setPaybill} placeholder="e.g. 522533" keyboardType="numeric" />
+          <Field label="Paybill Number" value={paybill} onChangeText={setPaybill} placeholder="e.g. 759625" keyboardType="numeric" />
         </View>
 
         <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving} activeOpacity={0.8}>

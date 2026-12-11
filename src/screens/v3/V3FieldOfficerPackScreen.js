@@ -17,7 +17,7 @@ import {
   shareFieldOfficerPackBothFiles,
 } from '../../utils/v3Exports';
 
-const PERIOD = 'November 2026';
+const PERIOD = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
 
 export default function V3FieldOfficerPackScreen({ route, navigation }) {
   const ws = useV3Workspace();

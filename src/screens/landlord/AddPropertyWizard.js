@@ -120,7 +120,7 @@ function Step1({ data, onChange }) {
       </Field>
 
       <Field label="M-Pesa Paybill / Till Number">
-        <Input value={data.paybill} onChangeText={v => onChange('paybill', v)} placeholder="e.g. 522533" keyboardType="number-pad" />
+        <Input value={data.paybill} onChangeText={v => onChange('paybill', v)} placeholder="e.g. 759625" keyboardType="number-pad" />
       </Field>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>

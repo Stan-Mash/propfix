@@ -96,7 +96,7 @@ export default function SettingsScreen({ navigation }) {
         <Text style={s.secLabel}>Payments</Text>
         <View style={s.card}>
           <Field label="M-Pesa Paybill / Till Number" hint="Printed on bills so tenants know where to pay.">
-            <TextInput style={s.input} value={mpesaPaybill} onChangeText={setMpesaPaybill} placeholder="e.g. 522533" placeholderTextColor={colors.textMuted} keyboardType="number-pad" />
+            <TextInput style={s.input} value={mpesaPaybill} onChangeText={setMpesaPaybill} placeholder="e.g. 759625" placeholderTextColor={colors.textMuted} keyboardType="number-pad" />
           </Field>
           <Field label="Default Payment Note" hint="e.g. Use your unit number as reference." topSpacing>
             <TextInput style={s.input} value={paymentNote} onChangeText={setPaymentNote} placeholder="Enter payment reference instructions" placeholderTextColor={colors.textMuted} multiline numberOfLines={2} />

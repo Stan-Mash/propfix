@@ -33,6 +33,7 @@ function StatusPill({ label, tone, dot }) {
 
 export default function V3TenantOverviewScreen({ route, navigation }) {
   const ws = useV3Workspace();
+  const currentPeriod = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
   const unitId = route?.params?.unitId;
   const unit = ws.allUnits.find((u) => u.id === unitId) || ws.units[0];
   const property = unit ? ws.allProperties.find((p) => p.id === unit.propertyId) : null;
@@ -229,7 +230,7 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
                     property,
                     unit,
                     repairs: ws.repairs,
-                    period: 'November 2026',
+                    period: currentPeriod,
                     contacts: ws.contacts,
                     onMarkedShared: (uid) => ws.updateUnit(uid, { tenantSlipShared: true }),
                   })
@@ -392,7 +393,7 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
             <View style={[s.histRow, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={s.histPeriod}>November 2026</Text>
+                  <Text style={s.histPeriod}>{currentPeriod}</Text>
                   <StatusPill
                     label={unit.tenantSlipShared ? 'Sent' : 'Current'}
                     tone={unit.tenantSlipShared ? 'success' : 'warning'}
@@ -414,7 +415,7 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
                     property,
                     unit,
                     repairs: ws.repairs,
-                    period: 'November 2026',
+                    period: currentPeriod,
                     contacts: ws.contacts,
                     onMarkedShared: (uid) => ws.updateUnit(uid, { tenantSlipShared: true }),
                   })

@@ -504,7 +504,7 @@ export default function V3BillingScreen({ navigation, route }) {
                   {(prop.blockCode || prop.codePrefix) && (
                     <Text style={[{ fontSize: 11.5, color: '#475569' }, tabularNums]}>
                       {'· Account '}
-                      <Text style={{ fontWeight: '700', color: '#0F172A' }}>{prop.blockCode || prop.codePrefix}-[unit]</Text>
+                      <Text style={{ fontWeight: '700', color: '#0F172A' }}>{prop.blockCode || prop.codePrefix}-[unit code]</Text>
                     </Text>
                   )}
                 </View>
@@ -694,10 +694,11 @@ const s = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 13.5, color: '#0F172A', padding: 0 },
 
   // Filter chips
-  chipsScroll: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0', maxHeight: 58 },
-  chipsRow: { paddingHorizontal: 14, paddingVertical: 10, gap: 8, flexDirection: 'row' },
+  chipsScroll: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
+  chipsRow: { paddingHorizontal: 14, paddingVertical: 10, gap: 8, flexDirection: 'row', alignItems: 'center' },
   chip: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
+    paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, minHeight: 44,
+    justifyContent: 'center',
     backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
   },
   chipActive: { backgroundColor: EMERALD, borderColor: EMERALD },

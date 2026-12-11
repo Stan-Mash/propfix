@@ -263,7 +263,7 @@ export default function V3HomeScreen({ navigation }) {
     markOccupancySent,
   } = ws;
 
-  const period = 'November 2026';
+  const period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
 
   const matchedUnits = useMemo(() => {
     const q = quickQuery.trim().toLowerCase();

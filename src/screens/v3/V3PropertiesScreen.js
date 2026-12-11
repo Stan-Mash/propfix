@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -80,6 +80,7 @@ function ConfirmDialog({ open, title, message, confirmLabel, destructive, onCanc
 export default function V3PropertiesScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const ws = useV3Workspace();
+  const currentPeriod = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
   const { userProfile } = useAuth();
 
   const role = userProfile?.role || ws?.role || 'landlord';
@@ -286,7 +287,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     property: selectedProp,
                     units: allPropUnits,
                     repairs,
-                    period: 'November 2026',
+                    period: currentPeriod,
                     contacts,
                     onMarkedExported: (pid) => ws.updateProperty(pid, { cycleStatus: 'exported_to_agent' }),
                   })}
@@ -395,7 +396,7 @@ export default function V3PropertiesScreen({ navigation }) {
               <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#A7F3D0', padding: 14, gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <View>
-                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>November 2026 (Current Cycle)</Text>
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#0F172A' }}>{currentPeriod} (Current Cycle)</Text>
                     <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
                       Water: <Text style={{ fontWeight: '700' }}>{subSum} units</Text> · {allPropUnits.filter((u) => u.occupancy !== 'vacant').length} occupied houses
                     </Text>
@@ -410,7 +411,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     property: selectedProp,
                     units: allPropUnits,
                     repairs,
-                    period: 'November 2026',
+                    period: currentPeriod,
                     contacts,
                     onMarkedExported: (pid) => ws.updateProperty(pid, { cycleStatus: 'exported_to_agent' }),
                   })}
@@ -550,7 +551,7 @@ export default function V3PropertiesScreen({ navigation }) {
                               property: selectedProp,
                               unit: u,
                               repairs,
-                              period: 'November 2026',
+                              period: currentPeriod,
                               contacts,
                               onMarkedShared: (uid) => ws.updateUnit(uid, { tenantSlipShared: true }),
                             })}
