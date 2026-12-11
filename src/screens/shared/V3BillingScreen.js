@@ -36,10 +36,18 @@ const HANDOFF_TONES = {
 const FILTER_CHIPS = [
   'All',
   'Draft',
-  'Shared with Tenant',
-  'Sent to Field Officer',
-  'Acknowledged by Agency',
+  'Tenant Sent',
+  'Officer Sent',
+  'Acknowledged',
 ];
+// Map display label → handoff status for filtering
+const CHIP_TO_STATUS = {
+  'All': 'All',
+  'Draft': 'Draft',
+  'Tenant Sent': 'Shared with Tenant',
+  'Officer Sent': 'Sent to Field Officer',
+  'Acknowledged': 'Acknowledged by Agency',
+};
 
 function getHandoffStatus(cycleStatus) {
   return CYCLE_TO_HANDOFF[cycleStatus] || 'Draft';
@@ -242,7 +250,7 @@ export default function V3BillingScreen({ navigation, route }) {
     return properties.filter(prop => {
       if (globalPropId !== 'all' && prop.id !== globalPropId) return false;
       const hs = getHandoffStatus(prop.cycleStatus);
-      if (filter !== 'All' && hs !== filter) return false;
+      if (filter !== 'All' && hs !== (CHIP_TO_STATUS[filter] || filter)) return false;
       if (!query) return true;
       const q = query.toLowerCase();
       return [prop.name, prop.fieldOfficerName, prop.managingAgentName, prop.codePrefix]

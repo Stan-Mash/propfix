@@ -31,8 +31,9 @@ export function openWhatsApp(phone, message) {
 }
 
 // Opens WhatsApp with the PDF attached and caption pre-filled.
-// Android: react-native-share shareSingle → WhatsApp contact picker → one tap send.
-// iOS: expo-sharing share sheet (user picks WhatsApp) + openWhatsApp for caption.
+// Android: tries react-native-share shareSingle (WhatsApp contact picker + PDF + caption).
+//   If that fails, falls back to expo-sharing system sheet (PDF attached, user picks contact).
+// iOS: expo-sharing share sheet + openWhatsApp for caption text.
 async function shareFileToWhatsApp(fileUri, phone, caption) {
   const cleanPhone = (phone || '').replace(/[^0-9]/g, '');
   if (Platform.OS === 'android') {
@@ -46,9 +47,16 @@ async function shareFileToWhatsApp(fileUri, phone, caption) {
         type: 'application/pdf',
         filename: fileUri.substring(fileUri.lastIndexOf('/') + 1),
       });
+      return;
     } catch (e) {
-      if (e && e.message && e.message !== 'User did not share') {
-        if (cleanPhone) openWhatsApp(cleanPhone, caption);
+      if (e && e.message === 'User did not share') return;
+      // shareSingle unavailable — fall through to system share sheet with PDF
+    }
+    try {
+      await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', dialogTitle: 'Share via WhatsApp', UTI: 'com.adobe.pdf' });
+    } catch (e2) {
+      if (e2 && e2.message && e2.message !== 'User did not share') {
+        Alert.alert('Share Error', e2.message || 'Could not share PDF');
       }
     }
   } else {
