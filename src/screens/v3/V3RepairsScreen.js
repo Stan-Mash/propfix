@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
-  Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions,
+  Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions, BackHandler,
 } from 'react-native';
 import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -120,22 +120,33 @@ const mg = StyleSheet.create({
 });
 
 // â"€â"€â"€ Lightbox â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+const VIDEO_EXTS = /\.(mp4|mov|m4v|webm|mkv|avi|3gp)(\?|$)/i;
 function VideoLightbox({ uri, onClose }) {
-  const player = useVideoPlayer(uri, (p) => { p.play(); });
+  const isPlayable = VIDEO_EXTS.test(uri || '');
+  const player = useVideoPlayer(isPlayable ? uri : null, (p) => { if (isPlayable) p.play(); });
   return (
     <Modal visible animationType="fade" transparent onRequestClose={onClose}>
       <View style={lb.backdrop}>
         <TouchableOpacity style={lb.close} onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <MaterialIcons name="close" size={24} color="#fff" />
         </TouchableOpacity>
-        <VideoView
-          player={player}
-          style={lb.videoPlayer}
-          contentFit="contain"
-          allowsFullscreen
-          allowsPictureInPicture={false}
-          nativeControls
-        />
+        {isPlayable ? (
+          <VideoView
+            player={player}
+            style={lb.videoPlayer}
+            contentFit="contain"
+            allowsFullscreen
+            allowsPictureInPicture={false}
+            nativeControls
+          />
+        ) : (
+          <View style={[lb.videoPlayer, { alignItems: 'center', justifyContent: 'center', gap: 10 }]}>
+            <MaterialIcons name="videocam-off" size={40} color="#94A3B8" />
+            <Text style={{ color: '#94A3B8', fontSize: 13, textAlign: 'center', paddingHorizontal: 24 }}>
+              Video preview unavailable — file not in a supported format
+            </Text>
+          </View>
+        )}
       </View>
     </Modal>
   );
@@ -855,13 +866,13 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
               {!isCaretaker && repair.status !== 'resolved' && (
                 <TouchableOpacity
                   style={[wd.approveBtn, afterMedia.length === 0 && wd.approveBtnDisabled]}
-                  onPress={handleApprove}
+                  onPress={afterMedia.length === 0 ? () => pickAfterMedia('photo') : handleApprove}
                   disabled={approving}
                 >
                   {approving
                     ? <ActivityIndicator color="#fff" />
                     : <Text style={wd.approveBtnTxt}>
-                        {afterMedia.length === 0 ? 'Upload Completion Photo First' : 'Approve & Close Repair'}
+                        {afterMedia.length === 0 ? '+ Add Completion Photo' : 'Approve & Close Repair'}
                       </Text>}
                 </TouchableOpacity>
               )}
@@ -1118,6 +1129,16 @@ export default function V3RepairsScreen({ navigation, route }) {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route?.params?.repairId, route?.params?.openNew]);
+
+  // Android back: close WorkOrderDetail before native back
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (selectedId) { setSelectedId(null); return true; }
+      if (reportSheetOpen) { setReportSheetOpen(false); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [selectedId, reportSheetOpen]);
 
   const allRepairs = ws.repairs || [];
   const globalPropId = ws.globalPropId;

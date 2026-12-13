@@ -10,9 +10,10 @@ import {
   Dimensions,
   BackHandler,
 } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { fmtKES } from '../../data/v3SeedData';
+import { openWhatsApp } from '../../utils/v3Exports';
 import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
@@ -53,6 +54,8 @@ export default function V3QuotesScreen({ route, navigation }) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [toast, setToast] = useState('');
+  const [askQuote, setAskQuote] = useState(null);
+  const [askNoteQ, setAskNoteQ] = useState('');
 
   // Export modal state
   const [exportPayload, setExportPayload] = useState(null);
@@ -123,13 +126,14 @@ export default function V3QuotesScreen({ route, navigation }) {
   // Android back: close detail view before native back
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (askQuote) { setAskQuote(null); setAskNoteQ(''); return true; }
       if (selectedId) { setSelectedId(null); setRejectOpen(false); setRejectReason(''); return true; }
       if (newOpen) { setNewOpen(false); return true; }
       if (drawerOpen) { setDrawerOpen(false); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [selectedId, newOpen, drawerOpen]);
+  }, [askQuote, selectedId, newOpen, drawerOpen]);
 
   // â"€â"€ Approve helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const approve = (id) => {
@@ -560,7 +564,7 @@ export default function V3QuotesScreen({ route, navigation }) {
                     {q.status === 'pending' && (
                       <TouchableOpacity
                         style={s.graySmall}
-                        onPress={(e) => { e.stopPropagation?.(); setSelectedId(q.id); }}
+                        onPress={(e) => { e.stopPropagation?.(); setAskQuote(q); setAskNoteQ(''); }}
                       >
                         <MaterialIcons name="chat-bubble-outline" size={13} color="#475569" />
                         <Text style={s.graySmallTxt}>Ask</Text>
@@ -799,6 +803,81 @@ export default function V3QuotesScreen({ route, navigation }) {
             </ScrollView>
         </View>
       </Modal>
+
+      {/* Ask Modal */}
+      {askQuote && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', zIndex: 999, justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <MaterialIcons name="help-outline" size={22} color="#0D6E4F" />
+              <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: '#0F172A' }}>Ask About Quote</Text>
+              <TouchableOpacity onPress={() => { setAskQuote(null); setAskNoteQ(''); }}>
+                <MaterialIcons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+            <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, gap: 4 }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569', letterSpacing: 0.5 }}>
+                {askQuote.refNumber || askQuote.id?.slice(-6)} · {ws.properties.find(p => p.id === askQuote.propertyId)?.name || 'Property'}
+              </Text>
+              <Text style={{ fontSize: 13, color: '#0F172A', fontWeight: '600' }} numberOfLines={2}>
+                {askQuote.title || askQuote.jobDescription || '—'}
+              </Text>
+              {askQuote.grandTotal > 0 && (
+                <Text style={{ fontSize: 12, color: '#0D6E4F', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                  KES {Number(askQuote.grandTotal).toLocaleString()}
+                </Text>
+              )}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {['Clarify scope', 'Request photos', 'Check warranty', 'Confirm vendor', 'Query amount', 'Request timeline'].map(chip => (
+                <TouchableOpacity
+                  key={chip}
+                  style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' }}
+                  onPress={() => setAskNoteQ(n => n ? n + '. ' + chip : chip)}
+                >
+                  <Text style={{ fontSize: 12, color: '#065F46', fontWeight: '600' }}>{chip}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TextInput
+              style={{ borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, padding: 12, minHeight: 72, fontSize: 13.5, color: '#0F172A', textAlignVertical: 'top' }}
+              value={askNoteQ}
+              onChangeText={setAskNoteQ}
+              placeholder="Add a note or question..."
+              placeholderTextColor="#94A3B8"
+              multiline
+            />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#0D6E4F', alignItems: 'center', justifyContent: 'center' }}
+                onPress={() => {
+                  if (!askNoteQ.trim()) return;
+                  const noteText = `Ask — Quote ${askQuote.refNumber || ''}: ${askNoteQ.trim()}`;
+                  ws.updateQuote(askQuote.id, {
+                    notes: [...(askQuote.notes || []), { id: `ask_${Date.now()}`, author: ws.actorName || 'Manager', text: noteText, time: 'Just now' }],
+                  });
+                  setAskQuote(null);
+                  setAskNoteQ('');
+                  showToast('Query logged on quote thread.');
+                }}
+              >
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>Log Query</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}
+                onPress={() => {
+                  const noteText = `Ask — Quote ${askQuote.refNumber || ''}: ${askNoteQ.trim()}`;
+                  const phone = askQuote.vendorPhone || ws.contacts?.agentPhone;
+                  if (phone) openWhatsApp(phone, noteText);
+                }}
+              >
+                <FontAwesome5 name="whatsapp" size={16} color="#25D366" />
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#065F46' }}>WhatsApp</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* V3ExportsModal */}
       <V3ExportsModal

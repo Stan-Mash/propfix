@@ -147,8 +147,8 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = 'No
   }</strong> = <strong>${b.waterUsed} units</strong> @ KES ${b.waterRate}/unit
       · <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:${unit.meterPhotoVerified ? '#D1FAE5' : '#FEF3C7'};color:${unit.meterPhotoVerified ? '#065F46' : '#92400E'};font-weight:700;">${unit.meterPhotoVerified ? 'Meter Photo Checked' : 'Recorded on Site'}</span>
     </div>
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
-      <tr><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;">Water Used (${b.waterUsed} units x KES ${
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;">
+      <tr><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;overflow:hidden;word-break:break-word;">Water Used (${b.waterUsed} units x KES ${
     b.waterRate
   })</td><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;">${fmtKES(
     b.waterCharge
@@ -216,7 +216,7 @@ export async function shareSavedUnitBillPdf(run, bill, tenantPhone) {
     <h1 style="margin:0;">${run.propertyName} · ${run.period}</h1>
     <p style="color:#475569;">House ${bill.unitCode} (${bill.tierName}) · Tenant: <strong>${bill.tenantName}</strong> · Account: <strong>${bill.accountCode}</strong></p>
     <p>Water: Prev ${bill.waterPrev} → Now ${bill.waterCurr} = <strong>${bill.waterUsed} units</strong> @ KES ${bill.waterRate}</p>
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;">
       <tr><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;">Water Charge</td><td style="padding:8px 0;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;">${fmtKES(
         bill.waterCharge
       )}</td></tr>
@@ -296,11 +296,12 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
     .meta-cell { flex: 1; }
     .meta-label { font-size: 8px; color: #94A3B8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
     .meta-val { font-size: 11px; font-weight: 800; color: #0F172A; margin-top: 3px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 10px; }
     thead tr { background: #0F172A; color: #FFFFFF; }
-    thead th { padding: 7px 8px; font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+    thead th { padding: 7px 8px; font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; overflow: hidden; word-break: break-word; }
     thead th:last-child, thead th:nth-child(4), thead th:nth-child(5), thead th:nth-child(6) { text-align: right; }
     thead th:nth-child(3) { text-align: center; }
+    td { overflow: hidden; word-break: break-word; }
     .total-row td { background: #F0FDF4; color: #0D6E4F; font-weight: 800; font-size: 11px; padding: 8px 8px; }
     .footer-recon { display: flex; justify-content: space-between; padding-top: 10px; font-size: 10.5px; color: #475569; }
     .footer-recon strong { color: #0F172A; }
@@ -578,7 +579,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
       <h1 style="margin:4px 0;font-size:20px;">${property.name} · ${period}</h1>
       <div style="font-size:12px;color:#475569;">Attention Field Officer: <strong>${property.fieldOfficerName}</strong> (${property.managingAgentName}) · Paybill ${property.collectionPaybill}</div>
     </div>
-    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:14px;">
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;margin-top:14px;">
       <thead>
         <tr style="background:#0F172A;color:#FFFFFF;">
           <th style="padding:7px;text-align:left;">House</th>
@@ -630,7 +631,7 @@ export async function shareSavedBuildingRunWhatsApp(run) {
       <div style="font-size:11px;color:#475569;">Field Officer: <strong>${run.fieldOfficerName}</strong> · Saved ${run.savedAt || ''}</div>
       <div style="margin-top:6px;display:inline-block;font-size:9px;font-weight:800;padding:2px 8px;border-radius:4px;background:#ECFDF5;color:#0D6E4F;border:1px solid #A7F3D0;text-transform:uppercase;letter-spacing:0.5px;">Handoff Status: ${handoffStatus}</div>
     </div>
-    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;">
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;margin-top:12px;">
       <thead><tr style="background:#0F172A;color:#FFF;">
         <th style="padding:7px 8px;text-align:left;">House</th>
         <th style="padding:7px 8px;text-align:left;">Tenant</th>
@@ -816,7 +817,7 @@ export async function shareAccountantVoucherPdf(quotation, contacts) {
     quotation.vendorKraPin || 'N/A'
   }</strong><br/>
     Pay To: <strong>${quotation.vendorPaymentDetails}</strong> (${quotation.paymentSchedule})</p>
-    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;">
       <thead><tr style="background:#F1F5F9;"><th style="padding:7px;text-align:left;">Item</th><th style="padding:7px;">Qty</th><th style="padding:7px;text-align:right;">Total</th></tr></thead>
       <tbody>${itemRows}</tbody>
       ${depositAmt > 0 ? `

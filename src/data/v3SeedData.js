@@ -687,9 +687,9 @@ export const V3_INITIAL_REPAIRS = [
       {
         id: 'med_b2',
         kind: 'video',
-        url: 'https://images.unsplash.com/photo-1585704032915-c3400ca199e7?auto=format&fit=crop&w=700&q=80',
+        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
         label: 'Video of water dripping',
-        duration: '0:14',
+        duration: '0:15',
       },
     ],
     afterMedia: [],

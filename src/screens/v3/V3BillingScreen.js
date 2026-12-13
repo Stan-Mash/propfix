@@ -194,9 +194,9 @@ export default function V3BillingScreen({ route, navigation }) {
     [ws.repairs]
   );
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   // EMPTY STATE
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   if (!activeProp) {
     return (
       <View style={s.root}>
@@ -244,7 +244,7 @@ export default function V3BillingScreen({ route, navigation }) {
     ? 'Landlord OpEx'
     : 'Equal split';
 
-  // â”€â”€â”€ Repository helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€â"€ Repository helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
   const catVal = (ub) => {
     if (repoCategory === 'water') return ub.waterCharge || 0;
     if (repoCategory === 'service') return ub.garbageAndServiceCharge || 0;
@@ -300,7 +300,7 @@ export default function V3BillingScreen({ route, navigation }) {
         onMenuPress={() => setDrawerOpen(true)}
       />
 
-      {/* â”€â”€ Mode Switcher â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* â"€â"€ Mode Switcher â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
       <View style={s.modeBarWrap}>
         <View style={s.modeBar}>
           <TouchableOpacity
@@ -786,7 +786,11 @@ export default function V3BillingScreen({ route, navigation }) {
                             <StatusPill label="Vacating" tone="vacating" />
                           )}
                         </View>
-                        <Text style={s.muted}>{u.tierName} Â· Tap for tenant history â†’</Text>
+                        <Text style={s.muted}>
+                          {isVacant
+                            ? 'Vacant · Available to let'
+                            : (u.tierName || 'Tenant') + ' · Tap for history →'}
+                        </Text>
                       </View>
                     </TouchableOpacity>
                     <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -866,7 +870,7 @@ export default function V3BillingScreen({ route, navigation }) {
                     <View style={s.powerRow}>
                       <MaterialIcons name="bolt" size={14} color="#D97706" />
                       <Text style={[s.muted, { flex: 1 }]}>
-                        Electricity (Prev {u.powerPrev} â†’ Used {b.powerUsed} kWh)
+                        Electricity (Prev {u.powerPrev} â†' Used {b.powerUsed} kWh)
                       </Text>
                       <TextInput
                         style={s.powerInput}
@@ -998,7 +1002,7 @@ export default function V3BillingScreen({ route, navigation }) {
             })}
           </ScrollView>
 
-          {/* â”€â”€ Pinned Save & Submit Footer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {/* â"€â"€ Pinned Save & Submit Footer â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
           <View style={s.footerBar}>
             <TouchableOpacity
               style={[s.btnSaveSubmit, { flex: 1.4 }]}
@@ -1116,7 +1120,7 @@ export default function V3BillingScreen({ route, navigation }) {
         </View>
       </Modal>
 
-      {/* V3ExportsModal â€” all 4 export paths */}
+      {/* V3ExportsModal â€" all 4 export paths */}
       <V3ExportsModal payload={exportPayload} onClose={() => setExportPayload(null)} />
 
       <V3SideDrawer

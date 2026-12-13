@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Keyboard,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Keyboard, BackHandler,
 } from 'react-native';
 import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { V3TopBar, StatusPill, fmtKES } from '../../components/V3Chrome';
@@ -203,6 +203,7 @@ export default function V3BillingScreen({ navigation, route }) {
   const [threadPropId, setThreadPropId] = useState(null);
   const [notice, setNotice] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [archiveMenuId, setArchiveMenuId] = useState(null);
 
   // Handle route param to open archive tab
   useEffect(() => {
@@ -220,6 +221,16 @@ export default function V3BillingScreen({ navigation, route }) {
     const t = setTimeout(() => setNotice(''), 3000);
     return () => clearTimeout(t);
   }, [notice]);
+
+  // Android back: thread → handoffs, drawer close, then native
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (drawerOpen) { setDrawerOpen(false); return true; }
+      if (threadPropId) { setThreadPropId(null); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [drawerOpen, threadPropId]);
 
   // Per-property billing totals (memoized)
   const propBillingMap = useMemo(() => {
@@ -611,8 +622,9 @@ export default function V3BillingScreen({ navigation, route }) {
               .filter(run => globalPropId === 'all' || run.propertyId === globalPropId)
               .map((run, idx) => {
                 const prop = properties.find(p => p.id === run.propertyId);
+                const runKey = run.id || `${run.propertyId}_${idx}`;
                 return (
-                  <View key={run.id || idx} style={s.billRow}>
+                  <View key={runKey} style={s.billRow}>
                     <View style={s.billRowTitle}>
                       <View style={s.utilityMark}>
                         <Feather name="archive" size={14} color={EMERALD} />
@@ -622,7 +634,41 @@ export default function V3BillingScreen({ navigation, route }) {
                         <Text style={[s.billPropSub, tabularNums]}>{run.period || '—'}</Text>
                       </View>
                       <Text style={[s.billAmount, tabularNums]}>{run.totalAmount ? fmtKES(run.totalAmount) : '—'}</Text>
+                      <TouchableOpacity
+                        style={{ padding: 8, marginLeft: 4 }}
+                        onPress={() => setArchiveMenuId(id => id === runKey ? null : runKey)}
+                        hitSlop={6}
+                      >
+                        <Feather name="more-vertical" size={16} color="#64748B" />
+                      </TouchableOpacity>
                     </View>
+                    {archiveMenuId === runKey && (
+                      <View style={{ marginHorizontal: 14, marginBottom: 8, borderRadius: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden' }}>
+                        <TouchableOpacity
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }}
+                          onPress={() => {
+                            setArchiveMenuId(null);
+                            if (prop) {
+                              const { occupiedUnits, propRepairs } = propBillingMap[prop.id] || {};
+                              shareFieldOfficerHandoffPdf({ property: prop, units: occupiedUnits || [], repairs: propRepairs || [], period: run.period || month });
+                            }
+                          }}
+                        >
+                          <Feather name="share-2" size={15} color="#0D6E4F" />
+                          <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>Re-share PDF</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 }}
+                          onPress={() => {
+                            setArchiveMenuId(null);
+                            if (prop) openWhatsApp(prop.agentPhone || '', `${prop.name} — ${run.period || '—'} archived bill. Total: ${run.totalAmount ? fmtKES(run.totalAmount) : '—'}`);
+                          }}
+                        >
+                          <FontAwesome5 name="whatsapp" size={15} color="#25D366" />
+                          <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>WhatsApp Summary</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                     {(prop?.paybillNumber || prop?.collectionPaybill) && (
                       <View style={{ paddingHorizontal: 14, paddingVertical: 4, flexDirection: 'row', gap: 6 }}>
                         <Feather name="credit-card" size={11} color="#64748B" />

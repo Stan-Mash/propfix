@@ -231,6 +231,7 @@ export default function V3HomeScreen({ navigation }) {
   const [alertFilter, setAlertFilter] = useState('All');
   const [askComposer, setAskComposer] = useState(null); // { kind:'quote'|'repair', item }
   const [askNote, setAskNote] = useState('');
+  const [askSent, setAskSent] = useState(false);
   const carouselRef = useRef(null);
 
   // Android back: close inbox overlay or scope picker before native back
@@ -443,7 +444,7 @@ export default function V3HomeScreen({ navigation }) {
                             updateUnit(u.id, { tenantSlipShared: true });
                             openWhatsApp(
                               u.tenantPhone,
-                              `Hello ${u.tenantName}, your November water & charges bill for House ${u.unitCode} is ${fmtKES(b.totalBillable)}. Paybill ${site.collectionPaybill}, Account ${site.codePrefix}-${u.unitCode}.`
+                              `Hello ${u.tenantName}, your ${period} water & charges bill for House ${u.unitCode} is ${fmtKES(b.totalBillable)}. Paybill ${site.collectionPaybill}, Account ${site.codePrefix}-${u.unitCode}.`
                             );
                           }}
                         >
@@ -577,20 +578,43 @@ export default function V3HomeScreen({ navigation }) {
               <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
                 {askComposer.kind === 'quote' ? 'Ask About Quote' : 'Ask About Repair'}
               </Text>
-              <TouchableOpacity onPress={() => { setAskComposer(null); setAskNote(''); }}>
+              <TouchableOpacity onPress={() => { setAskComposer(null); setAskNote(''); setAskSent(false); }}>
                 <MaterialIcons name="close" size={22} color="#64748B" />
               </TouchableOpacity>
             </View>
+            {askSent && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#064E3B', borderRadius: 10, padding: 12 }}>
+                <MaterialIcons name="check-circle" size={16} color="#34D399" />
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#ECFDF5' }}>Query logged on thread</Text>
+              </View>
+            )}
             <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, gap: 4 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#475569', letterSpacing: 0.5 }}>
-                {askComposer.kind === 'quote' ? 'QUOTE' : 'REPAIR'} · {askComposer.item.refNumber || askComposer.item.id?.slice(-6)}
-              </Text>
-              <Text style={{ fontSize: 13, color: '#0F172A', fontWeight: '600' }}>
+              {(() => {
+                const prop = ws.properties?.find(p => p.id === askComposer.item.propertyId);
+                const unitCode = askComposer.item.unitCode || askComposer.item.unitOrArea || askComposer.item.unit;
+                const accountRef = (prop?.blockCode || prop?.codePrefix) && unitCode
+                  ? `${prop.blockCode || prop.codePrefix}-${unitCode}`
+                  : null;
+                return (
+                  <>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569', letterSpacing: 0.5 }}>
+                      {askComposer.kind === 'quote' ? 'QUOTE' : 'REPAIR'} · {askComposer.item.refNumber || askComposer.item.workOrderNo || askComposer.item.id?.slice(-6)}
+                      {prop ? `  ·  ${prop.name}` : ''}
+                    </Text>
+                    {accountRef && (
+                      <Text style={{ fontSize: 11, color: '#0D6E4F', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                        Account {accountRef}
+                      </Text>
+                    )}
+                  </>
+                );
+              })()}
+              <Text style={{ fontSize: 13, color: '#0F172A', fontWeight: '600', marginTop: 2 }}>
                 {askComposer.item.title || askComposer.item.description || askComposer.item.jobDescription || '—'}
               </Text>
-              {askComposer.item.grandTotal > 0 && (
+              {(askComposer.item.grandTotal > 0 || askComposer.item.estimatedOrApprovedCost > 0) && (
                 <Text style={{ fontSize: 12, color: '#0D6E4F', fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                  KES {Number(askComposer.item.grandTotal).toLocaleString()}
+                  KES {Number(askComposer.item.grandTotal || askComposer.item.estimatedOrApprovedCost || 0).toLocaleString()}
                 </Text>
               )}
             </View>
@@ -617,14 +641,16 @@ export default function V3HomeScreen({ navigation }) {
               <TouchableOpacity
                 style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#0D6E4F', alignItems: 'center', justifyContent: 'center' }}
                 onPress={() => {
-                  const note = `Ask — ${askComposer.kind === 'quote' ? 'Quote' : 'Repair'} ${askComposer.item.refNumber || ''}: ${askNote.trim()}`;
+                  if (!askNote.trim()) return;
+                  const note = `Ask — ${askComposer.kind === 'quote' ? 'Quote' : 'Repair'} ${askComposer.item.refNumber || askComposer.item.workOrderNo || ''}: ${askNote.trim()}`;
                   if (askComposer.kind === 'quote') {
                     updateQuote(askComposer.item.id, { notes: [...(askComposer.item.notes || []), { id: `ask_${Date.now()}`, author: actorName || 'Manager', text: note, time: 'Just now' }] });
                   } else {
                     updateRepair(askComposer.item.id, { notes: [...(askComposer.item.notes || []), { id: `ask_${Date.now()}`, author: actorName || 'Manager', text: note, time: 'Just now' }] });
                   }
-                  setAskComposer(null);
                   setAskNote('');
+                  setAskSent(true);
+                  setTimeout(() => { setAskSent(false); setAskComposer(null); }, 1600);
                 }}
               >
                 <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>Send Query</Text>
