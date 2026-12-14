@@ -21,6 +21,8 @@ import { StatusPill } from '../../components/V3Chrome';
 import { tabularNums } from '../../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import V3ConversationThread from '../../components/V3ConversationThread';
+import V3FundsTracker, { sendQuoteToAccountant } from '../../components/V3FundsTracker';
+import { FUNDS_STAGES, getFundsStage } from '../../utils/v3Labels';
 
 const { height: SH } = Dimensions.get('window');
 
@@ -85,7 +87,7 @@ export default function V3QuotesScreen({ route, navigation }) {
   const markSentToAccountant = (qid) => {
     ws.updateQuote(qid, {
       accountantStatus: 'sent_to_accountant',
-      accountantSentAt: 'Just now',
+      accountantSentAt: `${new Date().toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' })}, ${new Date().toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit' })}`,
     });
   };
 
@@ -397,13 +399,16 @@ export default function V3QuotesScreen({ route, navigation }) {
 
           {/* W14: "Send Approved PDF / CSV to Accountant" full-width (approved) */}
           {selected.status === 'approved' && (
-            <TouchableOpacity
-              style={[s.btnGreen, s.btnFull]}
-              onPress={() => openVoucher(selected)}
-            >
-              <MaterialIcons name="send" size={16} color="#FFFFFF" />
-              <Text style={s.btnGreenTxt}>Send Approved PDF / CSV to Accountant</Text>
-            </TouchableOpacity>
+            <>
+              <V3FundsTracker ws={ws} quote={selected} />
+              <TouchableOpacity
+                style={[s.graySmall, s.btnFull, { justifyContent: 'center', height: 44 }]}
+                onPress={() => openVoucher(selected)}
+              >
+                <MaterialIcons name="description" size={16} color="#475569" />
+                <Text style={s.graySmallTxt}>Preview Voucher PDF / CSV</Text>
+              </TouchableOpacity>
+            </>
           )}
 
           <View style={{ height: 24 }} />
@@ -583,13 +588,26 @@ export default function V3QuotesScreen({ route, navigation }) {
                         <Text style={s.graySmallTxt}>Ask</Text>
                       </TouchableOpacity>
                     )}
-                    {q.status === 'approved' && (
+                    {q.status === 'approved' && getFundsStage(q) === 'approved' && ws.role !== 'caretaker' && (
                       <TouchableOpacity
                         style={s.btnGreenSmall}
-                        onPress={(e) => { e.stopPropagation?.(); openVoucher(q); }}
+                        onPress={async (e) => {
+                          e.stopPropagation?.();
+                          if (await sendQuoteToAccountant(ws, q)) showToast('Voucher sent. Status: Sent to Accountant.');
+                        }}
                       >
                         <MaterialIcons name="send" size={14} color="#FFFFFF" />
-                        <Text style={s.btnGreenSmallTxt}>To Accountant</Text>
+                        <Text style={s.btnGreenSmallTxt}>Send to Accountant</Text>
+                      </TouchableOpacity>
+                    )}
+                    {q.status === 'approved' && getFundsStage(q) !== 'approved' && (
+                      <TouchableOpacity
+                        style={s.graySmall}
+                        onPress={(e) => { e.stopPropagation?.(); setSelectedId(q.id); }}
+                      >
+                        <Text style={s.graySmallTxt}>
+                          {(FUNDS_STAGES.find((x) => x.key === getFundsStage(q)) || {}).label}
+                        </Text>
                       </TouchableOpacity>
                     )}
                     {q.status === 'rejected' && (

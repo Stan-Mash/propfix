@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import V3ConversationThread from '../../components/V3ConversationThread';
+import V3FundsTracker from '../../components/V3FundsTracker';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
   Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions, BackHandler,
@@ -880,6 +881,10 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                 </TouchableOpacity>
               )}
             </View>
+
+            {linkedQuotation && linkedQuotation.status === 'approved' && (
+              <V3FundsTracker ws={ws} quote={linkedQuotation} />
+            )}
 
             <View style={wd.card}>
               <V3ConversationThread

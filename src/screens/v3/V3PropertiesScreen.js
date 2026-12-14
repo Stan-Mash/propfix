@@ -22,6 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
+import V3VacancyRegister from '../../components/V3VacancyRegister';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -339,6 +340,7 @@ export default function V3PropertiesScreen({ navigation }) {
           {/* Occupancy tab */}
           {propSubTab === 'occupancy' && (
             <View style={{ gap: 10 }}>
+              <V3VacancyRegister ws={ws} propertyId={selectedProp.id} />
               <View style={{ padding: 12, borderRadius: 16, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' }}>
                 <Text style={{ fontSize: 11.5, color: '#065F46' }}>
                   Tap any house in <Text style={{ fontWeight: '800' }}>Houses</Text> to record a Move-In, Notice to Vacate, or Move-Out and notify <Text style={{ fontWeight: '800' }}>{selectedProp.fieldOfficerName || 'the Field Officer'}</Text>.

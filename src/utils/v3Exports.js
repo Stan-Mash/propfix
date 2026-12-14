@@ -73,6 +73,42 @@ async function shareFileToWhatsApp(fileUri, phone, caption) {
   }
 }
 
+
+const BRAND_NAME = 'CHABRIN AGENCIES LIMITED';
+const BRAND_PAYBILL = '759625';
+
+const brandBanner = () =>
+  `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:8px 12px;background:#0D6E4F;color:#FFFFFF;border-radius:6px;font-family:-apple-system,Helvetica,Arial,sans-serif;">
+    <div><div style="font-size:12px;font-weight:800;letter-spacing:1px;">${BRAND_NAME}</div><div style="font-size:9.5px;opacity:0.85;">M-Pesa Paybill ${BRAND_PAYBILL}</div></div>
+    <div style="font-size:13px;font-weight:800;color:#D4A017;letter-spacing:1px;">Cantor</div>
+  </div>`;
+
+const fileSlug = (...parts) =>
+  parts
+    .filter((x) => x !== undefined && x !== null && String(x).trim() !== '')
+    .map((x) => String(x).trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''))
+    .join('_');
+
+const shortPeriod = (period = '') => {
+  const [m = '', y = ''] = String(period).split(' ');
+  return fileSlug(m.slice(0, 3), y);
+};
+
+async function renamePdf(tempUri, name) {
+  const dir = tempUri.substring(0, tempUri.lastIndexOf('/') + 1);
+  const dest = `${dir}${name}`;
+  try { await FileSystem.deleteAsync(dest, { idempotent: true }); } catch (_) {}
+  await FileSystem.moveAsync({ from: tempUri, to: dest });
+  return dest;
+}
+
+export async function renderAndSharePdf({ html, fileName, phone, caption }) {
+  const { uri } = await Print.printToFileAsync({ html: html.replace(/<body([^>]*)>/, `<body$1>${brandBanner()}`) });
+  const dest = await renamePdf(uri, fileName);
+  await shareFileToWhatsApp(dest, phone, caption);
+  return dest;
+}
+
 export function openEmail(to, subject, body) {
   const url = `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(
     subject || ''
@@ -80,9 +116,10 @@ export function openEmail(to, subject, body) {
   Linking.openURL(url).catch(() => Alert.alert('Email Ready', `To: ${to}\n\n${body}`));
 }
 
-export async function printAndShareHtml(html, dialogTitle) {
+export async function printAndShareHtml(html, dialogTitle, fileName) {
   try {
-    const { uri } = await Print.printToFileAsync({ html });
+    const printed = await Print.printToFileAsync({ html });
+    const uri = fileName ? await renamePdf(printed.uri, fileName) : printed.uri;
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle });
     } else {
@@ -126,6 +163,7 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = new
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:32px;">
+    ${brandBanner()}
     <div style="border-bottom:3px solid #0F172A;padding-bottom:14px;display:flex;justify-content:space-between;">
       <div>
         <div style="font-size:11px;font-weight:800;color:#0D6E4F;letter-spacing:1px;">UTILITY HANDOFF SUMMARY</div>
@@ -182,13 +220,9 @@ export async function shareTenantBillPdf({ property, unit, repairs, period = new
   </body></html>`;
 
   try {
-    const [pMonth, pYear] = period.split(' ');
-    const safeProp = property.name.replace(/[^a-zA-Z0-9]/g, '_');
-    const pdfName = `${safeProp}_House_${unit.unitCode}_${pMonth}_${pYear}.pdf`;
+    const pdfName = `${fileSlug(property.name, 'House', unit.unitCode)}_${shortPeriod(period)}.pdf`;
     const { uri: pdfTemp } = await Print.printToFileAsync({ html });
-    const pdfDir = pdfTemp.substring(0, pdfTemp.lastIndexOf('/') + 1);
-    const pdfUri = `${pdfDir}${pdfName}`;
-    await FileSystem.moveAsync({ from: pdfTemp, to: pdfUri });
+    const pdfUri = await renamePdf(pdfTemp, pdfName);
     const tenantMsg =
       `Dear ${unit.tenantName || 'Tenant'},\n\nYour ${period} bill for House ${unit.unitCode} at ${property.name} is attached.\n\nAmount Due: ${fmtKES(b.totalBillable)}\nPay via M-Pesa Paybill ${property.collectionPaybill || contacts?.defaultCollectionPaybill || '759625'}, Account ${acct}\n\nThank you.\n${property.managingAgentName}`;
     const tenantPhone = (unit.tenantPhone || '').replace(/[^0-9]/g, '');
@@ -213,6 +247,7 @@ export async function shareSavedUnitBillPdf(run, bill, tenantPhone) {
     .join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:32px;">
+    ${brandBanner()}
     <h1 style="margin:0;">${run.propertyName} · ${run.period}</h1>
     <p style="color:#475569;">House ${bill.unitCode} (${bill.tierName}) · Tenant: <strong>${bill.tenantName}</strong> · Account: <strong>${bill.accountCode}</strong></p>
     <p>Water: Prev ${bill.waterPrev} → Now ${bill.waterCurr} = <strong>${bill.waterUsed} units</strong> @ KES ${bill.waterRate}</p>
@@ -233,11 +268,8 @@ export async function shareSavedUnitBillPdf(run, bill, tenantPhone) {
   </body></html>`;
   try {
     const { uri: pdfTemp } = await Print.printToFileAsync({ html });
-    const pdfDir = pdfTemp.substring(0, pdfTemp.lastIndexOf('/') + 1);
-    const safeProp = (run.propertyName || '').replace(/[^a-zA-Z0-9]/g, '_');
-    const pdfName = `${safeProp}_House_${bill.unitCode}_${(run.period || '').replace(/\s+/g, '_')}.pdf`;
-    const pdfUri = `${pdfDir}${pdfName}`;
-    await FileSystem.moveAsync({ from: pdfTemp, to: pdfUri });
+    const pdfName = `${fileSlug(run.propertyName, 'House', bill.unitCode)}_${shortPeriod(run.period)}.pdf`;
+    const pdfUri = await renamePdf(pdfTemp, pdfName);
     const msg = `Dear ${bill.tenantName},\n\nYour archived ${run.period} bill for House ${bill.unitCode} at ${run.propertyName} is attached.\n\nTotal Billed: KES ${bill.totalBill.toLocaleString()}\nPay via M-Pesa Paybill ${run.collectionPaybill}, Account ${bill.accountCode}\n\nThank you.\n${run.fieldOfficerName || run.propertyName}`;
     await shareFileToWhatsApp(pdfUri, tenantPhone, msg);
   } catch (e) {
@@ -308,6 +340,7 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
   </style>
   </head>
   <body>
+    ${brandBanner()}
     <div class="header">
       <div>
         <div class="eyebrow">MONTHLY METER READINGS &amp; TENANT BILLING<br/>HANDOFF SHEET</div>
@@ -370,7 +403,7 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
     </div>
   </body></html>`;
 
-  await printAndShareHtml(html, `${property.name} - ${period} Handoff Sheet.pdf`);
+  await printAndShareHtml(html, `${property.name} - ${period} Handoff Sheet`, `${fileSlug(property.name, 'Handoff')}_${shortPeriod(period)}.pdf`);
 }
 
 // 3c. WhatsApp: share both PDF + CSV files sequentially via native share sheet
@@ -429,6 +462,7 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
     </style>
     </head>
     <body>
+    ${brandBanner()}
       <div class="header">
         <div>
           <div class="eyebrow">MONTHLY METER READINGS &amp; TENANT BILLING<br/>HANDOFF SHEET</div>
@@ -574,6 +608,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
 
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:28px;">
+    ${brandBanner()}
     <div style="border-bottom:3px solid #0F172A;padding-bottom:12px;">
       <div style="font-size:11px;font-weight:800;color:#0D6E4F;">MONTHLY FIELD OFFICER BILLING HANDOFF SHEET</div>
       <h1 style="margin:4px 0;font-size:20px;">${property.name} · ${period}</h1>
@@ -598,7 +633,7 @@ export async function shareFieldOfficerSummaryPdf({ property, units, repairs, pe
     </div>
   </body></html>`;
 
-  await printAndShareHtml(html, `${property.name} Field Officer PDF`);
+  await printAndShareHtml(html, `${property.name} Field Officer PDF`, `${fileSlug(property.name, 'Field_Officer')}_${shortPeriod(period)}.pdf`);
 }
 
 // 6. Saved Building Run — WhatsApp Summary (re-share historical archived sheet)
@@ -625,6 +660,7 @@ export async function shareSavedBuildingRunWhatsApp(run) {
   }).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:28px;">
+    ${brandBanner()}
     <div style="border-bottom:3px solid #0F172A;padding-bottom:12px;">
       <div style="font-size:9px;font-weight:800;color:#0D6E4F;text-transform:uppercase;letter-spacing:1px;">ARCHIVED BUILDING BILLS SUMMARY (${(run.period || '').toUpperCase()})</div>
       <h1 style="margin:4px 0;font-size:20px;">${run.propertyName}</h1>
@@ -755,6 +791,7 @@ export function buildOccupancyHtml(ev) {
       : 'TENANT MOVE-OUT & CLOSING METER HANDOVER';
   return `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:32px;">
+    ${brandBanner()}
     <div style="font-size:11px;font-weight:800;color:#0D6E4F;">${title}</div>
     <h1 style="margin:6px 0;">${ev.propertyName} · House ${ev.unitCode}</h1>
     <p>Attention Field Officer: <strong>${ev.fieldOfficerName}</strong></p>
@@ -772,7 +809,7 @@ export function buildOccupancyHtml(ev) {
 }
 
 export async function shareOccupancyNoticePdf(ev) {
-  await printAndShareHtml(buildOccupancyHtml(ev), `Occupancy Notice House ${ev.unitCode}`);
+  await printAndShareHtml(buildOccupancyHtml(ev), `Occupancy Notice House ${ev.unitCode}`, `${fileSlug(ev.propertyName, 'House', ev.unitCode, 'Occupancy_Notice')}.pdf`);
 }
 
 // 5. Accountant Approved Quotation & Payment Voucher PDF + CSV
@@ -795,6 +832,7 @@ export async function shareAccountantVoucherPdf(quotation, contacts) {
     .join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
   <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:30px;">
+    ${brandBanner()}
     <div style="border-bottom:3px solid #0F172A;padding-bottom:12px;display:flex;justify-content:space-between;">
       <div>
         <div style="font-size:11px;font-weight:800;color:#1D4ED8;">APPROVED QUOTATION & PAYMENT VOUCHER</div>
@@ -844,21 +882,54 @@ export async function shareAccountantVoucherPdf(quotation, contacts) {
     </div>` : ''}
   </body></html>`;
   try {
-    const safeRef = quotation.refNumber.replace(/[^a-zA-Z0-9]/g, '_');
-    const safeProp = (quotation.propertyName || '').replace(/[^a-zA-Z0-9]/g, '_');
-    const pdfName = `${safeRef}_${safeProp}_Voucher.pdf`;
+    const pdfName = `CHABRIN_Voucher_${fileSlug(quotation.refNumber || quotation.id)}.pdf`;
     const { uri: pdfTemp } = await Print.printToFileAsync({ html });
-    const pdfDir = pdfTemp.substring(0, pdfTemp.lastIndexOf('/') + 1);
-    const pdfDest = `${pdfDir}${pdfName}`;
-    await FileSystem.moveAsync({ from: pdfTemp, to: pdfDest });
+    const pdfDest = await renamePdf(pdfTemp, pdfName);
     const accountantMsg =
-      `Dear ${contacts?.accountantName || 'Accountant'},\n\nPlease find attached the approved payment voucher ${quotation.refNumber} for ${quotation.propertyName}.\n\nAmount: ${fmtKES(quotation.grandTotal)}\nPayable To: ${quotation.vendorName}\nVia: ${quotation.vendorPaymentDetails}\nPayment Schedule: ${quotation.paymentSchedule}\n\nKindly process payment at your earliest convenience.\n\n${quotation.propertyName}`;
+      `Dear ${contacts?.accountantName || 'Accountant'},\n\nApproved payment voucher ${quotation.refNumber} (${quotation.propertyName}) is attached.\nAmount: ${fmtKES(quotation.grandTotal)} to ${quotation.vendorName}.\n\nKindly process payment. - ${BRAND_NAME} via Cantor`;
     const accountantPhone = (contacts?.accountantPhone || '').replace(/[^0-9]/g, '');
 
     await shareFileToWhatsApp(pdfDest, accountantPhone, accountantMsg);
+    return true;
   } catch (e) {
     if (e && e.message && e.message !== 'User did not share') {
       Alert.alert('Share Error', e.message || 'Could not generate voucher PDF');
     }
+    return false;
+  }
+}
+
+// 6. Vacancy List PDF for the assigned Field Officer
+export async function shareVacancyListPdf({ property, vacancies, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }) }) {
+  const rows = vacancies
+    .map(
+      (v, i) =>
+        `<tr><td style="padding:8px;border-bottom:1px solid #E2E8F0;">${i + 1}</td><td style="padding:8px;border-bottom:1px solid #E2E8F0;font-weight:700;">${v.label}</td><td style="padding:8px;border-bottom:1px solid #E2E8F0;">${v.tierName || ''}</td><td style="padding:8px;border-bottom:1px solid #E2E8F0;">${v.since}</td><td style="padding:8px;border-bottom:1px solid #E2E8F0;">${v.status}</td></tr>`
+    )
+    .join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/></head>
+  <body style="font-family:-apple-system,Helvetica,Arial,sans-serif;background:#FFFFFF;color:#0F172A;padding:30px;">
+    <div style="font-size:11px;font-weight:800;color:#0D6E4F;letter-spacing:1px;">VACANCY LIST</div>
+    <h1 style="margin:4px 0;font-size:21px;">${property.name}</h1>
+    <div style="font-size:12px;color:#475569;margin-bottom:14px;">Attention: ${property.fieldOfficerName || 'Field Officer'} · ${period} · ${vacancies.length} vacant unit${vacancies.length === 1 ? '' : 's'}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr style="background:#0F172A;color:#FFFFFF;"><th style="padding:8px;text-align:left;">#</th><th style="padding:8px;text-align:left;">Unit</th><th style="padding:8px;text-align:left;">Type</th><th style="padding:8px;text-align:left;">Vacant Since</th><th style="padding:8px;text-align:left;">Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="margin-top:18px;font-size:11px;color:#64748B;">Please confirm receipt of this list and advise on viewings or applicants.</p>
+  </body></html>`;
+  try {
+    const fileName = `CHABRIN_Vacancy_List_${fileSlug(property.name)}_${fileSlug(period.split(' ')[0])}.pdf`;
+    const caption = `Vacancy list for ${property.name} (${period}): ${vacancies.length} vacant unit${vacancies.length === 1 ? '' : 's'}. Please confirm receipt. - ${BRAND_NAME} via Cantor`;
+    const phone = (property.agentPhone || '').replace(/[^0-9]/g, '');
+    const { uri } = await Print.printToFileAsync({ html: html.replace(/<body([^>]*)>/, `<body$1>${brandBanner()}`) });
+    const dest = await renamePdf(uri, fileName);
+    await shareFileToWhatsApp(dest, phone, caption);
+    return true;
+  } catch (e) {
+    if (e && e.message && e.message !== 'User did not share') {
+      Alert.alert('Share Error', e.message || 'Could not generate vacancy list');
+    }
+    return false;
   }
 }

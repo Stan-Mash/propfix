@@ -11,7 +11,7 @@ import {
 import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
-import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
+import { dialPhone, shareTenantBillPdf, shareSavedUnitBillPdf } from '../../utils/v3Exports';
 import V3TopBar from '../../components/V3TopBar';
 import V3ExportsModal from '../../components/V3ExportsModal';
 
@@ -210,14 +210,16 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
               </TouchableOpacity>
               <TouchableOpacity
                 style={[s.heroBtn, { backgroundColor: '#059669' }]}
-                onPress={() =>
-                  openWhatsApp(
-                    unit.tenantPhone,
-                    `Hello ${unit.tenantName}, your November bill for House ${unit.unitCode} is ${fmtKES(
-                      currentBill.totalBillable
-                    )}.`
-                  )
-                }
+                onPress={() => {
+                  ws.updateUnit(unit.id, { tenantSlipShared: true });
+                  shareTenantBillPdf({
+                    property,
+                    unit,
+                    repairs: ws.repairs,
+                    period: currentPeriod,
+                    contacts: ws.contacts,
+                  });
+                }}
               >
                 <FontAwesome5 name="whatsapp" size={14} color="#FFFFFF" />
                 <Text style={s.heroBtnTxt}>WhatsApp</Text>
@@ -442,6 +444,12 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
                 onPress={() => openExport({ kind: 'saved_unit_bill', run, bill })}
               >
                 <Text style={[s.pdfMiniTxt, { color: '#0F172A' }]}>PDF</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[s.pdfMini, { backgroundColor: '#059669' }]}
+                onPress={() => shareSavedUnitBillPdf(run, bill, bill.tenantPhone || unit.tenantPhone)}
+              >
+                <Text style={s.pdfMiniTxt}>WA</Text>
               </TouchableOpacity>
             </View>
           ))}
@@ -775,6 +783,10 @@ export default function V3TenantOverviewScreen({ route, navigation }) {
                         },
                         {
                           occupancy: 'vacant',
+                          vacantSince: new Date().toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' }),
+                          vacancyStatus: 'not_shared',
+                          vacancySharedAt: null,
+                          vacancyConfirmedAt: null,
                           tenantName: '',
                           tenantPhone: '',
                           tenantEmail: '',

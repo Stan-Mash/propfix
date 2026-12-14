@@ -702,14 +702,16 @@ export default function V3ExportsModal({ payload, onClose }) {
       : { bg: '#F0FDF4', text: '#065F46', border: '#A7F3D0' };
 
     const handleSendToAccountant = async () => {
-      await shareAccountantVoucherPdf(quotation, contacts);
-      onMarkedSentToAccountant(quotation.id);
-      flash(`PDF Voucher ${quotation.refNumber} sent to ${contacts.accountantName || 'Accountant'}.`);
+      if (await shareAccountantVoucherPdf(quotation, contacts)) {
+        onMarkedSentToAccountant(quotation.id);
+        flash(`PDF Voucher ${quotation.refNumber} sent to ${contacts.accountantName || 'Accountant'}.`);
+      }
     };
     const handleWhatsAppAccountant = async () => {
-      await shareAccountantVoucherPdf(quotation, contacts);
-      onMarkedSentToAccountant(quotation.id);
-      flash(`Voucher sent to Accountant on WhatsApp.`);
+      if (await shareAccountantVoucherPdf(quotation, contacts)) {
+        onMarkedSentToAccountant(quotation.id);
+        flash(`Voucher sent to Accountant on WhatsApp.`);
+      }
     };
     const handleDownloadCsv = async () => {
       await exportAccountantVoucherCsv(quotation);

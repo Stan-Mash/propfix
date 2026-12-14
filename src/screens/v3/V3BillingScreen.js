@@ -15,7 +15,7 @@ import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { StatusPill } from '../../components/V3Chrome';
 import { computeLorryChargesPerUnit, computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
-import { dialPhone, openEmail, openWhatsApp } from '../../utils/v3Exports';
+import { dialPhone, openEmail, shareTenantBillPdf, shareSavedUnitBillPdf } from '../../utils/v3Exports';
 import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
@@ -522,12 +522,7 @@ export default function V3BillingScreen({ route, navigation }) {
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={s.repoWaBtn}
-                      onPress={() =>
-                        openWhatsApp(
-                          ub.tenantPhone,
-                          `Hello ${ub.tenantName}, your ${run.period} bill for House ${ub.unitCode} (${run.propertyName}) is ${fmtKES(ub.totalBill)}. Paybill ${run.collectionPaybill}, Account ${ub.accountCode}.`
-                        )
-                      }
+                      onPress={() => shareSavedUnitBillPdf(run, ub, ub.tenantPhone)}
                     >
                       <FontAwesome5 name="whatsapp" size={14} color="#25D366" />
                     </TouchableOpacity>
@@ -972,10 +967,13 @@ export default function V3BillingScreen({ route, navigation }) {
                         style={s.chipGreen}
                         onPress={() => {
                           ws.updateUnit(u.id, { tenantSlipShared: true });
-                          openWhatsApp(
-                            u.tenantPhone,
-                            `Hello ${u.tenantName}, your ${PERIOD} bill for House ${u.unitCode} (${activeProp.name}) is ${fmtKES(b.totalBillable)} (Water: ${b.waterUsed} units). Paybill ${activeProp.collectionPaybill}, Account ${activeProp.codePrefix}-${u.unitCode}.`
-                          );
+                          shareTenantBillPdf({
+                            property: activeProp,
+                            unit: u,
+                            repairs: ws.repairs,
+                            period: PERIOD,
+                            contacts: ws.contacts,
+                          });
                         }}
                       >
                         <FontAwesome5 name="whatsapp" size={13} color="#FFFFFF" />

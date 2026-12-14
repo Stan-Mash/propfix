@@ -13,9 +13,10 @@ import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
 import { StatusPill } from '../../components/V3Chrome';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
-import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
+import { dialPhone, openWhatsApp, shareTenantBillPdf } from '../../utils/v3Exports';
 import V3TopBar, { ScopePicker } from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
+import V3VacancyRegister from '../../components/V3VacancyRegister';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { propertyNameOf, repairRef, quoteRef, repairLocation, contractorLabel, messagesFor } from '../../utils/v3Labels';
 
@@ -475,10 +476,7 @@ export default function V3HomeScreen({ navigation }) {
                           style={s.chipGreen}
                           onPress={() => {
                             updateUnit(u.id, { tenantSlipShared: true });
-                            openWhatsApp(
-                              u.tenantPhone,
-                              `Hello ${u.tenantName}, your ${period} water & charges bill for House ${u.unitCode} is ${fmtKES(b.totalBillable)}. Paybill ${site.collectionPaybill}, Account ${site.codePrefix}-${u.unitCode}.`
-                            );
+                            shareTenantBillPdf({ property: site, unit: u, repairs, period, contacts });
                           }}
                         >
                           <FontAwesome5 name="whatsapp" size={13} color="#25D366" />
@@ -1116,6 +1114,8 @@ export default function V3HomeScreen({ navigation }) {
               })}
             </View>
           )}
+
+          <V3VacancyRegister ws={ws} />
 
           {/* Tenant Vacate Notices & Move-Ins */}
           {occupancyEvents.length > 0 && (
