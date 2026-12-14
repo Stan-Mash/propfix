@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import CantorWordmark from './CantorWordmark';
+import { WalkTarget, useWalkthrough } from './CantorWalkthrough';
 import { colors, tabularNums } from '../theme';
 
 const EMERALD = colors.emerald; // '#0D6E4F'
@@ -67,6 +68,7 @@ export default function V3TopBar({
   onScopePicker,    // () => void — opens the scope picker sheet
   // V4 — notification bell
   onNotification,   // () => void — opens activity inbox
+  showHelp = true,
   notifCount,       // number — unread count for badge
   // V4 — compact wordmark (replaces title text on Home)
   showWordmark,     // boolean — renders compact CantorWordmark in center
@@ -75,6 +77,7 @@ export default function V3TopBar({
 }) {
   const insets = useSafeAreaInsets();
   const { userProfile } = useAuth();
+  const walk = useWalkthrough();
   const initial = (userProfile?.name || 'S').charAt(0).toUpperCase();
 
   return (
@@ -109,14 +112,16 @@ export default function V3TopBar({
           {showWordmark ? (
             <CantorWordmark compact width={96} />
           ) : scopeLabel && onScopePicker ? (
-            <TouchableOpacity
-              style={s.scopePill}
-              onPress={onScopePicker}
-              activeOpacity={0.8}
-            >
-              <Text style={s.scopeLabel} numberOfLines={1}>{scopeLabel}</Text>
-              <MaterialIcons name="keyboard-arrow-down" size={16} color={EMERALD} />
-            </TouchableOpacity>
+            <WalkTarget id="scope">
+              <TouchableOpacity
+                style={s.scopePill}
+                onPress={onScopePicker}
+                activeOpacity={0.8}
+              >
+                <Text style={s.scopeLabel} numberOfLines={1}>{scopeLabel}</Text>
+                <MaterialIcons name="keyboard-arrow-down" size={16} color={EMERALD} />
+              </TouchableOpacity>
+            </WalkTarget>
           ) : (
             <>
               <Text style={s.title} numberOfLines={1}>{title}</Text>
@@ -130,7 +135,18 @@ export default function V3TopBar({
         {/* ── Right: custom | Notification bell | Profile avatar ── */}
         <View style={s.right}>
           {rightAction}
+          {showHelp && !showBack && walk && (
+            <TouchableOpacity
+              style={s.iconBtn}
+              onPress={walk.start}
+              activeOpacity={0.75}
+              accessibilityLabel="App Walkthrough"
+            >
+              <MaterialIcons name="help-outline" size={22} color="#0D6E4F" />
+            </TouchableOpacity>
+          )}
           {onNotification && (
+            <WalkTarget id="inbox">
             <TouchableOpacity
               style={s.iconBtn}
               onPress={onNotification}
@@ -145,6 +161,7 @@ export default function V3TopBar({
                 </View>
               )}
             </TouchableOpacity>
+            </WalkTarget>
           )}
           {onProfilePress && (
             <TouchableOpacity

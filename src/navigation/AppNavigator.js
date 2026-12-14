@@ -11,6 +11,7 @@ import { AppSettingsProvider } from '../context/AppSettingsContext';
 import { PortfolioProvider } from '../context/PortfolioContext';
 import { TicketsProvider } from '../context/TicketsContext';
 import { V3WorkspaceProvider, useV3Workspace } from '../context/V3WorkspaceContext';
+import { WalkthroughProvider } from '../components/CantorWalkthrough';
 
 import SplashScreen from '../screens/auth/SplashScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
@@ -142,6 +143,7 @@ export default function AppNavigator() {
       <PortfolioProvider>
         <TicketsProvider>
           <V3WorkspaceProvider>
+            <WalkthroughProvider>
             <NavigationContainer theme={NAV_THEME}>
               <Stack.Navigator screenOptions={{ headerShown: false }}>
                 {!user ? (
@@ -171,6 +173,7 @@ export default function AppNavigator() {
                 )}
               </Stack.Navigator>
             </NavigationContainer>
+            </WalkthroughProvider>
           </V3WorkspaceProvider>
         </TicketsProvider>
       </PortfolioProvider>

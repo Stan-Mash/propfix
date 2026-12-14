@@ -17,6 +17,7 @@ import { dialPhone, openWhatsApp, shareTenantBillPdf } from '../../utils/v3Expor
 import V3TopBar, { ScopePicker } from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3VacancyRegister from '../../components/V3VacancyRegister';
+import { WalkTarget } from '../../components/CantorWalkthrough';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { propertyNameOf, repairRef, quoteRef, repairLocation, contractorLabel, messagesFor } from '../../utils/v3Labels';
 
@@ -351,7 +352,7 @@ export default function V3HomeScreen({ navigation }) {
           ) : (
             <>
               {/* Obsidian Monthly Tasks */}
-              <View style={s.obsidian}>
+              <WalkTarget id="ct-overview"><View style={s.obsidian}>
                 <Text style={s.obsEyebrow}>{period.split(' ')[0].toUpperCase()} MONTHLY TASKS</Text>
                 <Text style={s.obsTitle}>{site.name}</Text>
                 <Text style={s.obsSub}>
@@ -359,23 +360,27 @@ export default function V3HomeScreen({ navigation }) {
                 </Text>
 
                 <View style={s.rowGap}>
-                  <TouchableOpacity
-                    style={[s.btnGreen, { flex: 1 }]}
-                    onPress={() => navigation.navigate('Bills')}
-                  >
-                    <MaterialIcons name="receipt-long" size={17} color="#FFFFFF" />
-                    <Text style={s.btnGreenTxt}>Water & Bills</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[s.btnWhite, { flex: 1 }]}
-                    onPress={() => navigation.navigate('Maintenance', { openNew: true })}
-                  >
-                    <MaterialIcons name="photo-camera" size={17} color="#059669" />
-                    <Text style={s.btnWhiteTxt}>Report Repair</Text>
-                  </TouchableOpacity>
+                  <WalkTarget id="ct-bills" style={{ flex: 1 }}>
+                    <TouchableOpacity
+                      style={s.btnGreen}
+                      onPress={() => navigation.navigate('Bills')}
+                    >
+                      <MaterialIcons name="receipt-long" size={17} color="#FFFFFF" />
+                      <Text style={s.btnGreenTxt}>Water & Bills</Text>
+                    </TouchableOpacity>
+                  </WalkTarget>
+                  <WalkTarget id="ct-repair" style={{ flex: 1 }}>
+                    <TouchableOpacity
+                      style={s.btnWhite}
+                      onPress={() => navigation.navigate('Maintenance', { openNew: true })}
+                    >
+                      <MaterialIcons name="photo-camera" size={17} color="#059669" />
+                      <Text style={s.btnWhiteTxt}>Report Repair</Text>
+                    </TouchableOpacity>
+                  </WalkTarget>
                 </View>
 
-                <View style={s.obsFooter}>
+                <WalkTarget id="ct-share"><View style={s.obsFooter}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>
                       Send Building Bills to {(site.fieldOfficerName || 'Officer').split(' ')[0]}
@@ -402,8 +407,8 @@ export default function V3HomeScreen({ navigation }) {
                     <MaterialIcons name="description" size={14} color="#34D399" />
                     <Text style={s.obsSmallBtnTxt}>PDF & Excel</Text>
                   </TouchableOpacity>
-                </View>
-              </View>
+                </View></WalkTarget>
+              </View></WalkTarget>
 
               {/* Open Repairs Quick Bar */}
               <TouchableOpacity
@@ -896,7 +901,7 @@ export default function V3HomeScreen({ navigation }) {
 
           {/* Needs Your Action — Priority Queue */}
           {needsActionCount > 0 && (
-            <View style={{ gap: 10 }}>
+            <WalkTarget id="queue" style={{ gap: 10 }}>
               <View style={s.secHeader}>
                 <View>
                   <Text style={[s.secHeading, { letterSpacing: 0.5 }]}>PRIORITY QUEUE</Text>
@@ -1044,12 +1049,12 @@ export default function V3HomeScreen({ navigation }) {
                   </View>
                 );
               })}
-            </View>
+            </WalkTarget>
           )}
 
           {/* Monthly Bills -> Field Officer */}
           {properties.length > 0 && (
-            <View style={{ gap: 8 }}>
+            <WalkTarget id="bills" style={{ gap: 8 }}>
               <View style={s.secHeader}>
                 <View>
                   <Text style={s.secHeading}>MONTHLY UTILITIES</Text>
@@ -1112,10 +1117,10 @@ export default function V3HomeScreen({ navigation }) {
                   </View>
                 );
               })}
-            </View>
+            </WalkTarget>
           )}
 
-          <V3VacancyRegister ws={ws} />
+          <WalkTarget id="vacancy"><V3VacancyRegister ws={ws} /></WalkTarget>
 
           {/* Tenant Vacate Notices & Move-Ins */}
           {occupancyEvents.length > 0 && (

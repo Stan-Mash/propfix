@@ -16,6 +16,7 @@ import { collection, query, where, getDocs, updateDoc } from 'firebase/firestore
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useV3Workspace } from '../context/V3WorkspaceContext';
+import { useWalkthrough } from './CantorWalkthrough';
 import { colors, tabularNums } from '../theme';
 
 const EMERALD = colors.emerald;
@@ -177,6 +178,7 @@ function PinResetPanel({ caretakers, onManage }) {
 export default function V3SideDrawer({ visible, onClose, navigation }) {
   const insets = useSafeAreaInsets();
   const { userProfile, logout } = useAuth();
+  const walk = useWalkthrough();
   const ws = useV3Workspace();
 
   if (!visible) return null;
@@ -324,6 +326,18 @@ export default function V3SideDrawer({ visible, onClose, navigation }) {
                 <MaterialIcons name="arrow-forward" size={14} color={EMERALD} />
               </TouchableOpacity>
             </Section>
+
+            {!!walk && (
+              <TouchableOpacity
+                style={s.profileLink}
+                onPress={() => { onClose(); setTimeout(walk.start, 350); }}
+                activeOpacity={0.8}
+              >
+                <MaterialIcons name="help-outline" size={16} color="#0D6E4F" />
+                <Text style={[s.profileLinkTxt, { color: '#0D6E4F', fontWeight: '800' }]}>App Walkthrough (How It Works)</Text>
+                <MaterialIcons name="chevron-right" size={14} color="#94A3B8" />
+              </TouchableOpacity>
+            )}
 
             {/* Profile link (always accessible) */}
             <TouchableOpacity
