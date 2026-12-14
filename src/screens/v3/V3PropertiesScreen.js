@@ -23,6 +23,7 @@ import V3TopBar from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import V3VacancyRegister from '../../components/V3VacancyRegister';
+import V3SpendLedger from '../../components/V3SpendLedger';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -324,6 +325,7 @@ export default function V3PropertiesScreen({ navigation }) {
             {[
               { k: 'houses', l: `Houses (${allPropUnits.length})` },
               { k: 'occupancy', l: `Notices (${propEvents.length})` },
+              { k: 'spend', l: 'Repair Spend' },
               { k: 'past_bills', l: `Past Bills (${propPastRuns.length})` },
             ].map((t) => (
               <TouchableOpacity
@@ -392,6 +394,8 @@ export default function V3PropertiesScreen({ navigation }) {
           )}
 
           {/* Past bills tab */}
+          {propSubTab === 'spend' && <V3SpendLedger ws={ws} propertyId={selectedProp.id} />}
+
           {propSubTab === 'past_bills' && (
             <View style={{ gap: 10 }}>
               {/* Current cycle card */}

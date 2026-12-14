@@ -21,6 +21,7 @@ import { StatusPill } from '../../components/V3Chrome';
 import { tabularNums } from '../../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import V3ConversationThread from '../../components/V3ConversationThread';
+import { approvalStamp, approveWithBudgetCheck } from '../../utils/v3Budget';
 import V3FundsTracker, { sendQuoteToAccountant } from '../../components/V3FundsTracker';
 import { FUNDS_STAGES, getFundsStage } from '../../utils/v3Labels';
 
@@ -142,12 +143,11 @@ export default function V3QuotesScreen({ route, navigation }) {
 
   // -- Approve helper --------------------------------------------------------
   const approve = (id) => {
-    ws.updateQuote(id, {
-      status: 'approved',
-      approvedBy: ws.actorName,
-      approvedAt: 'Just now',
+    const q = ws.quotations.find((x) => x.id === id);
+    approveWithBudgetCheck(ws, q, () => {
+      ws.updateQuote(id, { status: 'approved', approvedBy: ws.actorName, ...approvalStamp() });
+      showToast('Quotation approved. Send it to the Accountant to start funds tracking.');
     });
-    showToast('Quotation approved. Tap "To Accountant" to send the PDF voucher.');
   };
 
   // -- Selected quote --------------------------------------------------------
@@ -291,18 +291,20 @@ export default function V3QuotesScreen({ route, navigation }) {
                     <TouchableOpacity
                       style={[s.btnGreen, { marginTop: 8 }]}
                       onPress={() => {
-                        ws.updateQuote(selected.id, {
-                          vendorName: bid.vendorName,
-                          vendorPhone: bid.vendorPhone || selected.vendorPhone,
-                          vendorKraPin: bid.kraPin,
-                          etimsReady: bid.etimsReady,
-                          grandTotal: bid.total,
-                          selectedBidId: bid.id,
-                          status: 'approved',
-                          approvedBy: ws.actorName,
-                          approvedAt: 'Just now',
+                        approveWithBudgetCheck(ws, { ...selected, grandTotal: bid.total }, () => {
+                          ws.updateQuote(selected.id, {
+                            vendorName: bid.vendorName,
+                            vendorPhone: bid.vendorPhone || selected.vendorPhone,
+                            vendorKraPin: bid.kraPin,
+                            etimsReady: bid.etimsReady,
+                            grandTotal: bid.total,
+                            selectedBidId: bid.id,
+                            status: 'approved',
+                            approvedBy: ws.actorName,
+                            ...approvalStamp(),
+                          });
+                          showToast(`Approved ${bid.vendorName}. Ready to send to Accountant.`);
                         });
-                        showToast(`Approved ${bid.vendorName}. Ready to send to Accountant.`);
                       }}
                     >
                       <MaterialIcons name="check" size={15} color="#FFFFFF" />

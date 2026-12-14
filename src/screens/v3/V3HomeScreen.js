@@ -10,6 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusPill } from '../../components/V3Chrome';
 import { useV3Workspace } from '../../context/V3WorkspaceContext';
 import { computeV3UnitBilling, fmtKES } from '../../data/v3SeedData';
@@ -18,6 +19,8 @@ import V3TopBar, { ScopePicker } from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3VacancyRegister from '../../components/V3VacancyRegister';
 import { WalkTarget } from '../../components/CantorWalkthrough';
+import V3SpendLedger from '../../components/V3SpendLedger';
+import { approvalStamp, approveWithBudgetCheck, committedFor, budgetFor } from '../../utils/v3Budget';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { propertyNameOf, repairRef, quoteRef, repairLocation, contractorLabel, messagesFor } from '../../utils/v3Labels';
 
@@ -211,9 +214,11 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
                     activeOpacity={0.8}
                     onPress={() => {
                       if (item.action === 'Approve') {
-                        updateQuote(item.id, { status: 'approved', approvedAt: 'Just now' });
-                        onBack();
-                        navigation?.navigate('QuotesTab', { quoteId: item.id });
+                        approveWithBudgetCheck(ws, quotations.find((q) => q.id === item.id), () => {
+                          updateQuote(item.id, { status: 'approved', approvedBy: ws.actorName, ...approvalStamp() });
+                          onBack();
+                          navigation?.navigate('QuotesTab', { quoteId: item.id });
+                        });
                       } else if (item.action === 'Acknowledge') {
                         updateRepair(item.id, { status: 'resolved', resolvedAt: 'Just now' });
                       } else if (item.action === 'Nudge Officer') {
@@ -257,12 +262,14 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
 
 export default function V3HomeScreen({ navigation }) {
   const ws = useV3Workspace();
+  const insets = useSafeAreaInsets();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const [exportsPayload, setExportsPayload] = useState(null);
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [scopePickerOpen, setScopePickerOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
   const [alertFilter, setAlertFilter] = useState('All');
   const [askComposer, setAskComposer] = useState(null); // { kind:'quote'|'repair', item }
   const [askNote, setAskNote] = useState('');
@@ -272,13 +279,14 @@ export default function V3HomeScreen({ navigation }) {
   // Android back: close inbox overlay or scope picker before native back
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (ledgerOpen) { setLedgerOpen(false); return true; }
       if (inboxOpen) { setInboxOpen(false); return true; }
       if (scopePickerOpen) { setScopePickerOpen(false); return true; }
       if (drawerOpen) { setDrawerOpen(false); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [inboxOpen, scopePickerOpen, drawerOpen]);
+  }, [ledgerOpen, inboxOpen, scopePickerOpen, drawerOpen]);
 
   const activeScope = ws.globalPropId;
   const setActiveScope = ws.setGlobalPropId;
@@ -537,10 +545,10 @@ export default function V3HomeScreen({ navigation }) {
   // ---- LANDLORD & MANAGER VIEW ----
   const scopeFilter = (item) => activeScope === 'all' || item.propertyId === activeScope;
 
-  const approvedSpend = quotations
-    .filter((q) => q.status === 'approved' && q.costBearer !== 'tenant_recharge' && scopeFilter(q))
-    .reduce((sum, q) => sum + (Number(q.grandTotal) || 0), 0);
-  const budget = Number(contacts.monthlyMaintenanceBudget) || 120000;
+  const scopePropId = activeScope === 'all' ? null : activeScope;
+  const approvedSpend = committedFor(quotations, scopePropId);
+  const propertyBudget = budgetFor(properties, scopePropId);
+  const budget = propertyBudget || (scopePropId ? 0 : Number(contacts.monthlyMaintenanceBudget) || 0);
   const budgetPct = budget > 0 ? Math.min(100, Math.round((approvedSpend / budget) * 100)) : 0;
   const pendingQuotes = quotations.filter((q) => q.status === 'pending' && scopeFilter(q));
   const pendingQuotesTotal = pendingQuotes.reduce((sum, q) => sum + (Number(q.grandTotal) || 0), 0);
@@ -709,6 +717,20 @@ export default function V3HomeScreen({ navigation }) {
         </View>
       )}
 
+      {ledgerOpen && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#F8FAFC', zIndex: 998 }}>
+          <View style={{ paddingTop: insets.top + 10, paddingHorizontal: 16, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }}>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '800', color: '#0F172A' }}>Repair Budget & Spend</Text>
+            <TouchableOpacity onPress={() => setLedgerOpen(false)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialIcons name="close" size={22} color="#64748B" />
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+            <V3SpendLedger ws={ws} propertyId={scopePropId} />
+          </ScrollView>
+        </View>
+      )}
+
       {/* Activity Inbox overlay */}
       {inboxOpen ? (
         <ActivityInboxView onBack={() => setInboxOpen(false)} unreadCount={needsActionCount} ws={ws} navigation={navigation} />
@@ -826,11 +848,13 @@ export default function V3HomeScreen({ navigation }) {
           {/* Dark Architectural Emerald Hero Card */}
           <View style={s.heroCard}>
             <View style={s.rowBetween}>
-              <View style={{ flex: 1 }}>
+              <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.8} onPress={() => setLedgerOpen(true)}>
                 <Text style={s.heroEyebrow}>APPROVED REPAIRS SPEND · {period.toUpperCase()}</Text>
                 <Text style={s.heroBig}>{fmtKES(approvedSpend)}</Text>
-                <Text style={s.heroSub}>Monthly repair budget: {fmtKES(budget)}</Text>
-              </View>
+                <Text style={s.heroSub}>
+                  {budget > 0 ? `Monthly repair budget: ${fmtKES(budget)}` : 'No budget set. Tap to set one'} · View ledger →
+                </Text>
+              </TouchableOpacity>
               <View style={s.pctPill}>
                 <Text style={s.pctPillTxt}>{budgetPct}%</Text>
               </View>
