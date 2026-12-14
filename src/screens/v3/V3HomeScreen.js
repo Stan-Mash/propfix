@@ -20,7 +20,7 @@ import V3SideDrawer from '../../components/V3SideDrawer';
 import V3VacancyRegister from '../../components/V3VacancyRegister';
 import { WalkTarget } from '../../components/CantorWalkthrough';
 import V3SpendLedger from '../../components/V3SpendLedger';
-import { approvalStamp, approveWithBudgetCheck, committedFor, budgetFor } from '../../utils/v3Budget';
+import { approvalStamp, requestApproval, committedFor, budgetFor } from '../../utils/v3Budget';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { propertyNameOf, repairRef, quoteRef, repairLocation, contractorLabel, messagesFor } from '../../utils/v3Labels';
 
@@ -36,11 +36,31 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
   const signOffRepairs = repairs.filter((r) => r.status === 'pending_signoff');
   const warrantyRepairs = repairs.filter((r) => r.warrantyClaimAlert && r.status !== 'resolved');
 
+  const budgetAlerts = properties
+    .filter((p) => Number(p.repairBudget) > 0)
+    .map((p) => ({ p, pct: Math.round((committedFor(quotations, p.id) / Number(p.repairBudget)) * 100) }))
+    .filter((x) => x.pct >= 85)
+    .map(({ p, pct }) => ({
+      id: `budget_${p.id}`,
+      icon: 'account-balance-wallet',
+      title: `${pct >= 100 ? 'Over budget' : 'Budget alert'} — ${p.name} at ${pct}%`,
+      body: `${fmtKES(committedFor(quotations, p.id))} of ${fmtKES(Number(p.repairBudget))} monthly repair budget used. Tap the Home budget card for the ledger.`,
+      ref: 'Repair budget',
+      kind: 'budget',
+      amount: 0,
+      property: p.name,
+      urgent: pct >= 100,
+      action: null,
+    }));
+
   const needsActionItems = [
+    ...budgetAlerts,
     ...pendingQuotes.map((q) => ({
       id: q.id,
       icon: 'description',
-      title: `Quote approval pending — ${q.vendorName || 'Vendor'}`,
+      title: q.escalatedAt
+        ? `Escalated by ${q.escalatedBy || 'manager'} — ${q.vendorName || 'Vendor'}`
+        : `Quote approval pending — ${q.vendorName || 'Vendor'}`,
       body: `${(repairs.find((r) => r.id === q.repairId) || {}).title || q.description || 'Repair quote'}`,
       ref: quoteRef(q),
       kind: 'quote',
@@ -214,8 +234,8 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
                     activeOpacity={0.8}
                     onPress={() => {
                       if (item.action === 'Approve') {
-                        approveWithBudgetCheck(ws, quotations.find((q) => q.id === item.id), () => {
-                          updateQuote(item.id, { status: 'approved', approvedBy: ws.actorName, ...approvalStamp() });
+                        requestApproval(ws, quotations.find((q) => q.id === item.id), () => {
+                          updateQuote(item.id, { status: 'approved', approvedBy: ws.actorName, ...approvalStamp(ws.role) });
                           onBack();
                           navigation?.navigate('QuotesTab', { quoteId: item.id });
                         });

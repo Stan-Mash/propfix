@@ -5,6 +5,7 @@ export const V3_CONTACTS_POPULATED = {
   companyName: 'Mwangi Holdings Portfolio',
   companyPhone: '+254 722 418 900',
   monthlyMaintenanceBudget: 120000,
+  managerApprovalLimit: 25000,
   pettyCashLimit: 3000,
   defaultWaterRate: 65,
   accountantFirm: 'Wanjiru & Associates Accountants',

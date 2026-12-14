@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { fmtKES } from '../data/v3SeedData';
-import { spendSummary, quoteDate } from '../utils/v3Budget';
+import { spendSummary, quoteDate, managerLimit } from '../utils/v3Budget';
 import { FUNDS_STAGES, getFundsStage } from '../utils/v3Labels';
 
 const monthLabel = (d) => d.toLocaleDateString('en-KE', { month: 'long', year: 'numeric' });
@@ -62,6 +62,61 @@ function PropertyBudget({ ws, property, summary }) {
   );
 }
 
+function ManagerLimit({ ws }) {
+  const limit = managerLimit(ws);
+  const [draft, setDraft] = useState(limit ? String(limit) : '');
+  const [editing, setEditing] = useState(false);
+  if (ws.role !== 'landlord') {
+    return (
+      <View style={st.block}>
+        <Text style={st.propName}>Your approval limit</Text>
+        <Text style={st.sub}>
+          {limit ? `You can approve quotes up to ${fmtKES(limit)} each, within the property budget. Anything above goes to the landlord.` : 'The landlord approves all quotes. You can escalate them from the Quotes tab.'}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={st.block}>
+      <View style={st.rowBetween}>
+        <Text style={st.propName}>Manager approval limit</Text>
+        {!editing && (
+          <TouchableOpacity onPress={() => setEditing(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Text style={st.link}>{limit ? 'Edit limit' : 'Set limit'}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+      {editing ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <TextInput
+            style={st.input}
+            value={draft}
+            onChangeText={setDraft}
+            keyboardType="numeric"
+            placeholder="Max KES per quote (0 = landlord only)"
+            placeholderTextColor="#94A3B8"
+          />
+          <TouchableOpacity
+            style={st.saveBtn}
+            onPress={() => {
+              ws.updateContacts({ ...ws.contacts, managerApprovalLimit: parseFloat(draft) || 0 });
+              setEditing(false);
+            }}
+          >
+            <Text style={st.saveTxt}>Save</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <Text style={st.sub}>
+          {limit
+            ? `Managers can approve quotes up to ${fmtKES(limit)} each, if the property stays within budget. Larger quotes are escalated to you.`
+            : 'Not set: only you can approve quotes. Managers can escalate them to you.'}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 export default function V3SpendLedger({ ws, propertyId }) {
   const month = new Date();
   const props = (ws.properties || []).filter((p) => !propertyId || p.id === propertyId);
@@ -89,6 +144,8 @@ export default function V3SpendLedger({ ws, propertyId }) {
         <View style={st.stat}><Text style={st.num}>{fmtKES(s.disbursed)}</Text><Text style={st.cap}>Disbursed</Text></View>
         <View style={st.stat}><Text style={[st.num, { color: '#B45309' }]}>{fmtKES(s.pending)}</Text><Text style={st.cap}>Awaiting approval</Text></View>
       </View>
+
+      <ManagerLimit ws={ws} />
 
       {props.map((p) => (
         <PropertyBudget key={p.id} ws={ws} property={p} summary={spendSummary(ws, p.id, month)} />
@@ -129,6 +186,11 @@ export default function V3SpendLedger({ ws, propertyId }) {
                   <Text style={[st.sub, { color: '#0D6E4F', fontWeight: '700' }]}>
                     {stageLabel}{ref ? ` · Ref ${ref}` : ''}
                   </Text>
+                  {q.approvedBy ? (
+                    <Text style={st.sub}>
+                      Approved by {q.approvedBy}{q.approvedByRole === 'manager' ? ' (Manager)' : q.approvedByRole === 'landlord' ? ' (Landlord)' : ''}
+                    </Text>
+                  ) : null}
                 </View>
                 <Text style={st.amt}>{fmtKES(q.grandTotal)}</Text>
               </View>

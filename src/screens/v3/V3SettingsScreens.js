@@ -331,6 +331,17 @@ export function V3WorkspaceDefaultsScreen({ navigation }) {
               setDraft((d) => ({ ...d, monthlyMaintenanceBudget: parseFloat(v) || 0 }))
             }
           />
+          <Text style={s.muted}>Manager Approval Limit (KES per quote, 0 = landlord only)</Text>
+          <TextInput
+            style={s.input}
+            editable={ws.role === 'landlord'}
+            keyboardType="numeric"
+            value={draft.managerApprovalLimit ? String(draft.managerApprovalLimit) : ''}
+            placeholder="0"
+            onChangeText={(v) =>
+              setDraft((d) => ({ ...d, managerApprovalLimit: parseFloat(v) || 0 }))
+            }
+          />
           <Text style={s.muted}>Default Water Rate (KES per unit)</Text>
           <TextInput
             style={s.input}

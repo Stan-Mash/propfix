@@ -42,7 +42,8 @@ export const spendSummary = (ws, propertyId, month = new Date()) => {
   return { lines, committed, disbursed, recoverable, pending };
 };
 
-export const approvalStamp = () => ({
+export const approvalStamp = (role) => ({
+  approvedByRole: role || undefined,
   approvedAt: new Date().toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' }),
   approvedAtIso: new Date().toISOString(),
 });
@@ -63,4 +64,58 @@ export function approveWithBudgetCheck(ws, quote, onApprove) {
       { text: 'Approve anyway', style: 'destructive', onPress: onApprove },
     ]
   );
+}
+
+export const managerLimit = (ws) => Number(ws.contacts?.managerApprovalLimit) || 0;
+
+const propOf = (ws, quote) =>
+  ws.allProperties?.find((p) => p.id === quote.propertyId) || ws.properties.find((p) => p.id === quote.propertyId);
+
+// Why a manager cannot approve this quote alone, or '' when they can.
+export function escalationReason(ws, quote) {
+  const amount = Number(quote.grandTotal) || 0;
+  const limit = managerLimit(ws);
+  if (!limit) return 'No approval limit has been set for managers. The landlord approves all quotes.';
+  if (amount > limit) return `${fmtKES(amount)} is above your ${fmtKES(limit)} per-quote approval limit.`;
+  const prop = propOf(ws, quote);
+  const budget = Number(prop?.repairBudget) || 0;
+  if (budget && quote.costBearer !== 'tenant_recharge') {
+    const committed = committedFor(ws.quotations, quote.propertyId);
+    if (committed + amount > budget) {
+      return `Approving would take ${prop.name} ${fmtKES(committed + amount - budget)} over its ${fmtKES(budget)} monthly budget. Only the landlord can override a budget.`;
+    }
+  }
+  return '';
+}
+
+export const needsEscalation = (ws, quote) => ws.role === 'manager' && !!escalationReason(ws, quote);
+
+// Single approval entry point: landlord gets the budget check, manager is held to the delegated limit.
+export function requestApproval(ws, quote, onApprove) {
+  if (ws.role === 'landlord') return approveWithBudgetCheck(ws, quote, onApprove);
+  if (ws.role !== 'manager') return undefined;
+  const reason = escalationReason(ws, quote);
+  if (!reason) return onApprove();
+  Alert.alert('Landlord approval needed', reason, [
+    { text: 'Cancel', style: 'cancel' },
+    {
+      text: quote.escalatedAt ? 'Remind Landlord' : 'Send to Landlord',
+      onPress: () => {
+        ws.updateQuote(quote.id, {
+          escalatedAt: new Date().toISOString(),
+          escalatedBy: ws.actorName,
+          escalationReason: reason,
+        });
+        ws.addMessage({
+          targetType: 'quote',
+          targetId: quote.id,
+          propertyName: propOf(ws, quote)?.name || '',
+          unitCode: quote.unitOrArea || '',
+          text: `Escalated for landlord approval (${fmtKES(Number(quote.grandTotal) || 0)}). ${reason}`,
+        });
+        Alert.alert('Sent', 'The landlord has been asked to approve this quote.');
+      },
+    },
+  ]);
+  return undefined;
 }

@@ -21,7 +21,7 @@ import { StatusPill } from '../../components/V3Chrome';
 import { tabularNums } from '../../theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import V3ConversationThread from '../../components/V3ConversationThread';
-import { approvalStamp, approveWithBudgetCheck } from '../../utils/v3Budget';
+import { approvalStamp, requestApproval, needsEscalation } from '../../utils/v3Budget';
 import V3FundsTracker, { sendQuoteToAccountant } from '../../components/V3FundsTracker';
 import { FUNDS_STAGES, getFundsStage } from '../../utils/v3Labels';
 
@@ -141,11 +141,13 @@ export default function V3QuotesScreen({ route, navigation }) {
     return () => sub.remove();
   }, [askQuote, selectedId, newOpen, drawerOpen]);
 
+  const canDecide = ws.role === 'landlord' || ws.role === 'manager';
+
   // -- Approve helper --------------------------------------------------------
   const approve = (id) => {
     const q = ws.quotations.find((x) => x.id === id);
-    approveWithBudgetCheck(ws, q, () => {
-      ws.updateQuote(id, { status: 'approved', approvedBy: ws.actorName, ...approvalStamp() });
+    requestApproval(ws, q, () => {
+      ws.updateQuote(id, { status: 'approved', approvedBy: ws.actorName, ...approvalStamp(ws.role) });
       showToast('Quotation approved. Send it to the Accountant to start funds tracking.');
     });
   };
@@ -287,11 +289,11 @@ export default function V3QuotesScreen({ route, navigation }) {
                     </View>
                     <Text style={s.amount}>{fmtKES(bid.total)}</Text>
                   </View>
-                  {ws.role === 'landlord' && (
+                  {canDecide && (
                     <TouchableOpacity
                       style={[s.btnGreen, { marginTop: 8 }]}
                       onPress={() => {
-                        approveWithBudgetCheck(ws, { ...selected, grandTotal: bid.total }, () => {
+                        requestApproval(ws, { ...selected, grandTotal: bid.total }, () => {
                           ws.updateQuote(selected.id, {
                             vendorName: bid.vendorName,
                             vendorPhone: bid.vendorPhone || selected.vendorPhone,
@@ -301,7 +303,7 @@ export default function V3QuotesScreen({ route, navigation }) {
                             selectedBidId: bid.id,
                             status: 'approved',
                             approvedBy: ws.actorName,
-                            ...approvalStamp(),
+                            ...approvalStamp(ws.role),
                           });
                           showToast(`Approved ${bid.vendorName}. Ready to send to Accountant.`);
                         });
@@ -354,14 +356,14 @@ export default function V3QuotesScreen({ route, navigation }) {
           </View>
 
           {/* Approve / Decline (pending + landlord) - in body, 2-col */}
-          {selected.status === 'pending' && ws.role === 'landlord' && (
+          {selected.status === 'pending' && canDecide && (
             <View style={s.approveRow}>
               <TouchableOpacity
                 style={[s.btnGreen, { flex: 1 }]}
                 onPress={() => approve(selected.id)}
               >
                 <MaterialIcons name="check" size={16} color="#FFFFFF" />
-                <Text style={s.btnGreenTxt}>Approve Quote</Text>
+                <Text style={s.btnGreenTxt}>{needsEscalation(ws, selected) ? 'Send to Landlord' : 'Approve Quote'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[s.btnDecline, { flex: 1 }]}
@@ -560,16 +562,16 @@ export default function V3QuotesScreen({ route, navigation }) {
                   </TouchableOpacity>
 
                   <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {q.status === 'pending' && ws.role === 'landlord' && (
+                    {q.status === 'pending' && canDecide && (
                       <TouchableOpacity
                         style={s.btnGreenSmall}
                         onPress={(e) => { e.stopPropagation?.(); approve(q.id); }}
                       >
                         <MaterialIcons name="check" size={14} color="#FFFFFF" />
-                        <Text style={s.btnGreenSmallTxt}>Approve</Text>
+                        <Text style={s.btnGreenSmallTxt}>{needsEscalation(ws, q) ? 'Escalate' : 'Approve'}</Text>
                       </TouchableOpacity>
                     )}
-                    {q.status === 'pending' && ws.role === 'landlord' && (
+                    {q.status === 'pending' && canDecide && (
                       <TouchableOpacity
                         style={s.btnWarnSmall}
                         onPress={(e) => {
