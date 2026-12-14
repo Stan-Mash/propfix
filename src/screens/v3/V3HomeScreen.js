@@ -17,6 +17,7 @@ import { dialPhone, openWhatsApp } from '../../utils/v3Exports';
 import V3TopBar, { ScopePicker } from '../../components/V3TopBar';
 import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
+import { propertyNameOf, repairRef, quoteRef, repairLocation, contractorLabel, messagesFor } from '../../utils/v3Labels';
 
 // ---- ACTIVITY INBOX ----
 const INBOX_TABS = ['Needs Action', 'Messages', 'Agency Handoffs'];
@@ -36,7 +37,8 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
       icon: 'description',
       title: `Quote approval pending — ${q.vendorName || 'Vendor'}`,
       body: `${(repairs.find((r) => r.id === q.repairId) || {}).title || q.description || 'Repair quote'}`,
-      ref: q.refNumber || `Q-${q.id?.slice(-4)}`,
+      ref: quoteRef(q),
+      kind: 'quote',
       amount: Number(q.grandTotal) || 0,
       property: (properties.find((p) => p.id === q.propertyId) || {}).name || '—',
       urgent: true,
@@ -46,8 +48,9 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
       id: r.id,
       icon: 'assignment-turned-in',
       title: `Sign-off needed — ${r.title || 'Repair'}`,
-      body: `House ${r.unitCode || '—'} · ${r.vendorName || 'Contractor'}`,
-      ref: r.refNumber || `R-${r.id?.slice(-4)}`,
+      body: `${repairLocation(r)} · ${contractorLabel(r)}`,
+      ref: repairRef(r),
+      kind: 'repair',
       amount: Number(r.approvedCost) || 0,
       property: (properties.find((p) => p.id === r.propertyId) || {}).name || '—',
       urgent: true,
@@ -57,14 +60,42 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
       id: r.id,
       icon: 'warning',
       title: `Warranty alert — ${r.title || 'Repair'}`,
-      body: `${(properties.find((p) => p.id === r.propertyId) || {}).name || '—'} · ${r.vendorName || '—'}`,
-      ref: r.refNumber || `R-${r.id?.slice(-4)}`,
+      body: `${repairLocation(r)} · ${contractorLabel(r)}`,
+      ref: repairRef(r),
+      kind: 'repair',
       amount: 0,
       property: (properties.find((p) => p.id === r.propertyId) || {}).name || '—',
       urgent: true,
       action: 'Open Thread',
     })),
   ];
+
+  const messageItems = (() => {
+    const byTarget = new Map();
+    (ws.messages || []).forEach((m) => byTarget.set(`${m.targetType}:${m.targetId}`, m));
+    return Array.from(byTarget.values())
+      .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
+      .map((m) => {
+        const isQuote = m.targetType === 'quote';
+        const target = isQuote ? quotations.find((q) => q.id === m.targetId) : repairs.find((r) => r.id === m.targetId);
+        if (!target) return null;
+        const count = messagesFor(ws.messages, m.targetType, m.targetId).length;
+        return {
+          id: `thread_${m.targetType}_${m.targetId}`,
+          targetId: m.targetId,
+          kind: m.targetType,
+          icon: 'chat-bubble-outline',
+          title: `${isQuote ? 'Quote' : 'Repair'} thread · ${count} message${count !== 1 ? 's' : ''}`,
+          body: `${m.sender}: ${m.text}`,
+          ref: isQuote ? quoteRef(target) : repairRef(target),
+          amount: 0,
+          property: m.propertyName || propertyNameOf(properties, target.propertyId) || '—',
+          urgent: false,
+          action: 'Open Thread',
+        };
+      })
+      .filter(Boolean);
+  })();
 
   const handoffItems = properties
     .filter((p) => p.cycleStatus === 'exported_to_agent' || p.cycleStatus === 'acknowledged_by_agency')
@@ -82,7 +113,7 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
 
   const tabContent = {
     'Needs Action': needsActionItems,
-    'Messages': [],
+    'Messages': messageItems,
     'Agency Handoffs': handoffItems,
   };
   const items = tabContent[activeTab] || [];
@@ -190,7 +221,9 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
                         if (updateProperty) updateProperty(item.id, { lastNudgedAt: 'Just now' });
                       } else if (item.action === 'Open Thread') {
                         onBack();
-                        navigation?.navigate('Maintenance', { repairId: item.id });
+                        const tid = item.targetId || item.id;
+                        if (item.kind === 'quote') navigation?.navigate('QuotesTab', { quoteId: tid });
+                        else navigation?.navigate('Maintenance', { repairId: tid });
                       }
                     }}
                   >
@@ -202,7 +235,7 @@ function ActivityInboxView({ onBack, unreadCount, ws, navigation }) {
                       activeOpacity={0.8}
                       onPress={() => {
                         onBack();
-                        const isQuote = quotations.some((q) => q.id === item.id);
+                        const isQuote = item.kind ? item.kind === 'quote' : quotations.some((q) => q.id === item.id);
                         if (isQuote) navigation?.navigate('QuotesTab', { quoteId: item.id });
                         else navigation?.navigate('Maintenance', { repairId: item.id });
                       }}
@@ -585,7 +618,7 @@ export default function V3HomeScreen({ navigation }) {
             {askSent && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#064E3B', borderRadius: 10, padding: 12 }}>
                 <MaterialIcons name="check-circle" size={16} color="#34D399" />
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#ECFDF5' }}>Query logged on thread</Text>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#ECFDF5' }}>Query added to conversation thread</Text>
               </View>
             )}
             <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 12, gap: 4 }}>
@@ -642,12 +675,14 @@ export default function V3HomeScreen({ navigation }) {
                 style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#0D6E4F', alignItems: 'center', justifyContent: 'center' }}
                 onPress={() => {
                   if (!askNote.trim()) return;
-                  const note = `Ask — ${askComposer.kind === 'quote' ? 'Quote' : 'Repair'} ${askComposer.item.refNumber || askComposer.item.workOrderNo || ''}: ${askNote.trim()}`;
-                  if (askComposer.kind === 'quote') {
-                    updateQuote(askComposer.item.id, { notes: [...(askComposer.item.notes || []), { id: `ask_${Date.now()}`, author: actorName || 'Manager', text: note, time: 'Just now' }] });
-                  } else {
-                    updateRepair(askComposer.item.id, { notes: [...(askComposer.item.notes || []), { id: `ask_${Date.now()}`, author: actorName || 'Manager', text: note, time: 'Just now' }] });
-                  }
+                  const it = askComposer.item;
+                  ws.addMessage({
+                    targetType: askComposer.kind,
+                    targetId: it.id,
+                    propertyName: propertyNameOf(ws.properties, it.propertyId),
+                    unitCode: it.unitCode || '',
+                    text: askNote,
+                  });
                   setAskNote('');
                   setAskSent(true);
                   setTimeout(() => { setAskSent(false); setAskComposer(null); }, 1600);

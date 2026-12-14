@@ -19,6 +19,8 @@ import V3SideDrawer from '../../components/V3SideDrawer';
 import V3ExportsModal from '../../components/V3ExportsModal';
 import { StatusPill } from '../../components/V3Chrome';
 import { tabularNums } from '../../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import V3ConversationThread from '../../components/V3ConversationThread';
 
 const { height: SH } = Dimensions.get('window');
 
@@ -45,6 +47,7 @@ function Toast({ msg }) {
 }
 
 export default function V3QuotesScreen({ route, navigation }) {
+  const insets = useSafeAreaInsets();
   const ws = useV3Workspace();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tab, setTab] = useState('pending');
@@ -336,6 +339,16 @@ export default function V3QuotesScreen({ route, navigation }) {
             </View>
           </View>
 
+          <View style={{ paddingHorizontal: 4, marginBottom: 12 }}>
+            <V3ConversationThread
+              ws={ws}
+              targetType="quote"
+              targetId={selected.id}
+              propertyName={ws.properties.find((p) => p.id === selected.propertyId)?.name || ''}
+              unitCode={selected.unitOrArea || ''}
+            />
+          </View>
+
           {/* Approve / Decline (pending + landlord) - in body, 2-col */}
           {selected.status === 'pending' && ws.role === 'landlord' && (
             <View style={s.approveRow}>
@@ -606,7 +619,7 @@ export default function V3QuotesScreen({ route, navigation }) {
           style={s.sheetContainer}
         >
             {/* Sheet header */}
-            <View style={s.sheetHeader}>
+            <View style={[s.sheetHeader, { paddingTop: insets.top + 14 }]}>
               <View>
                 <Text style={s.sheetEyebrow}>New Work Order</Text>
                 <Text style={s.sheetTitle}>New Fundi Quotation</Text>
@@ -852,16 +865,19 @@ export default function V3QuotesScreen({ route, navigation }) {
                 style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#0D6E4F', alignItems: 'center', justifyContent: 'center' }}
                 onPress={() => {
                   if (!askNoteQ.trim()) return;
-                  const noteText = `Ask — Quote ${askQuote.refNumber || ''}: ${askNoteQ.trim()}`;
-                  ws.updateQuote(askQuote.id, {
-                    notes: [...(askQuote.notes || []), { id: `ask_${Date.now()}`, author: ws.actorName || 'Manager', text: noteText, time: 'Just now' }],
+                  ws.addMessage({
+                    targetType: 'quote',
+                    targetId: askQuote.id,
+                    propertyName: ws.properties.find((p) => p.id === askQuote.propertyId)?.name || '',
+                    unitCode: askQuote.unitOrArea || '',
+                    text: askNoteQ,
                   });
                   setAskQuote(null);
                   setAskNoteQ('');
-                  showToast('Query logged on quote thread.');
+                  showToast('Query added to quote conversation thread.');
                 }}
               >
-                <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>Log Query</Text>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>Send Query</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={{ flex: 1, height: 44, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}

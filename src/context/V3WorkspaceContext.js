@@ -57,6 +57,7 @@ export function V3WorkspaceProvider({ children }) {
   const [workers, setWorkers] = useState(V3_INITIAL_WORKERS);
   const [vendors, setVendors] = useState(V3_INITIAL_VENDORS);
   const [preventive, setPreventive] = useState(V3_INITIAL_PREVENTIVE);
+  const [messages, setMessages] = useState([]);
   const [globalPropId, setGlobalPropId] = useState('all');
   const [ready, setReady] = useState(false);
 
@@ -75,6 +76,7 @@ export function V3WorkspaceProvider({ children }) {
       workers,
       vendors,
       preventive,
+      messages,
     };
   }, [
     contacts,
@@ -87,6 +89,7 @@ export function V3WorkspaceProvider({ children }) {
     workers,
     vendors,
     preventive,
+    messages,
   ]);
 
   const persistNow = (overrideState) => {
@@ -130,6 +133,7 @@ export function V3WorkspaceProvider({ children }) {
           if (Array.isArray(d.workers)) setWorkers(d.workers);
           if (Array.isArray(d.vendors)) setVendors(d.vendors);
           if (Array.isArray(d.preventive)) setPreventive(d.preventive);
+          if (Array.isArray(d.messages)) setMessages(d.messages);
         } else {
           // First time opening V3: seed exact V3 test data automatically so the app is ready immediately!
           const initialPayload = {
@@ -331,6 +335,28 @@ export function V3WorkspaceProvider({ children }) {
     persistNow({ ...latestRef.current, quotations: nextQuotes });
   };
 
+  const addMessage = ({ targetType, targetId, propertyName = '', unitCode = '', text, status = 'sent' }) => {
+    const created = {
+      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      targetType,
+      targetId,
+      propertyName,
+      unitCode,
+      sender: actorName,
+      senderRole: role,
+      text: String(text || '').trim(),
+      timestamp: new Date().toISOString(),
+      status,
+    };
+    if (!created.text) return null;
+    setMessages((prev) => {
+      const next = [...prev, created];
+      persistNow({ ...latestRef.current, messages: next });
+      return next;
+    });
+    return created;
+  };
+
   const recordOccupancyEvent = (eventInput, unitPatch) => {
     const createdEvent = {
       ...eventInput,
@@ -467,7 +493,8 @@ export function V3WorkspaceProvider({ children }) {
     setWorkers(demo.workers);
     setVendors(demo.vendors);
     setPreventive(demo.preventive);
-    persistNow(demo);
+    setMessages([]);
+    persistNow({ ...demo, messages: [] });
   };
 
   return (
@@ -488,6 +515,8 @@ export function V3WorkspaceProvider({ children }) {
         workers,
         vendors,
         preventive,
+        messages,
+        addMessage,
         updateContacts,
         createProperty,
         updateProperty,

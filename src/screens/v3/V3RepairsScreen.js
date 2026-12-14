@@ -1,4 +1,6 @@
 ﻿import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import V3ConversationThread from '../../components/V3ConversationThread';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, FlatList,
   Modal, StyleSheet, Alert, Image, ActivityIndicator, Dimensions, BackHandler,
@@ -200,6 +202,7 @@ function normalizeMedia(richArr, uriArr) {
 
 // --- Report Repair Sheet ------------------------------------------------------
 function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId, prefillUnitCode }) {
+  const insets = useSafeAreaInsets();
   const [propId,       setPropId]       = useState(prefillPropertyId || '');
   const [unitCode,     setUnitCode]     = useState(prefillUnitCode || '');
   const [trade,        setTrade]        = useState('Plumbing');
@@ -304,7 +307,7 @@ function ReportRepairSheet({ visible, onClose, navigation, ws, prefillPropertyId
       <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
         <View style={rr.sheet}>
           {/* Header */}
-          <View style={rr.header}>
+          <View style={[rr.header, { paddingTop: insets.top + 16 }]}>
             <View style={{ flex: 1 }}>
               <Text style={rr.newLabel}>New Work Order</Text>
               <Text style={rr.sheetTitle}>Report Repair (Photos & Video)</Text>
@@ -876,6 +879,16 @@ function WorkOrderDetail({ repair, onClose, navigation, ws }) {
                       </Text>}
                 </TouchableOpacity>
               )}
+            </View>
+
+            <View style={wd.card}>
+              <V3ConversationThread
+                ws={ws}
+                targetType="repair"
+                targetId={repair.id}
+                propertyName={repair.propertyName || ''}
+                unitCode={repair.unitCode || ''}
+              />
             </View>
 
             {/* -- Step 5 - Site Updates / Progress Thread -- */}

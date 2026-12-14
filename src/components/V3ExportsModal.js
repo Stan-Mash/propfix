@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
 import { MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   shareTenantBillPdf,
   shareFieldOfficerPackBothFiles,
@@ -148,13 +149,13 @@ export default function V3ExportsModal({ payload, onClose }) {
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
         <View style={[s.shell, { backgroundColor: C.obsidian }]}>
           {/* Header */}
-          <View style={s.header}>
+          <SafeHeader>
             <View style={s.headerText}>
               <Text style={s.eyebrow}>Monthly Agent Billing Sheet · {period}</Text>
               <Text style={s.title} numberOfLines={1}>{property.name}</Text>
             </View>
             <CloseBtn onClose={onClose} />
-          </View>
+          </SafeHeader>
 
           {/* Tab switcher */}
           <View style={s.tabRow}>
@@ -314,13 +315,13 @@ export default function V3ExportsModal({ payload, onClose }) {
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
         <View style={[s.shell, { backgroundColor: C.obsidian }]}>
-          <View style={s.header}>
+          <SafeHeader>
             <View style={s.headerText}>
               <Text style={s.eyebrow}>Tenant Bill · {period}</Text>
               <Text style={s.title} numberOfLines={1}>House {unit.unitCode} — {unit.tenantName || 'Tenant'}</Text>
             </View>
             <CloseBtn onClose={onClose} />
-          </View>
+          </SafeHeader>
 
           <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
             <A4Card>
@@ -449,13 +450,13 @@ export default function V3ExportsModal({ payload, onClose }) {
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
         <View style={[s.shell, { backgroundColor: C.obsidian }]}>
-          <View style={s.header}>
+          <SafeHeader>
             <View style={s.headerText}>
               <Text style={s.eyebrow}>Occupancy Notice · {event.propertyName}</Text>
               <Text style={s.title} numberOfLines={1}>House {event.unitCode} · {event.tenantName}</Text>
             </View>
             <CloseBtn onClose={onClose} />
-          </View>
+          </SafeHeader>
 
           <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
             <A4Card>
@@ -523,13 +524,13 @@ export default function V3ExportsModal({ payload, onClose }) {
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
         <View style={[s.shell, { backgroundColor: C.obsidian }]}>
-          <View style={s.header}>
+          <SafeHeader>
             <View style={s.headerText}>
               <Text style={s.eyebrow}>Archived Bill · {run.period}</Text>
               <Text style={s.title} numberOfLines={1}>{run.propertyName} · House {bill.unitCode}</Text>
             </View>
             <CloseBtn onClose={onClose} />
-          </View>
+          </SafeHeader>
 
           <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
             <A4Card>
@@ -617,13 +618,13 @@ export default function V3ExportsModal({ payload, onClose }) {
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
         <View style={[s.shell, { backgroundColor: C.obsidian }]}>
-          <View style={s.header}>
+          <SafeHeader>
             <View style={s.headerText}>
               <Text style={s.eyebrow}>Archived Building Billing Sheet · {run.period}</Text>
               <Text style={s.title} numberOfLines={1}>{run.propertyName} · Officer: {run.fieldOfficerName}</Text>
             </View>
             <CloseBtn onClose={onClose} />
-          </View>
+          </SafeHeader>
 
           <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
             <A4Card>
@@ -718,13 +719,13 @@ export default function V3ExportsModal({ payload, onClose }) {
     return (
       <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
         <View style={[s.shell, { backgroundColor: C.obsidian }]}>
-          <View style={s.header}>
+          <SafeHeader>
             <View style={s.headerText}>
               <Text style={s.eyebrow}>Accountant Payment Voucher (PDF + CSV)</Text>
               <Text style={s.title} numberOfLines={1}>{quotation.refNumber} · {contacts.accountantFirm || 'Client Accountant'}</Text>
             </View>
             <CloseBtn onClose={onClose} />
-          </View>
+          </SafeHeader>
 
           <ScrollView style={s.scroll} contentContainerStyle={s.scrollContent}>
             <A4Card>
@@ -833,6 +834,11 @@ export default function V3ExportsModal({ payload, onClose }) {
 }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
+function SafeHeader({ children }) {
+  const insets = useSafeAreaInsets();
+  return <View style={[s.header, { paddingTop: insets.top + 12 }]}>{children}</View>;
+}
+
 const s = StyleSheet.create({
   shell: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
