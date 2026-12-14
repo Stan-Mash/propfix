@@ -318,7 +318,7 @@ export default function V3HomeScreen({ navigation }) {
             <>
               {/* Obsidian Monthly Tasks */}
               <View style={s.obsidian}>
-                <Text style={s.obsEyebrow}>NOVEMBER MONTHLY TASKS</Text>
+                <Text style={s.obsEyebrow}>{period.split(' ')[0].toUpperCase()} MONTHLY TASKS</Text>
                 <Text style={s.obsTitle}>{site.name}</Text>
                 <Text style={s.obsSub}>
                   Field Officer: {site.fieldOfficerName} ({site.managingAgentName})
@@ -789,7 +789,7 @@ export default function V3HomeScreen({ navigation }) {
           <View style={s.heroCard}>
             <View style={s.rowBetween}>
               <View style={{ flex: 1 }}>
-                <Text style={s.heroEyebrow}>APPROVED REPAIRS SPEND · NOV 2026</Text>
+                <Text style={s.heroEyebrow}>APPROVED REPAIRS SPEND · {period.toUpperCase()}</Text>
                 <Text style={s.heroBig}>{fmtKES(approvedSpend)}</Text>
                 <Text style={s.heroSub}>Monthly repair budget: {fmtKES(budget)}</Text>
               </View>

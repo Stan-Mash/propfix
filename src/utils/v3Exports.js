@@ -112,7 +112,7 @@ export async function exportCsvFile(filename, rows, dialogTitle = 'Share Excel (
 }
 
 // 1. Individual Tenant Monthly Bill PDF (White A4)
-export async function shareTenantBillPdf({ property, unit, repairs, period = 'November 2026', contacts, useSystemShare = false }) {
+export async function shareTenantBillPdf({ property, unit, repairs, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }), contacts, useSystemShare = false }) {
   const b = computeV3UnitBilling(unit, property, repairs);
   const acct = `${property.codePrefix}-${unit.unitCode}`;
   const fixedRows = b.fixedBillables
@@ -248,7 +248,7 @@ export async function shareSavedUnitBillPdf(run, bill, tenantPhone) {
 }
 
 // 3a. Figma-exact Monthly Meter Readings & Tenant Billing Handoff Sheet PDF
-export async function shareFieldOfficerHandoffPdf({ property, units, repairs, period = 'November 2026' }) {
+export async function shareFieldOfficerHandoffPdf({ property, units, repairs, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }) }) {
   const lorryChargeMap = computeLorryChargesPerUnit(property, units);
   const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0) }));
   const totalWater = rows.reduce((s, r) => s + r.b.waterUsed, 0);
@@ -374,7 +374,7 @@ export async function shareFieldOfficerHandoffPdf({ property, units, repairs, pe
 }
 
 // 3c. WhatsApp: share both PDF + CSV files sequentially via native share sheet
-export async function shareFieldOfficerPackBothFiles({ property, units, repairs, period = 'November 2026' }) {
+export async function shareFieldOfficerPackBothFiles({ property, units, repairs, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }) }) {
   try {
     // ---- Build PDF HTML (same as handoff) ----
     const lorryChargeMap = computeLorryChargesPerUnit(property, units);
@@ -519,7 +519,7 @@ export async function shareFieldOfficerPackBothFiles({ property, units, repairs,
 }
 
 // 3b. Figma-matching CSV for Field Officer Pack
-export async function shareFieldOfficerHandoffCsv({ property, units, repairs, period = 'November 2026' }) {
+export async function shareFieldOfficerHandoffCsv({ property, units, repairs, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }) }) {
   const lorryChargeMap = computeLorryChargesPerUnit(property, units);
   const header = ['HOUSE', 'TENANT', 'ACCOUNT', 'PREV', 'CURR', 'UNITS', 'WATER KES', 'SERVICE+LORRY KES', 'TENANT REPAIRS KES', 'TOTAL KES'];
   const dataRows = units.map((u) => {
@@ -547,7 +547,7 @@ export async function shareFieldOfficerHandoffCsv({ property, units, repairs, pe
 }
 
 // 3. Field Officer Whole-Building Summary PDF + Excel CSV
-export async function shareFieldOfficerSummaryPdf({ property, units, repairs, period = 'November 2026' }) {
+export async function shareFieldOfficerSummaryPdf({ property, units, repairs, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }) }) {
   const lorryChargeMap = computeLorryChargesPerUnit(property, units);
   const rows = units.map((u) => ({ u, b: computeV3UnitBilling(u, property, repairs, lorryChargeMap.get(u.id) || 0) }));
   const totalUnits = rows.reduce((s, r) => s + r.b.waterUsed, 0);
@@ -702,7 +702,7 @@ export async function exportAccountantVoucherCsv(quotation) {
   await exportCsvFile(`${quotation.refNumber}_Accountant_Voucher.csv`, rows, 'Accountant Voucher .CSV for QuickBooks / Xero');
 }
 
-export async function shareFieldOfficerExcelCsv({ property, units, repairs, period = 'November 2026' }) {
+export async function shareFieldOfficerExcelCsv({ property, units, repairs, period = new Date().toLocaleDateString('en-KE', { month: 'long', year: 'numeric' }) }) {
   const header = [
     'Property',
     'Period',

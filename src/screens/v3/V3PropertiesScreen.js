@@ -30,7 +30,7 @@ import {
   DEFAULT_V3_WIZARD_TIERS,
 } from '../../data/v3SeedData';
 
-// â"€â"€â"€ Pill colours â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+// --- Pill colours -------------------------------------------------------------
 const PILL_PAL = {
   success: { bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46' },
   warning: { bg: '#FFFBEB', border: '#FDE68A', text: '#92400E' },
@@ -76,7 +76,7 @@ function ConfirmDialog({ open, title, message, confirmLabel, destructive, onCanc
   );
 }
 
-// â"€â"€â"€ Main screen â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+// --- Main screen --------------------------------------------------------------
 export default function V3PropertiesScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const ws = useV3Workspace();
@@ -106,7 +106,7 @@ export default function V3PropertiesScreen({ navigation }) {
       ? properties.slice(0, 1)
       : (globalPropId === 'all' ? properties : properties.filter(p => p.id === globalPropId));
 
-  // â"€â"€ UI state â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- UI state --------------------------------------------------------------
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedPropId, setSelectedPropId] = useState(null);
@@ -167,7 +167,7 @@ export default function V3PropertiesScreen({ navigation }) {
     return () => sub.remove();
   }, [billablesUnitId, masterOpen, editPropOpen, addUnitOpen, wizardOpen, selectedPropId]);
 
-  // â"€â"€ Helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Helpers ---------------------------------------------------------------
   const notify = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2800);
@@ -212,7 +212,7 @@ export default function V3PropertiesScreen({ navigation }) {
     }
   };
 
-  // â"€â"€ Detail view â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Detail view -----------------------------------------------------------
   if (selectedProp) {
     const allPropUnits = units.filter((u) => u.propertyId === selectedProp.id);
     const pUnits = allPropUnits.filter((u) => {
@@ -597,7 +597,7 @@ export default function V3PropertiesScreen({ navigation }) {
           )}
         </ScrollView>
 
-        {/* â"€â"€ Per-House Charges Editor â"€â"€ */}
+        {/* -- Per-House Charges Editor -- */}
         {billablesUnit && (
           <Modal visible transparent animationType="slide" onRequestClose={() => setBillablesUnitId(null)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setBillablesUnitId(null)}>
@@ -690,7 +690,7 @@ export default function V3PropertiesScreen({ navigation }) {
                     </View>
                   </View>
                 </ScrollView>
-                {/* Sticky footer â€" total + Done */}
+                {/* Sticky footer - total + Done */}
                 <View style={{ paddingHorizontal: 16, paddingVertical: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#F8FAFC', borderTopWidth: 1, borderTopColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
                     {fmtKES(computeV3UnitBilling(billablesUnit, selectedProp, repairs).totalBillable)}
@@ -708,7 +708,7 @@ export default function V3PropertiesScreen({ navigation }) {
           </Modal>
         )}
 
-        {/* â"€â"€ Main Meter Sheet â"€â"€ */}
+        {/* -- Main Meter Sheet -- */}
         {masterOpen && (
           <Modal visible transparent animationType="slide" onRequestClose={() => setMasterOpen(false)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setMasterOpen(false)}>
@@ -865,7 +865,7 @@ export default function V3PropertiesScreen({ navigation }) {
           </Modal>
         )}
 
-        {/* â"€â"€ Add Single House Sheet â"€â"€ */}
+        {/* -- Add Single House Sheet -- */}
         {addUnitOpen && (
           <Modal visible transparent animationType="slide" onRequestClose={() => setAddUnitOpen(false)}>
             <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(10,17,30,0.6)' }} activeOpacity={1} onPress={() => setAddUnitOpen(false)}>
@@ -949,7 +949,7 @@ export default function V3PropertiesScreen({ navigation }) {
     );
   }
 
-  // â"€â"€ List view â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- List view --------------------------------------------------------------
   const agencyFilters = Array.from(new Set(scopedProperties.map((p) => p.managingAgentName).filter(Boolean))).slice(0, 2);
   const filterOptions = ['All', 'Action needed', 'Current', ...agencyFilters];
 
@@ -1237,7 +1237,7 @@ export default function V3PropertiesScreen({ navigation }) {
   );
 }
 
-// â"€â"€â"€ 3-Step Add Property Wizard â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+// --- 3-Step Add Property Wizard -----------------------------------------------
 function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
@@ -1247,10 +1247,10 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
   const [name, setName] = useState('');
   const [prefix, setPrefix] = useState('LVP');
   const [location, setLocation] = useState('');
-  const [agentName, setAgentName] = useState(contacts.defaultAgentName || 'HassPrime Property Management');
+  const [agentName, setAgentName] = useState(contacts.defaultAgentName || 'CHABRIN AGENCIES LIMITED');
   const [officerName, setOfficerName] = useState(contacts.defaultFieldOfficerName || 'Kelvin Muthomi');
   const [agentPhone, setAgentPhone] = useState(contacts.defaultAgentPhone || '+254711900330');
-  const [agentEmail, setAgentEmail] = useState(contacts.defaultAgentEmail || 'kelvin.muthomi@hassprime.co.ke');
+  const [agentEmail, setAgentEmail] = useState(contacts.defaultAgentEmail || 'kelvin.muthomi@chabrin.co.ke');
   const [paybill, setPaybill] = useState(contacts.defaultCollectionPaybill || '759625');
   const [waterRate, setWaterRate] = useState(String(contacts.defaultWaterRate || 65));
 
@@ -1365,7 +1365,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 12 }}>
-            {/* â"€â"€ Step 1 â"€â"€ */}
+            {/* -- Step 1 -- */}
             {step === 1 && (
               <>
                 <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
@@ -1450,7 +1450,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
               </>
             )}
 
-            {/* â"€â"€ Step 2 â"€â"€ */}
+            {/* -- Step 2 -- */}
             {step === 2 && (
               <>
                 <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14 }}>
@@ -1496,7 +1496,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
                 {/* Active tier billables */}
                 {activeTier && (
                   <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Monthly Charges â€&quot; {activeTier.name}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>Monthly Charges · {activeTier.name}</Text>
                     <View>
                       <Text style={s.fieldLbl}>Base Rent (KES)</Text>
                       <TextInput
@@ -1530,7 +1530,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
               </>
             )}
 
-            {/* â"€â"€ Step 3 â"€â"€ */}
+            {/* -- Step 3 -- */}
             {step === 3 && (
               <>
                 <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', padding: 14, gap: 10 }}>
@@ -1601,7 +1601,7 @@ function V3PropertyBuilderWizard({ contacts, workers, onClose, onCreate }) {
   );
 }
 
-// â"€â"€â"€ Shared styles â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+// --- Shared styles ------------------------------------------------------------
 const s = StyleSheet.create({
   fieldLbl: {
     fontSize: 11.5,

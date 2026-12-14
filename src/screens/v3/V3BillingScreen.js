@@ -194,9 +194,9 @@ export default function V3BillingScreen({ route, navigation }) {
     [ws.repairs]
   );
 
-  // â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -----------------------------------------------------------------------------
   // EMPTY STATE
-  // â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -----------------------------------------------------------------------------
   if (!activeProp) {
     return (
       <View style={s.root}>
@@ -244,7 +244,7 @@ export default function V3BillingScreen({ route, navigation }) {
     ? 'Landlord OpEx'
     : 'Equal split';
 
-  // â"€â"€â"€ Repository helpers â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // --- Repository helpers ---------------------------------------------------
   const catVal = (ub) => {
     if (repoCategory === 'water') return ub.waterCharge || 0;
     if (repoCategory === 'service') return ub.garbageAndServiceCharge || 0;
@@ -293,14 +293,14 @@ export default function V3BillingScreen({ route, navigation }) {
         title="Water & Bills"
         subtitle={
           mode === 'entry'
-            ? `${PERIOD} Â· ${sentCount}/${occupiedRows.length} tenant bills sent`
+            ? `${PERIOD} · ${sentCount}/${occupiedRows.length} tenant bills sent`
             : 'All Months, Properties & Categories'
         }
         menuBadge={menuBadge}
         onMenuPress={() => setDrawerOpen(true)}
       />
 
-      {/* â"€â"€ Mode Switcher â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+      {/* -- Mode Switcher --------------------------------------------------- */}
       <View style={s.modeBarWrap}>
         <View style={s.modeBar}>
           <TouchableOpacity
@@ -425,7 +425,7 @@ export default function V3BillingScreen({ route, navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.repoSummaryEyebrow}>
                   {repoPeriod === 'all' ? 'All Recorded Months' : repoPeriod}
-                  {' Â· '}
+                  {' · '}
                   {repoCategory === 'all' ? 'Total Billed' : repoCategory + ' Category'}
                 </Text>
                 <Text style={s.obsBig}>{fmtKES(sumSelected)}</Text>
@@ -475,7 +475,7 @@ export default function V3BillingScreen({ route, navigation }) {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={[s.rowGap, { flexWrap: 'wrap' }]}>
                       <Text style={s.repoGroupTitle} numberOfLines={1}>
-                        {run.period} Â· {run.propertyName}
+                        {run.period} · {run.propertyName}
                       </Text>
                       <StatusPill
                         label={isUnsavedDraft ? 'Draft' : 'Saved'}
@@ -483,7 +483,7 @@ export default function V3BillingScreen({ route, navigation }) {
                       />
                     </View>
                     <Text style={s.muted}>
-                      Officer: {run.fieldOfficerName} Â· {fmtKES(groupSum)}
+                      Officer: {run.fieldOfficerName} · {fmtKES(groupSum)}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -508,7 +508,7 @@ export default function V3BillingScreen({ route, navigation }) {
                       <View style={{ flex: 1 }}>
                         <Text style={s.repoName}>{ub.tenantName}</Text>
                         <Text style={s.muted}>
-                          Water {ub.waterUsed}u ({fmtKES(ub.waterCharge)}) Â· Service{' '}
+                          Water {ub.waterUsed}u ({fmtKES(ub.waterCharge)}) · Service{' '}
                           {fmtKES((ub.garbageAndServiceCharge || 0) + (ub.parkingCharge || 0))}
                         </Text>
                       </View>
@@ -566,7 +566,7 @@ export default function V3BillingScreen({ route, navigation }) {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.eyebrow}>FIELD OFFICER: {activeProp.fieldOfficerName.toUpperCase()}</Text>
                   <Text style={s.obsSub} numberOfLines={1}>
-                    {activeProp.managingAgentName} Â· Paybill {activeProp.collectionPaybill}
+                    {activeProp.managingAgentName} · Paybill {activeProp.collectionPaybill}
                   </Text>
                   <Text style={s.obsBig}>{fmtKES(grandTotal)}</Text>
                 </View>
@@ -870,7 +870,7 @@ export default function V3BillingScreen({ route, navigation }) {
                     <View style={s.powerRow}>
                       <MaterialIcons name="bolt" size={14} color="#D97706" />
                       <Text style={[s.muted, { flex: 1 }]}>
-                        Electricity (Prev {u.powerPrev} â†' Used {b.powerUsed} kWh)
+                        Electricity (Prev {u.powerPrev} → Used {b.powerUsed} kWh)
                       </Text>
                       <TextInput
                         style={s.powerInput}
@@ -1002,7 +1002,7 @@ export default function V3BillingScreen({ route, navigation }) {
             })}
           </ScrollView>
 
-          {/* â"€â"€ Pinned Save & Submit Footer â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€ */}
+          {/* -- Pinned Save & Submit Footer --------------------------------- */}
           <View style={s.footerBar}>
             <TouchableOpacity
               style={[s.btnSaveSubmit, { flex: 1.4 }]}
@@ -1051,7 +1051,7 @@ export default function V3BillingScreen({ route, navigation }) {
             <View style={s.rowBetween}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={s.modalEyebrow}>
-                  {activeProp.name} Â· {PERIOD}
+                  {activeProp.name} · {PERIOD}
                 </Text>
                 <Text style={s.modalTitle}>
                   Save & Submit {occupiedRows.length} Tenant Bills
@@ -1120,7 +1120,7 @@ export default function V3BillingScreen({ route, navigation }) {
         </View>
       </Modal>
 
-      {/* V3ExportsModal â€" all 4 export paths */}
+      {/* V3ExportsModal - all 4 export paths */}
       <V3ExportsModal payload={exportPayload} onClose={() => setExportPayload(null)} />
 
       <V3SideDrawer

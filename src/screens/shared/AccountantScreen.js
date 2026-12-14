@@ -92,7 +92,7 @@ export default function AccountantScreen({ role, profile, onBack, onNotify }) {
 
         <View style={s.section}>
           <Text style={s.sectionLabel}>MANAGEMENT COMPANY</Text>
-          <Field label="Company Name" value={mgmtCompany} onChangeText={setMgmtCompany} placeholder="e.g. HassPrime Property Management" />
+          <Field label="Company Name" value={mgmtCompany} onChangeText={setMgmtCompany} placeholder="e.g. CHABRIN AGENCIES LIMITED" />
           <Field label="Paybill Number" value={paybill} onChangeText={setPaybill} placeholder="e.g. 759625" keyboardType="numeric" />
         </View>
 

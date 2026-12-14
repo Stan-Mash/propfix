@@ -17,6 +17,29 @@ import {
   computeLorryChargesPerUnit,
 } from '../data/v3SeedData';
 
+const SCHEMA_VERSION = 6;
+const LEGACY_REPLACEMENTS = [
+  [/HassPrime Property Management/g, 'CHABRIN AGENCIES LIMITED'],
+  [/@hassprime\.co\.ke/g, '@chabrin.co.ke'],
+  [/\b522533\b/g, '759625'],
+  [/landlord@propfix\.test/g, 'landlord@cantor.app'],
+];
+
+const migrateLegacyStrings = (value) => {
+  if (typeof value === 'string') {
+    return LEGACY_REPLACEMENTS.reduce((acc, [re, to]) => acc.replace(re, to), value);
+  }
+  if (Array.isArray(value)) return value.map(migrateLegacyStrings);
+  if (value && typeof value === 'object') {
+    const out = {};
+    Object.keys(value).forEach((k) => {
+      out[k] = migrateLegacyStrings(value[k]);
+    });
+    return out;
+  }
+  return value;
+};
+
 const V3WorkspaceContext = createContext(null);
 export const useV3Workspace = () => useContext(V3WorkspaceContext);
 
@@ -88,7 +111,11 @@ export function V3WorkspaceProvider({ children }) {
       ref,
       (snap) => {
         if (snap.exists()) {
-          const d = snap.data();
+          let d = snap.data();
+          if ((d.schemaVersion || 0) < SCHEMA_VERSION) {
+            d = { ...migrateLegacyStrings(d), schemaVersion: SCHEMA_VERSION };
+            setDoc(ref, d, { merge: true }).catch(() => {});
+          }
           if (d.contacts) setContacts(d.contacts);
           if (Array.isArray(d.properties) && d.properties.length > 0) setProperties(d.properties);
           if (Array.isArray(d.units) && d.units.length > 0) setUnits(d.units);
@@ -116,6 +143,7 @@ export function V3WorkspaceProvider({ children }) {
             workers: V3_INITIAL_WORKERS,
             vendors: V3_INITIAL_VENDORS,
             preventive: V3_INITIAL_PREVENTIVE,
+            schemaVersion: SCHEMA_VERSION,
           };
           setDoc(ref, initialPayload).catch(() => {});
         }

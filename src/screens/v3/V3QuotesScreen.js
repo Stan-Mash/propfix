@@ -33,7 +33,7 @@ function InitialsAvatar({ name, size = 34 }) {
   );
 }
 
-// â"€â"€â"€ Inline Toast â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+// --- Inline Toast -------------------------------------------------------------
 function Toast({ msg }) {
   if (!msg) return null;
   return (
@@ -72,13 +72,13 @@ export default function V3QuotesScreen({ route, navigation }) {
   const [qBearer, setQBearer] = useState('landlord_opex');
   const [linkedWorkOrderNo, setLinkedWorkOrderNo] = useState('');
 
-  // â"€â"€ Toast helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Toast helper ----------------------------------------------------------
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2800);
   };
 
-  // â"€â"€ onMarkSentToAccountant â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- onMarkSentToAccountant ------------------------------------------------
   const markSentToAccountant = (qid) => {
     ws.updateQuote(qid, {
       accountantStatus: 'sent_to_accountant',
@@ -86,7 +86,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     });
   };
 
-  // â"€â"€ Open V3ExportsModal helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Open V3ExportsModal helper --------------------------------------------
   const openVoucher = (q) => {
     setExportPayload({
       kind: 'accountant_voucher',
@@ -96,7 +96,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     });
   };
 
-  // â"€â"€ Route param handling â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Route param handling --------------------------------------------------
   useEffect(() => {
     const params = route?.params || {};
 
@@ -135,7 +135,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     return () => sub.remove();
   }, [askQuote, selectedId, newOpen, drawerOpen]);
 
-  // â"€â"€ Approve helper â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Approve helper --------------------------------------------------------
   const approve = (id) => {
     ws.updateQuote(id, {
       status: 'approved',
@@ -145,10 +145,10 @@ export default function V3QuotesScreen({ route, navigation }) {
     showToast('Quotation approved. Tap "To Accountant" to send the PDF voucher.');
   };
 
-  // â"€â"€ Selected quote â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Selected quote --------------------------------------------------------
   const selected = ws.quotations.find((q) => q.id === selectedId);
 
-  // â"€â"€ Counts â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Counts ----------------------------------------------------------------
   const counts = {
     pending: ws.quotations.filter((q) => q.status === 'pending').length,
     approved: ws.quotations.filter((q) => q.status === 'approved').length,
@@ -163,7 +163,7 @@ export default function V3QuotesScreen({ route, navigation }) {
     ? (ws.allProperties || ws.properties || []).find(p => p.id === globalPropId)?.name || 'Filtered'
     : null;
 
-  // â"€â"€ Visible list â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  // -- Visible list ----------------------------------------------------------
   const visible = ws.quotations
     .filter((q) => globalPropId === 'all' || q.propertyId === globalPropId)
     .filter((q) => q.status === tab)
@@ -336,7 +336,7 @@ export default function V3QuotesScreen({ route, navigation }) {
             </View>
           </View>
 
-          {/* Approve / Decline (pending + landlord) â€" in body, 2-col */}
+          {/* Approve / Decline (pending + landlord) - in body, 2-col */}
           {selected.status === 'pending' && ws.role === 'landlord' && (
             <View style={s.approveRow}>
               <TouchableOpacity
@@ -894,7 +894,7 @@ export default function V3QuotesScreen({ route, navigation }) {
   );
 }
 
-// â"€â"€â"€ Styles â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+// --- Styles -------------------------------------------------------------------
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#F3F5F9' },
   scroll: { padding: 14, paddingBottom: 32, gap: 12 },
